@@ -28,7 +28,7 @@ func TestAgyFunctionInEveryPOSIXShell(t *testing.T) {
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "bin")
 	home := filepath.Join(dir, "home")
-	settings := filepath.Join(home, ".gemini", "antigravity-cli", "magpie-settings.json")
+	settings := filepath.Join(home, ".gemini", "antigravity-cli", "pigeon-settings.json")
 	if err := os.MkdirAll(bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestAgyFunctionInEveryPOSIXShell(t *testing.T) {
 		{"distro", agyDistroFunction("posix", "k'1", "http://172.20.0.1:3425"), "agy key=k'1 gw=http://172.20.0.1:3425 args=--settings " + settings + " --model magpie/relay/glm-4.6 a b"},
 	} {
 		profile := filepath.Join(dir, c.name+".profile")
-		body := "alias agy='echo ALIAS' 2>/dev/null\n# >>> magpie agy >>>\n" + c.fn + "\n# <<< magpie agy <<<\n"
+		body := "alias agy='echo ALIAS' 2>/dev/null\n# >>> pigeon agy >>>\n" + c.fn + "\n# <<< pigeon agy <<<\n"
 		if err := os.WriteFile(profile, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}

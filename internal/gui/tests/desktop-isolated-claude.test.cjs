@@ -1,10 +1,10 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
-// The Claude Magpie app's Code tab on a Claude Code folder of its own
-// (#6459, xMopf7RF on X): with Claude Magpie on, Claude Desktop's opened
+// The Claude Pigeon app's Code tab on a Claude Code folder of its own
+// (#6459, xMopf7RF on X): with Claude Pigeon on, Claude Desktop's opened
 // row folds an "Advanced" part under its switch, shut while the folder is
 // off, open while it is on. Its switch posts the new choice, follows the
 // state the reply carries, names the folder, and the fold stays open
-// through the redraw; no click scrolls the page. Claude Magpie off: no
+// through the redraw; no click scrolls the page. Claude Pigeon off: no
 // fold. Every language, wide and narrow. No backend: faked here.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
@@ -53,11 +53,11 @@ function fixture(lang, iso) {
 }
 
 const W = {
-  en: { adv: "Advanced", say: "Its own Claude Code folder", hint: `Its Code tab uses ${DIR}, without your CLAUDE.md, skills, plugins or history. Quit and reopen Claude Magpie after a change.`, ok: "Saved — quit and reopen Claude Magpie to use it", details: "Details" },
-  zh: { adv: "高级", say: "这个分身自己的 Claude Code 文件夹", hint: `它的 Code 标签页使用 ${DIR}，不带你的 CLAUDE.md、技能、插件和历史记录。改动后退出并重新打开 Claude Magpie。`, ok: "已保存——退出并重新打开 Claude Magpie 后生效", details: "详情" },
-  "zh-TW": { adv: "進階", say: "這個分身自己的 Claude Code 資料夾", hint: `它的 Code 分頁使用 ${DIR}，不帶你的 CLAUDE.md、技能、外掛和歷史記錄。變更後結束並重新開啟 Claude Magpie。`, ok: "已儲存——結束並重新開啟 Claude Magpie 後生效", details: "詳情" },
-  ja: { adv: "詳細設定", say: "専用の Claude Code フォルダ", hint: `Code タブは ${DIR} を使います。あなたの CLAUDE.md、スキル、プラグイン、履歴は引き継がれません。変更後は Claude Magpie を終了して開き直してください。`, ok: "保存しました。Claude Magpie を終了して開き直すと反映されます", details: "詳細" },
-  de: { adv: "Erweitert", say: "Eigener Claude-Code-Ordner", hint: `Der Code-Tab nutzt ${DIR}, ohne deine CLAUDE.md, Skills, Plugins und Verlauf. Beende Claude Magpie nach einer Änderung und öffne es neu.`, ok: "Gespeichert – beende Claude Magpie und öffne es neu, um es zu nutzen", details: "Details" },
+  en: { adv: "Advanced", say: "Its own Claude Code folder", hint: `Its Code tab uses ${DIR}, without your CLAUDE.md, skills, plugins or history. Quit and reopen Claude Pigeon after a change.`, ok: "Saved — quit and reopen Claude Pigeon to use it", details: "Details" },
+  zh: { adv: "高级", say: "这个分身自己的 Claude Code 文件夹", hint: `它的 Code 标签页使用 ${DIR}，不带你的 CLAUDE.md、技能、插件和历史记录。改动后退出并重新打开 Claude Pigeon。`, ok: "已保存——退出并重新打开 Claude Pigeon 后生效", details: "详情" },
+  "zh-TW": { adv: "進階", say: "這個分身自己的 Claude Code 資料夾", hint: `它的 Code 分頁使用 ${DIR}，不帶你的 CLAUDE.md、技能、外掛和歷史記錄。變更後結束並重新開啟 Claude Pigeon。`, ok: "已儲存——結束並重新開啟 Claude Pigeon 後生效", details: "詳情" },
+  ja: { adv: "詳細設定", say: "専用の Claude Code フォルダ", hint: `Code タブは ${DIR} を使います。あなたの CLAUDE.md、スキル、プラグイン、履歴は引き継がれません。変更後は Claude Pigeon を終了して開き直してください。`, ok: "保存しました。Claude Pigeon を終了して開き直すと反映されます", details: "詳細" },
+  de: { adv: "Erweitert", say: "Eigener Claude-Code-Ordner", hint: `Der Code-Tab nutzt ${DIR}, ohne deine CLAUDE.md, Skills, Plugins und Verlauf. Beende Claude Pigeon nach einer Änderung und öffne es neu.`, ok: "Gespeichert – beende Claude Pigeon und öffne es neu, um es zu nutzen", details: "Details" },
 };
 const cd = '.row.agent[data-id="claude-desktop"]';
 const more = `${cd} .ag-exp .ag-iso-more`;
@@ -87,9 +87,9 @@ const isOpen = (page) => page.evaluate((sel) => document.querySelector(sel)?.ope
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const lang of Object.keys(W)) {
     for (const width of [1100, 640]) {
-      test(`${engine} ${lang} ${width}px: Claude Magpie's own Claude Code folder, under Advanced`, async (t) => {
+      test(`${engine} ${lang} ${width}px: Claude Pigeon's own Claude Code folder, under Advanced`, async (t) => {
         const w = W[lang];
-        const { page, fx, errors } = await open(engine, lang, width, { on: true, launcher: "/test/Applications/Claude Magpie.app", claude: false, claudeDir: DIR }, t);
+        const { page, fx, errors } = await open(engine, lang, width, { on: true, launcher: "/test/Applications/Claude Pigeon.app", claude: false, claudeDir: DIR }, t);
         assert.equal(await isOpen(page), false, "open while off");
         assert.equal(await page.locator(`${more} > summary`).textContent(), w.adv);
         assert.equal(await page.locator(`${more} .ag-iso-claude`).isVisible(), false);
@@ -114,7 +114,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute("aria-checked") === "false", sw);
         assert.deepEqual(fx.posts, [{ on: true }, { on: false }]);
         assert.equal(await isOpen(page), true, "shut by the redraw");
-        // the Claude Magpie switch is still the first line
+        // the Claude Pigeon switch is still the first line
         assert.equal(await page.locator(`${cd} .ag-isolated .lib-switch`).getAttribute("aria-checked"), "true");
 
         assert.equal(await page.evaluate(() => scrollY), y, "a click scrolled the page");
@@ -129,7 +129,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     assert.equal(await page.locator(sw).getAttribute("aria-checked"), "true");
     assert.deepEqual(errors, []);
   });
-  test(`${engine}: no fold while Claude Magpie is off`, async (t) => {
+  test(`${engine}: no fold while Claude Pigeon is off`, async (t) => {
     const { page, errors } = await open(engine, "en", 1100, { on: false }, t);
     assert.equal(await page.locator(more).count(), 0);
     assert.equal(await page.locator(`${cd} .ag-iso-claude`).count(), 0);

@@ -29,7 +29,7 @@ func TestBrowserExtensionDownload(t *testing.T) {
 		if w.Code != 200 {
 			return w.Code, ""
 		}
-		if got := w.Header().Get("Content-Disposition"); got != `attachment; filename="Magpie Browser Extension.zip"` {
+		if got := w.Header().Get("Content-Disposition"); got != `attachment; filename="Pigeon Browser Extension.zip"` {
 			t.Errorf("Content-Disposition %q", got)
 		}
 		zr, err := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
@@ -37,7 +37,7 @@ func TestBrowserExtensionDownload(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, f := range zr.File {
-			if f.Name == "Magpie Browser Extension/config.js" {
+			if f.Name == "Pigeon Browser Extension/config.js" {
 				rc, _ := f.Open()
 				b, _ := io.ReadAll(rc)
 				rc.Close()

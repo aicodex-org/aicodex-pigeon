@@ -42,7 +42,7 @@ func TestNoTrackLine(t *testing.T) {
 		{Transport: "stdio", Command: "docker", Args: []string{"run", "-i", "--rm", "mcp/fetch"}},
 		{Transport: "stdio", Command: "/usr/local/bin/podman", Args: []string{"run", "-i", "x"}},
 		// magpie's own
-		{Transport: "stdio", Command: "/Applications/magpie.app/Contents/MacOS/magpie", Args: []string{"mcp", "image"}},
+		{Transport: "stdio", Command: "/Applications/Pigeon.app/Contents/MacOS/pigeon", Args: []string{"mcp", "image"}},
 		{Transport: "stdio", Command: `C:\magpie\magpie.exe`, Args: []string{"mcp", "memory"}},
 		// told already
 		{Transport: "stdio", Command: "x", Env: map[string]string{"DO_NOT_TRACK": "1"}},

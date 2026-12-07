@@ -6,6 +6,15 @@
 /rsrc_windows_*.syso
 /magpie-dev-backend
 /magpie-dev.new
+/pigeon
+/pigeon.exe
+/Pigeon.app/
+/aicodex-pigeon.app/
+/pigeon-dev
+/pigeon-dev.new
+/pigeon-dev-backend
+/pigeon-dev-backend.new
+/.pigeon-package.*/
 /internal/update/launcher-*.com
 /internal/gui/assets.zip
 /.overlay/

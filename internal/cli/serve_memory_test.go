@@ -42,7 +42,7 @@ func TestServeKeepsMemory(t *testing.T) {
 	cmd.Env = append(os.Environ(),
 		serveMemoryEnv+"=1",
 		"MAGPIE_DRAIN=0",
-		"MAGPIE_ADDR="+addr,
+		"PIGEON_ADDR="+addr,
 		"HOME="+home, "USERPROFILE="+home,
 		"XDG_CONFIG_HOME="+filepath.Join(home, ".config"),
 		"XDG_CACHE_HOME="+filepath.Join(home, ".cache"),

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // A plugin link, magpie://plugin?name=<npm package>, opens the window's
@@ -16,7 +18,7 @@ import (
 // IsLink is whether link is a magpie://plugin link, well formed or not.
 func IsLink(link string) bool {
 	u, err := url.Parse(strings.TrimSpace(link))
-	return err == nil && strings.EqualFold(u.Scheme, "magpie") && linkAction(u) == "plugin"
+	return err == nil && product.SharedLinkScheme(u.Scheme) && linkAction(u) == "plugin"
 }
 
 func linkAction(u *url.URL) string {
@@ -32,12 +34,12 @@ func linkAction(u *url.URL) string {
 // a link from a web page has no business choosing for the reader.
 func ParseLink(link string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(link))
-	if err != nil || !strings.EqualFold(u.Scheme, "magpie") || linkAction(u) != "plugin" {
-		return "", errors.New("not a magpie://plugin link")
+	if err != nil || !product.SharedLinkScheme(u.Scheme) || linkAction(u) != "plugin" {
+		return "", errors.New("not a pigeon://plugin link")
 	}
 	name := u.Query().Get("name")
 	if name == "" {
-		return "", errors.New("magpie://plugin links name a package: magpie://plugin?name=<npm package>")
+		return "", errors.New("pigeon://plugin links name a package: pigeon://plugin?name=<npm package>")
 	}
 	if !NPMName(name) {
 		return "", fmt.Errorf("%q is not an npm package's name", name)

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/yetone/magpie/internal/agent"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // helpAsked is whether args ask for help rather than for the command to
@@ -137,7 +138,7 @@ func usageLines(cmd string) string {
 	var b strings.Builder
 	in := false
 	for _, l := range strings.Split(usage, "\n") {
-		if rest, ok := strings.CutPrefix(l, "  magpie "); ok {
+		if rest, ok := strings.CutPrefix(l, "  "+product.ID+" "); ok {
 			in = rest == cmd || strings.HasPrefix(rest, cmd+" ")
 		} else if !strings.HasPrefix(l, "          ") {
 			in = false
@@ -149,38 +150,38 @@ func usageLines(cmd string) string {
 	return b.String()
 }
 
-// agentHelp is `magpie <agent> --help`: the forms that set it, and its
+// agentHelp is `pigeon <agent> --help`: the forms that set it, and its
 // fields.
 func agentHelp(a *agent.Agent) string {
 	var b strings.Builder
 	id := a.ID
 	fmt.Fprintf(&b, "%s\n\n", a.Name)
-	fmt.Fprintf(&b, "  magpie %s                  show its current settings\n", id)
+	fmt.Fprintf(&b, "  pigeon %s                  show its current settings\n", id)
 	if len(a.Fields) == 0 {
 		return b.String()
 	}
-	fmt.Fprintf(&b, "  magpie %s <model>          set its model   (magpie models %s lists them)\n", id, id)
-	fmt.Fprintf(&b, "  magpie %s <field>          show one field\n", id)
-	fmt.Fprintf(&b, "  magpie %s <field> <value>  set another field\n", id)
-	fmt.Fprintf(&b, "  magpie %s disconnect       take magpie out and restore its previous settings\n", id)
-	fmt.Fprintf(&b, "  magpie %s default          disconnect if connected, otherwise reset its model\n", id)
-	fmt.Fprintf(&b, "  magpie %s <field> default  that field back to its own default\n", id)
+	fmt.Fprintf(&b, "  pigeon %s <model>          set its model   (pigeon models %s lists them)\n", id, id)
+	fmt.Fprintf(&b, "  pigeon %s <field>          show one field\n", id)
+	fmt.Fprintf(&b, "  pigeon %s <field> <value>  set another field\n", id)
+	fmt.Fprintf(&b, "  pigeon %s disconnect       take pigeon out and restore its previous settings\n", id)
+	fmt.Fprintf(&b, "  pigeon %s default          disconnect if connected, otherwise reset its model\n", id)
+	fmt.Fprintf(&b, "  pigeon %s <field> default  that field back to its own default\n", id)
 	if a.Start != nil {
 		bin := a.Start().Bin
-		fmt.Fprintf(&b, "  magpie %s run [args…]      start %s, on magpie while its model is magpie's (what your shell's %s runs)\n", id, bin, bin)
-		fmt.Fprintf(&b, "  magpie %s env              the variables and model it is started with\n", id)
+		fmt.Fprintf(&b, "  pigeon %s run [args…]      start %s, on pigeon while its model is Pigeon's (what your shell's %s runs)\n", id, bin, bin)
+		fmt.Fprintf(&b, "  pigeon %s env              the variables and model it is started with\n", id)
 	}
 	if a.ID == "claude" {
-		fmt.Fprintf(&b, "  magpie %s run [args…]      start Claude Code through magpie, a plain claude left as it is (what claude-magpie runs)\n", id)
-		fmt.Fprintf(&b, "  magpie %s launcher [add|remove]   the claude-magpie command\n", id)
+		fmt.Fprintf(&b, "  pigeon %s run [args…]      start Claude Code through magpie, a plain claude left as it is (what claude-pigeon runs)\n", id)
+		fmt.Fprintf(&b, "  pigeon %s launcher [add|remove]   the claude-pigeon command\n", id)
 	}
 	if a.ID == "claude-desktop" {
-		fmt.Fprintf(&b, "  magpie %s launcher [add|remove]   Claude Magpie.app (macOS): Desktop on magpie in a folder of its own, your own Claude Desktop left signed in\n", id)
+		fmt.Fprintf(&b, "  pigeon %s launcher [add|remove]   Claude Pigeon.app (macOS): Desktop on pigeon in a folder of its own, your own Claude Desktop left signed in\n", id)
 	}
 	// the tiers (Claude Code, Claude Desktop) and roles (omp) that take a
 	// model of their own, beside the main one (KoiLx0 on X)
 	if slots := slotKeys(a); len(slots) > 0 {
-		fmt.Fprintf(&b, "  magpie %s %s <model>   give one its own model (%s); default puts it back on the main model\n", id, slots[0], strings.Join(slots, ", "))
+		fmt.Fprintf(&b, "  pigeon %s %s <model>   give one its own model (%s); default puts it back on the main model\n", id, slots[0], strings.Join(slots, ", "))
 	}
 	var keys []string
 	for _, f := range a.Fields {
@@ -199,10 +200,10 @@ func agentHelp(a *agent.Agent) string {
 		if n > 1 {
 			names = strings.Join(both[:n-1], ", ") + " and " + both[n-1]
 		}
-		fmt.Fprintf(&b, "  %s alone name the %s: magpie %s %s sets its %s to %s\n", names, a.Fields[0].Label, id, both[0], a.Fields[0].Label, both[0])
-		// they are the agent's own models, not magpie's: setting one takes
-		// magpie out (#2000, read as a query of the tier)
-		fmt.Fprintf(&b, "  they are %s's own models, not magpie's: setting one takes magpie out; magpie %s alone shows each\n", a.Name, id)
+		fmt.Fprintf(&b, "  %s alone name the %s: pigeon %s %s sets its %s to %s\n", names, a.Fields[0].Label, id, both[0], a.Fields[0].Label, both[0])
+		// they are the agent's own models, not Pigeon's: setting one takes
+		// pigeon out (#2000, read as a query of the tier)
+		fmt.Fprintf(&b, "  they are %s's own models, not Pigeon's: setting one takes pigeon out; pigeon %s alone shows each\n", a.Name, id)
 	}
 	return b.String()
 }

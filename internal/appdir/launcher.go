@@ -5,14 +5,16 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // Launcher is the path a record the system keeps — the autostart entry,
-// the desktop entry that opens magpie:// links, the service, a link on the
+// the desktop entry that opens pigeon:// links, the service, a link on the
 // PATH — should start this magpie by, when the running file is not that
 // path; "" when it is.
 //
-// A package's wrapper names itself in MAGPIE_EXECUTABLE: a Nix or Guix
+// A package's wrapper names itself in PIGEON_EXECUTABLE: a Nix or Guix
 // wrapper sets up GTK's environment and runs the real binary, so
 // os.Executable is a file that can't start magpie by itself (#1747,
 // HoronLee's file chooser aborting with "No GSettings schemas"). A path in
@@ -24,7 +26,7 @@ func Launcher() string {
 	if err != nil {
 		return ""
 	}
-	return launcher(exe, os.Getenv("MAGPIE_EXECUTABLE"), launcherCandidates(), stores)
+	return launcher(exe, os.Getenv("PIGEON_EXECUTABLE"), launcherCandidates(), stores)
 }
 
 // stores are the package stores whose paths change with every upgrade.
@@ -95,22 +97,24 @@ func launcherCandidates() []string {
 
 	var out []string
 	if runtime.GOOS == "darwin" {
-		const prog = "magpie.app/Contents/MacOS/magpie"
-		for _, r := range roots {
-			out = append(out, filepath.Join(r, "Applications", prog))
-		}
-		out = append(out, filepath.Join("/Applications/Nix Apps", prog))
-		if home != "" {
-			out = append(out, filepath.Join(home, "Applications", "Home Manager Apps", prog))
+		for _, name := range []string{product.MacBundleName, product.Name + ".app"} {
+			prog := filepath.Join(name, "Contents", "MacOS", product.ID)
+			for _, r := range roots {
+				out = append(out, filepath.Join(r, "Applications", prog))
+			}
+			out = append(out, filepath.Join("/Applications/Nix Apps", prog))
+			if home != "" {
+				out = append(out, filepath.Join(home, "Applications", "Home Manager Apps", prog))
+			}
 		}
 	}
 	for _, d := range filepath.SplitList(os.Getenv("PATH")) {
 		if filepath.IsAbs(d) {
-			out = append(out, filepath.Join(d, "magpie"))
+			out = append(out, filepath.Join(d, product.ID))
 		}
 	}
 	for _, r := range roots {
-		out = append(out, filepath.Join(r, "bin", "magpie"))
+		out = append(out, filepath.Join(r, "bin", product.ID))
 	}
 	return out
 }

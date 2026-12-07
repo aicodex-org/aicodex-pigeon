@@ -26,6 +26,7 @@ import (
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/iconproxy"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // The market is where the page finds MCP servers and skills to add in one
@@ -179,7 +180,7 @@ var featured = []MarketServer{
 // magpieCommand stands for this magpie's own binary in a featured server's
 // command, which InstallServer puts in when it is added, and in a library
 // carried to another computer, which reads it as its own (self_here.go).
-const magpieCommand = "magpie"
+const magpieCommand = product.ID
 
 // selfServerName is the name magpie's own image generation server is written
 // under, in every agent's config.
@@ -371,11 +372,11 @@ func selfCommand(s *Server) {
 	if exe, err := selfExe(); err == nil {
 		s.Command = exe
 	}
-	if a := os.Getenv("MAGPIE_ADDR"); a != "" {
+	if a := os.Getenv(product.GatewayAddrEnv); a != "" {
 		if s.Env == nil {
 			s.Env = map[string]string{}
 		}
-		s.Env["MAGPIE_ADDR"] = a
+		s.Env[product.GatewayAddrEnv] = a
 	}
 }
 

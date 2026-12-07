@@ -66,12 +66,13 @@ func TestImportLink(t *testing.T) {
 	if ImportLink([]string{"/usr/bin/magpie", "tray"}) != "" {
 		t.Fatal("found a link in plain args")
 	}
-	if ImportLink([]string{"MAGPIE://import?preset=x"}) == "" {
+	if ImportLink([]string{"PIGEON://import?preset=x"}) == "" {
 		t.Fatal("missed an upper-case link")
 	}
-	// ccswitch:// is CC Switch's scheme, not magpie's
-	if ImportLink([]string{"ccswitch://v1/import?resource=provider&app=claude&name=x"}) != "" {
-		t.Fatal("took a CC Switch link")
+	for _, link := range []string{"magpie://import?preset=x", "ccswitch://v1/import?resource=provider&app=claude&name=x"} {
+		if ImportLink([]string{link}) != "" {
+			t.Fatalf("picked up another app's launch link: %q", link)
+		}
 	}
 }
 

@@ -525,7 +525,7 @@ function renderAgents() {
   self.gatewaySkewLine?.(list);
   if (!state.agents.length) {
     const e = el("div", "empty-state");
-    e.append(el("b", "", t("No agents found")), el("span", "", t("Install Claude Code, Codex, Gemini CLI, OpenCode… and magpie will list them here.")));
+    e.append(el("b", "", t("No agents found")), el("span", "", t("Install Claude Code, Codex, Gemini CLI, OpenCode… and Pigeon will list them here.")));
     list.append(e);
   }
   const { shown: used, folded } = arrangeAgents();
@@ -604,7 +604,7 @@ function renderAgents() {
       // in words like the rest, the row itself the link (or the command)
       const act = a.import ? importButton(a) : launchSolo(a);
       sum = el("span", "ag-sum");
-      sum.append(a.import ? el("span", "v" + (a.added ? "" : " empty"), a.added ? "magpie" : t("Add magpie")) : el("span", "v empty", t("Copy launch command")), el("span"));
+      sum.append(a.import ? el("span", "v" + (a.added ? "" : " empty"), a.added ? "联软信鸽" : t("Add Pigeon")) : el("span", "v empty", t("Copy launch command")), el("span"));
       const c = el("span", "chev");
       c.append(a.import ? svg(OUT, 10, 1.6) : svg(LAUNCH_GLYPH, 10, 1.5));
       sum.append(c);
@@ -751,7 +751,7 @@ function renderAgents() {
     if (acct) openBox.querySelector(".ag-body").prepend(acct.button);
     if (sw && openBox) {
       const line = el("div", "ag-conn-row");
-      line.append(el("span", "k", t("magpie")), el("span", "ag-conn-said", connectSaid(a)), sw);
+      line.append(el("span", "k", t("Pigeon")), el("span", "ag-conn-said", connectSaid(a)), sw);
       openBox.querySelector(".ag-body").prepend(line);
     }
     row.append(agentHandle(a, row, inFold), who);
@@ -1488,9 +1488,9 @@ function connectLine(a, kind) {
     else if (sw?.p.switchOnly) say(t("Not connected · switching accounts only"));
     else if (kindOf(a) === "agy") say(t("Not connected · once connected, start it with magpie's command"));
     // with Claude Magpie made, connecting wires it, not the user's own Desktop (desktopSets; xMopf7RF on X)
-    else if (a.isolated?.on) say(t("Not connected · connecting puts Claude Magpie on magpie; your own Claude Desktop stays signed in with Anthropic"));
+    else if (a.isolated?.on) say(t("Not connected · connecting puts Claude Pigeon on Pigeon; your own Claude Desktop stays signed in with Anthropic"));
     // Claude Magpie's Code tab folder, the tab on magpie through Claude Magpie (agent.DesktopTwinCode; xMopf7RF on X)
-    else if (a.twinCode) say(t("On magpie through Claude Magpie"), "on");
+    else if (a.twinCode) say(t("On Pigeon through Claude Pigeon"), "on");
     else if (CONNECT_BEFORE[kindOf(a)]) say(t(CONNECT_BEFORE[kindOf(a)]));
     else if (src === "sub") say(t("Not connected · now on its Claude subscription"));
     else if (src === "chatgpt") say(t("Not connected · now signed in with ChatGPT · OpenAI's models stay available once connected"));
@@ -1941,7 +1941,7 @@ function guideCard(g) {
   // 2: an agent, those found here named, each connected in a click
   const found = state.agents.filter((a) => connectKind(a) === "ok" || connectKind(a) === "empty");
   const two = guideStep(2, g.agent, t("Connect an agent"),
-    g.agent ? "" : found.length ? t("magpie found these on this computer. Click one to connect it:") : t("Install Claude Code, Codex, Gemini CLI, OpenCode… and magpie will list them here."));
+    g.agent ? "" : found.length ? t("magpie found these on this computer. Click one to connect it:") : t("Install Claude Code, Codex, Gemini CLI, OpenCode… and Pigeon will list them here."));
   two.li.dataset.step = "agent";
   if (!g.agent && found.length) {
     const chips = el("div", "guide-agents");
@@ -2109,9 +2109,9 @@ function agSwitchLine(cls, on, say, hint, go) {
   return l;
 }
 
-const desktopIsolatedLine = (iso) => agSwitchLine("ag-isolated", !!iso.on, "Claude Magpie", t("Your own Claude Desktop stays signed in with Anthropic. macOS only."), async (on) => {
+const desktopIsolatedLine = (iso) => agSwitchLine("ag-isolated", !!iso.on, "Claude Pigeon", t("Your own Claude Desktop stays signed in with Anthropic. macOS only."), async (on) => {
   state = await api("settings/desktop-isolated", { on });
-  status(on ? t("Open Claude Magpie from Applications") : t("Claude Magpie removed"), "ok");
+  status(on ? t("Open Claude Magpie from Applications") : t("Claude Pigeon removed"), "ok");
 });
 
 // isoLazy: Claude Magpie's twin button and its Advanced fold
@@ -2940,7 +2940,7 @@ function importButton(a) {
   b.title = a.added
     ? t("{name} has magpie as a provider · click to add it again", { name: a.name })
     : t("Opens {name} to add magpie as a provider — confirm it there", { name: a.name });
-  b.append(icon("magpie"), el("span", "v" + (a.added ? "" : " empty"), a.added ? "magpie" : t("Add magpie")));
+  b.append(icon("magpie"), el("span", "v" + (a.added ? "" : " empty"), a.added ? "联软信鸽" : t("Add Pigeon")));
   b.append(el("span", "chev", svg(OUT, 11, 1.6)));
   b.onclick = (ev) => {
     ev.stopPropagation();
@@ -7843,16 +7843,16 @@ function confirmAction(title, message, action) {
 // failure said and nothing more removed; then magpie quits and its files go
 // once it has (uninstall.go).
 async function uninstallMagpie(btn) {
-  if (!(await confirmAction(t("Uninstall magpie?"), t("Every agent is disconnected and gets back what it had before magpie; what you changed by hand since stays. magpie's background service, opening at login and shortcuts are removed, and once it quits, its providers, keys, settings and usage are deleted. The app itself stays where it is: delete it to finish."), t("Uninstall")))) return;
+  if (!(await confirmAction(t("Uninstall Pigeon?"), t("Every agent is disconnected and gets back what it had before Pigeon; what you changed by hand since stays. Pigeon's background service, opening at login and shortcuts are removed, and once it quits, its providers, keys, settings and usage are deleted. Complete removal in the system package manager or Installed Apps if you used an installer. If you copied the app manually, remove that copy."), t("Uninstall")))) return;
   btn.disabled = true;
   try {
     const r = await api("uninstall", {});
     if (r.failed) {
       const left = r.says.filter((l) => l.startsWith("!")).map((l) => l.slice(2)).join("; ");
-      if (await confirmAction(t("Some of magpie couldn't be taken off"), t("Nothing else was removed, and magpie keeps running. What is left: {left}", { left }), t("Try again"))) return uninstallMagpie(btn);
+      if (await confirmAction(t("Some of Pigeon couldn't be taken off"), t("Nothing else was removed, and Pigeon keeps running. What is left: {left}", { left }), t("Try again"))) return uninstallMagpie(btn);
       return;
     }
-    if (r.codexApp && !(await confirmAction(t("Open the Codex app again"), t("The Codex app is still on the settings it read before: quit it and open it again. magpie quits now, and its files are deleted once it has."), t("Quit magpie")))) return;
+    if (r.codexApp && !(await confirmAction(t("Open the Codex app again"), t("The Codex app is still on the settings it read before: quit it and open it again. Pigeon quits now, and its files are deleted once it has."), t("Quit Pigeon")))) return;
     await api("uninstall/finish", {});
   } catch (e) {
     statusTErr(e);
@@ -19719,10 +19719,10 @@ function applyPrefs(s, rate) {
   if (look !== (applyPrefs.look ??= window.bootPrefs?.look ?? ",")) applyPrefs.look = look, import("./appearance.js").then(() => lookPaint(), () => {});
   applyPrefs.ready = true;
   // a browser tab's title names this magpie (Settings' Name, else
-  // MAGPIE_NAME; starballl on X), as boot.js did for the first paint; the
+  // PIGEON_NAME; starballl on X), as boot.js did for the first paint; the
   // app's windows keep theirs
   const named = s.name || s.nameEnv;
-  if (web) document.title = named ? named + " · magpie" : "magpie";
+  if (web) document.title = named ? named + " · 联软信鸽" : "联软信鸽";
   // accounts hidden while personal data is masked, until chosen otherwise
   window.hideAccounts?.follow(!!s.redactPersonal);
   // this browser's choice from before it was a setting, carried over once
@@ -20046,69 +20046,6 @@ function searchSettings(q) {
   }).observe($("#view-settings"), { childList: true, subtree: true });
 }
 
-// Settings' Command line (PAMI on Discord): whether `magpie` in a terminal
-// opened now runs this app, in each shell, and a button that puts it there
-// — a link in a folder already on PATH, on Windows the app's folder first
-let cliView = null, cliAt = 0, cliAsk = null;
-const exeName = (p) => String(p || "").split(/[\\/]/).pop();
-function renderCLI(r) {
-  r.classList.add("cli-row");
-  const sub = r.querySelector(".sub");
-  const shells = el("div", "cli-shells");
-  const note = el("div", "cli-note");
-  r.querySelector(".who").append(shells, note);
-  const add = el("button", "text cli-add", t("Add to PATH"));
-  add.hidden = true;
-  r.querySelector(".val").append(add);
-  const go = async (body, btn) => {
-    btn.disabled = true;
-    try {
-      cliView = await api("cli", body);
-      cliAt = Date.now();
-      paint(cliView);
-      status(cliView.windows && cliView.shim ? t("Added: magpie.cmd beside {name} runs it as magpie; open a new PowerShell or Command Prompt window to run magpie", { name: exeName(cliView.exe) })
-        : cliView.windows ? t("Added: open a new PowerShell or Command Prompt window to run magpie") : t("Added: open a new terminal window to run magpie"), "ok");
-    } catch (e) { statusTErr(e); } finally { btn.disabled = false; }
-  };
-  const paint = (v) => {
-    sub.textContent = v.stuck === "translocated" ? t("macOS runs magpie from a temporary copy until it is moved to Applications: move it there first")
-      : v.stuck === "read-only" ? t("magpie runs from its disk image: copy it to Applications first")
-      : v.ours ? t("In a new terminal, magpie runs this app: {path}", { path: v.command }) + (/\.(cmd|com)$/i.test(v.command || "") ? " (" + t("which runs {name}", { name: exeName(v.exe) }) + ")" : "")
-      : v.command ? t("In a new terminal, magpie runs another copy: {path}", { path: v.command }) + (v.version ? " (" + v.version + ")" : "")
-      : t("A new terminal can't find the magpie command");
-    add.hidden = v.ours || !v.dir || !!v.stuck;
-    add.textContent = v.command ? t("Use this app") : t("Add to PATH");
-    // an app not named magpie.exe (the site's magpie-windows-amd64.exe,
-    // #942) is given a magpie.cmd beside it that runs it
-    add.title = v.windows && v.shim ? t("Puts {dir} first in your user PATH and writes magpie.cmd there, which runs {name}", { dir: v.dir || "", name: exeName(v.exe) })
-      : v.windows ? t("Puts {dir} first in your user PATH", { dir: v.dir || "" }) : t("Links magpie in {dir}", { dir: v.dir || "" });
-    shells.replaceChildren(...(v.shells || []).map((s) => {
-      const line = el("div", "cli-shell" + (s.ours ? " on" : ""));
-      line.dataset.shell = s.name;
-      line.append(el("span", "cli-dot"), el("span", "cli-sh", s.name + (s.default ? " · " + t("default") : "")),
-        el("span", "cli-state", !s.known ? t("its PATH couldn't be read") : s.ours ? t("runs this app")
-          : s.command ? t("runs {path}", { path: s.command }) : t("not found")));
-      // Add to PATH reaches a shell whose PATH has its folder; one that
-      // hasn't gets its own profile's button
-      if (!s.ours && s.profile && !v.stuck && !(s.hasDir && !add.hidden)) {
-        const b = el("button", "text", t("Add to {file}", { file: s.profile }));
-        b.title = t("Adds ~/.local/bin to {file}'s PATH and links magpie there", { file: s.profile });
-        b.onclick = () => go({ shell: s.name }, b);
-        line.append(b);
-      }
-      return line;
-    }));
-    note.textContent = v.windows ? t("PowerShell and cmd take up a change in new windows; restart Windows Terminal if it is open")
-      : t("A change reaches terminals opened after it");
-  };
-  add.onclick = () => go({}, add);
-  if (cliView) paint(cliView);
-  if (!cliAsk && (!cliView || Date.now() - cliAt > 30000)) {
-    cliAsk = api("cli").then((v) => { cliView = v; cliAt = Date.now(); return v; }).finally(() => { cliAsk = null; });
-  }
-  cliAsk?.then((v) => { if (r.isConnected) paint(v); }, () => { if (!cliView) sub.textContent = t("Couldn't tell"); });
-}
-
 // Settings' Download source (#893): a GitHub mirror before github.com, as
 // `magpie update mirror` writes; the feed and SHA-256 stay usemagpie.ai's
 let mirrorEditing = false, mirrorDraft = "", mirrorErr = "";
@@ -20265,70 +20202,75 @@ function renderSettings() {
     about.append(r);
     return r;
   };
-  renderUpdate(row(t("Version"), "", s.version));
-  // what changed in this version, and in one waiting; a build from source
-  // has no notes
-  if (/^v?\d+\.\d+\.\d+$/.test(s.version || "")) {
-    const notes = el("button", "text", t("Open"));
-    notes.onclick = () => openWhatsNew(notes);
-    row(t("What's new"), t("The release notes since the last update"), "", notes).classList.add("whatsnew-row");
-    // off, they wait here rather than open by themselves (Alex on Discord)
-    row(t("Show what's new after updates"), "", "", segsOO(!s.noWhatsNew, (v) => savePrefs({ ...keep, noWhatsNew: !v }))).classList.add("whatsnew-auto-row");
+  if (s.manualAppUpdates) {
+    row(t("Version"), t("Install updates manually"), s.version).querySelector(".sub").classList.add("say");
+  } else {
+    renderUpdate(row(t("Version"), "", s.version));
+    // what changed in this version, and in one waiting; a build from source
+    // has no notes
+    if (/^v?\d+\.\d+\.\d+$/.test(s.version || "")) {
+      const notes = el("button", "text", t("Open"));
+      notes.onclick = () => openWhatsNew(notes);
+      row(t("What's new"), t("The release notes since the last update"), "", notes).classList.add("whatsnew-row");
+      // off, they wait here rather than open by themselves (Alex on Discord)
+      row(t("Show what's new after updates"), "", "", segsOO(!s.noWhatsNew, (v) => savePrefs({ ...keep, noWhatsNew: !v }))).classList.add("whatsnew-auto-row");
+    }
+    // the header's Update pill, kept away for good or for one version; the
+    // version row above still says what is out and offers it
+    const pill = row(t("Update button"), t("Shows in the header when a newer magpie is out"),
+      "", segs([["off", t("Off")], ["on", t("On")]], s.noUpdatePill ? "off" : "on", (v) => savePrefs({ ...keep, noUpdatePill: v === "off" }).then(renderUpdateBadge)));
+    pill.classList.add("update-pill-row");
+    // hidden by its × for 3 days: updatesource.js's pillQuiet says so
+    // whether magpie asks for a newer version by itself, and how often;
+    // off, only the version row's Check asks (#472)
+    row(t("Automatic updates"), t("Checks for a newer magpie by itself"),
+      "", segsOO(!s.noAutoUpdate, (v) => savePrefs({ ...keep, noAutoUpdate: !v }))).classList.add("update-auto-row");
+    // kept in place while off, dimmed, its height the same (a row or a line
+    // taken away would shorten the page under the click), for when they are
+    // turned on again
+    row(t("Update check interval"), s.noAutoUpdate ? t("While automatic updates are on") : t("How often magpie looks for a newer version"), "",
+      segs(UPDATE_EVERY.map((m) => [m, m < 60 ? t("{n} min", { n: m }) : t("{n} h", { n: m / 60 })]), s.updateEvery || 360,
+        (updateEvery) => savePrefs({ ...keep, updateEvery }))).classList.add("update-every-row", ...(s.noAutoUpdate ? ["off"] : []));
+    // which versions an update offers (ssharpcc on X): every one as it comes
+    // out; Daily, one a day that passed its tests (fishmagic80 on X); or
+    // Stable, one a week; urgent ones at once on both, chosen by the update
+    // feed. It holds for the version row's Check too, so it stays lit with
+    // automatic updates off.
+    const uc = ["stable", "daily"].includes(s.updateChannel) ? s.updateChannel : "every";
+    // pointed at, each channel says its own words (coldin04 on X)
+    const ucSay = [t("Every version as soon as it is out"), t("One version a day, the newest that passed its tests, and urgent fixes at once. What's new lists every change since yours"), t("One version a week, out for three days first, and urgent fixes at once. What's new lists every change since yours")];
+    row(t("Update channel"), ucSay[{ daily: 1, stable: 2 }[uc] | 0], "",
+      segsSay(segs([["every", t("Every version")], ["daily", t("Daily")], ["stable", t("Stable")]], uc,
+        (v) => savePrefs({ ...keep, updateChannel: v === "every" ? "" : v })), ucSay)).classList.add("update-channel-row");
+    // whether a newer version found is downloaded at once, or only said to
+    // be out and downloaded on a click (#2296): a metered network or a
+    // proxy billed by traffic. It holds for the version row's Check too.
+    const dlSay = [t("Off: a newer version is only shown, with its size; it downloads when you click Download update. For metered networks and proxies billed by traffic"), t("Downloads a newer version by itself, at most once a day, and an urgent fix at once. Turn off on a metered network or a proxy billed by traffic")];
+    row(t("Download updates automatically"), dlSay[+!s.noAutoDownload], "",
+      segsSay(segsOO(!s.noAutoDownload, (v) => savePrefs({ ...keep, noAutoDownload: !v })), dlSay)).classList.add("update-download-row");
+    row(t("Restart automatically"), s.noAutoUpdate ? t("While automatic updates are on") : t("Once an update is downloaded, restarts into it without cutting off an agent's request"), "",
+      segsOO(s.autoRestart, (v) => savePrefs({ ...keep, autoRestart: v }))).classList.add("update-restart-row", ...(s.noAutoUpdate ? ["off"] : []));
+    const mr = row(t("Download source"), "", "");
+    // beside Download source, both where an update comes from (WeltAn_X on X)
+    const src = el("button", "sess-pick pref-pick");
+    Object.assign(src, { type: "button", id: "updateSourcePick" });
+    menuOpener(src);
+    row(t("Update source"), "", "", src).id = "updateSourceRow";
+    // and, in a container, the update webhook under Advanced (updatehook.js)
+    modDraw("renderUpdateMirror", () => import("./updatesource.js"), () => src.isConnected && (renderUpdateMirror(mr, s), updateSourcePick(s, keep), pillQuiet(pill, s), hookFold(about, s)), statusErr);
   }
-  // the header's Update pill, kept away for good or for one version; the
-  // version row above still says what is out and offers it
-  const pill = row(t("Update button"), t("Shows in the header when a newer magpie is out"),
-    "", segs([["off", t("Off")], ["on", t("On")]], s.noUpdatePill ? "off" : "on", (v) => savePrefs({ ...keep, noUpdatePill: v === "off" }).then(renderUpdateBadge)));
-  pill.classList.add("update-pill-row");
-  // hidden by its × for 3 days: updatesource.js's pillQuiet says so
-  // whether magpie asks for a newer version by itself, and how often;
-  // off, only the version row's Check asks (#472)
-  row(t("Automatic updates"), t("Checks for a newer magpie by itself"),
-    "", segsOO(!s.noAutoUpdate, (v) => savePrefs({ ...keep, noAutoUpdate: !v }))).classList.add("update-auto-row");
-  // kept in place while off, dimmed, its height the same (a row or a line
-  // taken away would shorten the page under the click), for when they are
-  // turned on again
-  row(t("Update check interval"), s.noAutoUpdate ? t("While automatic updates are on") : t("How often magpie looks for a newer version"), "",
-    segs(UPDATE_EVERY.map((m) => [m, m < 60 ? t("{n} min", { n: m }) : t("{n} h", { n: m / 60 })]), s.updateEvery || 360,
-      (updateEvery) => savePrefs({ ...keep, updateEvery }))).classList.add("update-every-row", ...(s.noAutoUpdate ? ["off"] : []));
-  // which versions an update offers (ssharpcc on X): every one as it comes
-  // out; Daily, one a day that passed its tests (fishmagic80 on X); or
-  // Stable, one a week; urgent ones at once on both, chosen by the update
-  // feed. It holds for the version row's Check too, so it stays lit with
-  // automatic updates off.
-  const uc = ["stable", "daily"].includes(s.updateChannel) ? s.updateChannel : "every";
-  // pointed at, each channel says its own words (coldin04 on X)
-  const ucSay = [t("Every version as soon as it is out"), t("One version a day, the newest that passed its tests, and urgent fixes at once. What's new lists every change since yours"), t("One version a week, out for three days first, and urgent fixes at once. What's new lists every change since yours")];
-  row(t("Update channel"), ucSay[{ daily: 1, stable: 2 }[uc] | 0], "",
-    segsSay(segs([["every", t("Every version")], ["daily", t("Daily")], ["stable", t("Stable")]], uc,
-      (v) => savePrefs({ ...keep, updateChannel: v === "every" ? "" : v })), ucSay)).classList.add("update-channel-row");
-  // whether a newer version found is downloaded at once, or only said to
-  // be out and downloaded on a click (#2296): a metered network or a
-  // proxy billed by traffic. It holds for the version row's Check too.
-  const dlSay = [t("Off: a newer version is only shown, with its size; it downloads when you click Download update. For metered networks and proxies billed by traffic"), t("Downloads a newer version by itself, at most once a day, and an urgent fix at once. Turn off on a metered network or a proxy billed by traffic")];
-  row(t("Download updates automatically"), dlSay[+!s.noAutoDownload], "",
-    segsSay(segsOO(!s.noAutoDownload, (v) => savePrefs({ ...keep, noAutoDownload: !v })), dlSay)).classList.add("update-download-row");
-  row(t("Restart automatically"), s.noAutoUpdate ? t("While automatic updates are on") : t("Once an update is downloaded, restarts into it without cutting off an agent's request"), "",
-    segsOO(s.autoRestart, (v) => savePrefs({ ...keep, autoRestart: v }))).classList.add("update-restart-row", ...(s.noAutoUpdate ? ["off"] : []));
-  const mr = row(t("Download source"), "", "");
-  // beside Download source, both where an update comes from (WeltAn_X on X)
-  const src = el("button", "sess-pick pref-pick");
-  Object.assign(src, { type: "button", id: "updateSourcePick" });
-  menuOpener(src);
-  row(t("Update source"), "", "", src).id = "updateSourceRow";
-  // and, in a container, the update webhook under Advanced (updatehook.js)
-  modDraw("renderUpdateMirror", () => import("./updatesource.js"), () => src.isConnected && (renderUpdateMirror(mr, s), updateSourcePick(s, keep), pillQuiet(pill, s), hookFold(about, s)), statusErr);
   const open = el("button", "text", t("Open"));
   open.onclick = () => api("settings/reveal", {}).catch(statusErr);
   // portable (a data folder beside magpie, #508): everything is in there
-  row(t("Config folder"), s.portable ? t("Portable: everything magpie keeps, in the data folder beside it") : t("providers, profiles and these settings"), s.dir, copyBtn(s.dir, t("Path")), open);
+  row(t("Config folder"), s.portable ? t("Portable: everything Pigeon keeps, in the data folder beside it") : t("providers, profiles and these settings"), s.dir, copyBtn(s.dir, t("Path")), open);
   // app.log (applog); magpie web writes none
   if (s.log) {
     const o = el("button", "text", t("Open"));
     o.onclick = () => api("settings/log/reveal", {}).catch(statusErr);
-    row(t("Log"), t("What magpie has logged, to send with a bug report"), s.log, copyBtn(s.log, t("Path")), o).id = "logRow";
+    row(t("Log"), t("What Pigeon has logged, to send with a bug report"), s.log, copyBtn(s.log, t("Path")), o).id = "logRow";
   }
-  renderCLI(row(t("Command line"), t("Checking your shells…"), ""));
+  const cli = row(t("Command line"), t("Checking your shells…"), "");
+  modDraw("renderCLI", () => import("./clipath.js"), () => cli.isConnected && window.renderCLI(cli), statusErr);
   // served to other machines (magpie web), the one they reach (noahhrreion)
   const gw = web && s.publicURL || s.gateway;
   row(t("Gateway URL"), t("the address every agent is pointed at"), gw, copyBtn(gw, t("Gateway URL")));
@@ -20337,46 +20279,52 @@ function renderSettings() {
     const cmd = "curl -fsS -m 1 -H 'Authorization: Bearer <gateway key>' --data-binary @- " + gw + "/v1/magpie/statusline || true";
     row(t("Status line on another computer"), t("statusLine's command in Claude Code's settings.json there; a read-only gateway key is enough"), cmd, copyBtn(cmd, t("Command"))).id = "statuslineRemoteRow";
   }
-  // MAGPIE_PUBLIC_URL (#1551), named as the Gateway page names it
+  // PIGEON_PUBLIC_URL (#1551), named as the Gateway page names it
   if (s.publicURL && gw !== s.publicURL) {
     const who = self.pubWho?.(s) || t("Public address");
-    row(who, t("MAGPIE_PUBLIC_URL: where other computers reach the gateway, with a gateway key"), s.publicURL, copyBtn(s.publicURL, who)).id = "publicURLRow";
+    row(who, t("PIGEON_PUBLIC_URL: where other computers reach the gateway, with a gateway key"), s.publicURL, copyBtn(s.publicURL, who)).id = "publicURLRow";
   }
-  const site = el("button", "text", t("Open"));
-  site.onclick = () => api("open", { url: "https://usemagpie.ai" }).catch(() => {});
-  row(t("Website"), t("downloads, docs and what's new"), "usemagpie.ai", site);
+  if (s.manualAppUpdates) {
+    const source = el("button", "text", t("Open"));
+    source.onclick = () => api("open", { url: "https://github.com/aicodex-org/aicodex-pigeon" }).catch(() => {});
+    row("Pigeon", "", "github.com/aicodex-org/aicodex-pigeon", source);
+  } else {
+    const site = el("button", "text", t("Open"));
+    site.onclick = () => api("open", { url: "https://usemagpie.ai" }).catch(() => {});
+    row(t("Website"), t("downloads, docs and what's new"), "usemagpie.ai", site);
+    const join = el("button", "discord");
+    join.innerHTML = DISCORD_SVG;
+    join.append(el("span", "", t("Join Discord")));
+    join.title = "discord.gg/vGSnD3ZKQF";
+    join.onclick = () => api("open", { url: "https://discord.gg/vGSnD3ZKQF" }).catch(() => {});
+    // issues and the code are on GitHub, for those who'd rather not use Discord
+    const repo = el("button", "github");
+    repo.innerHTML = GITHUB_SVG;
+    repo.append(el("span", "", "GitHub"));
+    repo.title = "github.com/yetone/magpie";
+    repo.onclick = () => api("open", { url: "https://github.com/yetone/magpie" }).catch(() => {});
+    row(t("Community"), t("questions, ideas and feedback, on Discord or GitHub"), "", join, repo);
+    // the facts that help a fix, copied (never put in the link), then the
+    // feedback post on X, to reply to there (River_WLan on X)
+    const report = el("button", "text", t("Open"));
+    report.onclick = async () => {
+      const f = await fetch("/api/feedback?surface=" + (web ? "browser" : "app")).then((r) => r.ok ? r.json() : null).catch(() => null);
+      if (!f) return status(t("Couldn't read the details to copy"), "err");
+      await copy(f.text, "", report, t("Details copied. Paste them in your reply"));
+      api("open", { url: f.url }).catch(statusErr);
+    };
+    row(t("Report a problem"), "", "", report);
+  }
   const lic = el("button", "text", t("View"));
   lic.onclick = showNotices;
-  row(t("Open-source licenses"), t("the notices of the code and data magpie is built with"), "", lic);
-  const join = el("button", "discord");
-  join.innerHTML = DISCORD_SVG;
-  join.append(el("span", "", t("Join Discord")));
-  join.title = "discord.gg/vGSnD3ZKQF";
-  join.onclick = () => api("open", { url: "https://discord.gg/vGSnD3ZKQF" }).catch(() => {});
-  // issues and the code are on GitHub, for those who'd rather not use Discord
-  const repo = el("button", "github");
-  repo.innerHTML = GITHUB_SVG;
-  repo.append(el("span", "", "GitHub"));
-  repo.title = "github.com/yetone/magpie";
-  repo.onclick = () => api("open", { url: "https://github.com/yetone/magpie" }).catch(() => {});
-  row(t("Community"), t("questions, ideas and feedback, on Discord or GitHub"), "", join, repo);
-  // the facts that help a fix, copied (never put in the link), then the
-  // feedback post on X, to reply to there (River_WLan on X)
-  const report = el("button", "text", t("Open"));
-  report.onclick = async () => {
-    const f = await fetch("/api/feedback?surface=" + (web ? "browser" : "app")).then((r) => r.ok ? r.json() : null).catch(() => null);
-    if (!f) return status(t("Couldn't read the details to copy"), "err");
-    await copy(f.text, "", report, t("Details copied. Paste them in your reply"));
-    api("open", { url: f.url }).catch(statusErr);
-  };
-  row(t("Report a problem"), "", "", report);
+  row(t("Open-source licenses"), t("the notices of the code and data Pigeon is built with"), "", lic);
   // magpie uninstall, from the app (Jevik_AI on X deleted magpie's folders
   // by hand and Codex kept pointing at a gateway that was gone). Never in a
   // browser: magpie web would be taken off the computer serving the page.
   if (!web) {
     const go = el("button", "text danger", t("Uninstall…"));
     go.onclick = () => uninstallMagpie(go);
-    row(t("Uninstall magpie"), t("Disconnects every agent, putting back what each had, then removes magpie's service and files"), "", go).id = "uninstallRow";
+    row(t("Uninstall Pigeon"), t("Disconnects every agent, putting back what each had, then removes Pigeon's service and files"), "", go).id = "uninstallRow";
     if (mode === "window" && params.has("uninstall")) params.delete("uninstall"), uninstallMagpie(go);
   }
   // gateway mode leaves out what is written into this computer's agents'
@@ -21547,9 +21495,9 @@ function waitRow(id, name, sub, ns, cur, unit, pick) {
 }
 
 // mcpAddress: where one of the gateway's own MCP servers is, at path. A
-// page other machines open (magpie web) shows MAGPIE_PUBLIC_URL's (#1551).
+// page other machines open (magpie web) shows PIGEON_PUBLIC_URL's (#1551).
 function mcpAddress(s, path) {
-  return (self.mcpBase?.(s) || (web && s.publicURL) || s.gateway || providers?.gateway?.url || `http://127.0.0.1:${s.port || 3425}`).replace(/\/+$/, "") + path;
+  return (self.mcpBase?.(s) || (web && s.publicURL) || s.gateway || providers?.gateway?.url || `http://127.0.0.1:${s.port || 9545}`).replace(/\/+$/, "") + path;
 }
 
 // sideEffortChip: beside a model magpie asks on its own (Image
@@ -21802,10 +21750,12 @@ function renderRedact(s, keep) {
       renderSettings();
       refreshAfterSync();
     }, settingsErr))).id = "agentTelemetryAllRow";
-  rowIn(share, t("Count me as a user"), t("Once a day, a random id for this computer with magpie's version and system"),
-    onOff(!s.noStats, (on) => savePrefs({ ...keep, noStats: !on })));
-  if (!s.noStats) rowIn(share, t("Share the agents, providers, models and plugins I use"), t("Sent with that event, by magpie's own ids, with how many of each, and how often each partner was shown, opened and added; a provider you added yourself is only “custom”. Which of Discover's plugins are installed, and which of the Library market's MCP servers you use, go to usemagpie.ai for their counts. No names, addresses, accounts, keys or usage"),
-    onOff(!s.noUsageStats, (on) => savePrefs({ ...keep, noUsageStats: !on })));
+  if (!s.manualAppUpdates) {
+    rowIn(share, t("Count me as a user"), t("Once a day, a random id for this computer with magpie's version and system"),
+      onOff(!s.noStats, (on) => savePrefs({ ...keep, noStats: !on })));
+    if (!s.noStats) rowIn(share, t("Share the agents, providers, models and plugins I use"), t("Sent with that event, by magpie's own ids, with how many of each, and how often each partner was shown, opened and added; a provider you added yourself is only “custom”. Which of Discover's plugins are installed, and which of the Library market's MCP servers you use, go to usemagpie.ai for their counts. No names, addresses, accounts, keys or usage"),
+      onOff(!s.noUsageStats, (on) => savePrefs({ ...keep, noUsageStats: !on })));
+  }
   if (!featureHides($('#nav button[data-view="masking"]'))) {
     const open = el("button", "", t("Open"));
     open.type = "button";
@@ -23389,13 +23339,12 @@ if (mode === "window" && window.bootPrefs?.pin && !web) {
 } else $("#pin").remove();
 
 // reload the config files when the panel comes back into view
-// The magpie in the corner flaps and wags its tail as the window opens and
-// when the pointer comes over it.
+// The brand mark bobs as the window opens and on hover.
 function wag() {
   const logo = document.querySelector(".brand .logo");
   if (!logo || logo.classList.contains("wag") || calm()) return;
   logo.classList.add("wag");
-  logo.querySelector(".tail").addEventListener("animationend", () => logo.classList.remove("wag"), { once: true });
+  logo.querySelector("img").addEventListener("animationend", () => logo.classList.remove("wag"), { once: true });
 }
 document.querySelector(".brand")?.addEventListener("mouseenter", wag);
 setTimeout(wag, 250);
@@ -23882,7 +23831,7 @@ function renderSideGw(g) {
   b.hidden = !g?.url;
   if (b.hidden) return;
   // a page other machines open (magpie web) says where they reach it,
-  // MAGPIE_PUBLIC_URL, as the Gateway page does (#1551; noahhrreion)
+  // PIGEON_PUBLIC_URL, as the Gateway page does (#1551; noahhrreion)
   const url = self.sideLAN?.(g) || web && g.publicURL || g.url;
   let host = url;
   try { host = new URL(url).host; } catch {}

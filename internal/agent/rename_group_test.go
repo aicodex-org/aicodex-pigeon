@@ -20,7 +20,7 @@ func TestRenameGroupMovesTheAgentsOnIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	codexCfg := filepath.Join(home, ".codex", "config.toml")
-	codexCat := filepath.Join(home, ".codex", "magpie-models.json")
+	codexCat := filepath.Join(home, ".codex", "pigeon-models.json")
 	writeFile(t, codexCfg, "model = \"group/smart\"\nmodel_provider = \"magpie\"\nmodel_catalog_json = '"+codexCat+"'\n")
 	writeFile(t, codexCat, `{"models":[]}`)
 	piModels := filepath.Join(home, ".pi", "agent", "models.json")
@@ -81,7 +81,7 @@ func TestRenameFoundGroupMovesTheAgentsOnIt(t *testing.T) {
 		}
 	}
 	codexCfg := filepath.Join(home, ".codex", "config.toml")
-	codexCat := filepath.Join(home, ".codex", "magpie-models.json")
+	codexCat := filepath.Join(home, ".codex", "pigeon-models.json")
 	writeFile(t, codexCfg, "model = \"auto/deepseek-v4.1-flash\"\nmodel_provider = \"magpie\"\nmodel_catalog_json = '"+codexCat+"'\n")
 	writeFile(t, codexCat, `{"models":[]}`)
 	SyncCatalog()
@@ -102,7 +102,7 @@ func TestRenameFoundGroupMovesTheAgentsOnIt(t *testing.T) {
 // at its next launch (TestCodexEffortPickKeepsTheAppRunning says why).
 func TestCodexAppRouteIgnoresARename(t *testing.T) {
 	home := syncHome(t)
-	codexCat := filepath.Join(home, ".codex", "magpie-models.json")
+	codexCat := filepath.Join(home, ".codex", "pigeon-models.json")
 	writeFile(t, filepath.Join(home, ".codex", "config.toml"), "model = \"relay/glm-4.6\"\nmodel_provider = \"magpie\"\nmodel_catalog_json = '"+codexCat+"'\n")
 	writeFile(t, codexCat, `{"models":[]}`)
 	SyncCatalog()

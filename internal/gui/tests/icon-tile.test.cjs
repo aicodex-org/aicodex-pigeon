@@ -31,7 +31,9 @@ async function tileList() {
 // (#3858)
 async function appIcons() {
   const manifest = JSON.parse(await fs.readFile(path.join(assets, "manifest.json"), "utf8"));
-  return new Set(manifest.icons.map((i) => i.src.replace(/^icons\//, "")));
+  const page = await fs.readFile(path.join(assets, "index.html"), "utf8");
+  const favicon = page.match(/<link rel="icon" href="([^"]+)"/)[1];
+  return new Set([...manifest.icons.map((i) => i.src), favicon].map((src) => src.replace(/^icons\//, "")));
 }
 
 test("the tile logos' rule names every logo solid to its edges, and no other", async () => {

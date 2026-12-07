@@ -35,7 +35,7 @@ func TestUnrestReachesTheServingMagpie(t *testing.T) {
 		w.Write([]byte(`{"lifted":true}`))
 	}))
 	defer owner.Close()
-	t.Setenv("MAGPIE_ADDR", strings.TrimPrefix(owner.URL, "http://"))
+	t.Setenv("PIGEON_ADDR", strings.TrimPrefix(owner.URL, "http://"))
 
 	mux := http.NewServeMux()
 	traceRoutes(mux)

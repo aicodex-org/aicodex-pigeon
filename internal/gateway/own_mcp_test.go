@@ -182,8 +182,8 @@ func TestOwnUnreadyWhileNotListed(t *testing.T) {
 func TestOwnMCPListsSignedInServers(t *testing.T) {
 	fresh(t)
 	toolsAre(t, 0)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	f := mcpauthtest.New(t)
 	f.SignIn(t, "neon")
 	token, _ := mcpauth.Token(t.Context(), "neon")

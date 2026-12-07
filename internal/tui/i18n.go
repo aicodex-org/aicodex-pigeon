@@ -4,7 +4,11 @@ package tui
 // why it was English only). Each word it shows is a key in the table
 // below, the English itself; TestEveryWordHasZh fails on one that isn't.
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/yetone/magpie/internal/product"
+)
 
 // lang is the language the TUI speaks, set once as Run starts from the
 // GUI's setting (settings.Lang, through uilang.Pick). Tests leave it "en".
@@ -42,6 +46,7 @@ func trf(format string, args ...any) string {
 var words = map[string]map[string]string{"zh": zh}
 
 var zh = map[string]string{
+	"Pigeon":                          product.DisplayName,
 	"card actions":                    "卡片操作",
 	"an action a plugin's card names": "插件卡片上的操作",
 	"y and ↵ to go on":                "输入 y 并按 ↵ 继续",

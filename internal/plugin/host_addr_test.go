@@ -18,8 +18,8 @@ import (
 // magpie runs under, on loopback when it listens on every interface.
 func TestHostToldTheGatewayAddress(t *testing.T) {
 	sandbox(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	os.Unsetenv("MAGPIE_ADDR")
+	t.Setenv("PIGEON_ADDR", "")
+	os.Unsetenv("PIGEON_ADDR")
 	was := proxyLookNone
 	proxyLookNone = 0
 	t.Cleanup(func() { proxyLookNone = was })
@@ -78,9 +78,9 @@ export default { id: "addr-probe", server: async () => ({}) }
 		t.Errorf("after the port moved to 3592 the plugin was told MAGPIE_ADDR=%s", got)
 	}
 	// magpie's own MAGPIE_ADDR comes first, reached on loopback
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:4999")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:4999")
 	Restart()
 	if got := told(); got != "127.0.0.1:4999" {
-		t.Errorf("under MAGPIE_ADDR=0.0.0.0:4999 the plugin was told MAGPIE_ADDR=%s", got)
+		t.Errorf("under PIGEON_ADDR=0.0.0.0:4999 the plugin was told MAGPIE_ADDR=%s", got)
 	}
 }

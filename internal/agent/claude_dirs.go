@@ -87,6 +87,10 @@ func claudeDirsIn(home string) ([]string, map[string]string) {
 	var names []string
 	byName := map[string]string{}
 	for _, e := range es {
+		// Magpie manages this Code tab separately when both products run.
+		if strings.EqualFold(e.Name(), ".claude-magpie-desktop") {
+			continue
+		}
 		name := claudeDirName(e.Name())
 		dir := filepath.Join(home, e.Name())
 		if name == "" || !dirent.IsFolder(home, e) || dir == main || !claudeDirIsClaude(dir) {

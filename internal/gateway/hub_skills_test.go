@@ -107,8 +107,8 @@ func (m hubSkillsReply) text() string {
 // skills.
 func TestHubGivesSkillsToAnotherComputer(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	f := newSkillsHub()
 	withHub(t, f)
@@ -202,8 +202,8 @@ func TestHubGivesSkillsToAnotherComputer(t *testing.T) {
 // to models, a budget or some MCP servers, or with the router off.
 func TestHubSkillsOnlyWithAKeyFromThere(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	f := newSkillsHub()
 	withHub(t, f)

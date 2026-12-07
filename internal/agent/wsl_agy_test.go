@@ -89,9 +89,9 @@ func TestWSLAgyPick(t *testing.T) {
 	if !strings.HasPrefix(key, "wsl-") || !strings.HasSuffix(key, "-agy") {
 		t.Fatalf("key %q", key)
 	}
-	over := filepath.Join(dhome, ".gemini", "antigravity-cli", "magpie-settings.json")
+	over := filepath.Join(dhome, ".gemini", "antigravity-cli", "pigeon-settings.json")
 	if m, _ := edit.GetJSON(over, "model"); m != "magpie/relay/glm-4.6" {
-		t.Fatalf("magpie-settings.json:\n%s", readFile(over))
+		t.Fatalf("pigeon-settings.json:\n%s", readFile(over))
 	}
 	// agy's own settings.json is left as it is (remote control needs agy
 	// off an API key)
@@ -100,12 +100,12 @@ func TestWSLAgyPick(t *testing.T) {
 	}
 	for _, p := range []string{bashrc, zshrc} {
 		body := readFile(p)
-		if !strings.Contains(body, "# >>> magpie agy >>>\n"+agyPosixHead) || !strings.Contains(body, "GOOGLE_GEMINI_BASE_URL='"+gw+"'") ||
+		if !strings.Contains(body, "# >>> pigeon agy >>>\n"+agyPosixHead) || !strings.Contains(body, "GOOGLE_GEMINI_BASE_URL='"+gw+"'") ||
 			!strings.Contains(body, "GEMINI_API_KEY='"+key+"'") || strings.Contains(body, "127.0.0.1") {
 			t.Fatalf("%s:\n%s", p, body)
 		}
 	}
-	if !strings.HasPrefix(readFile(bashrc), mine+"\n# >>> magpie agy >>>") {
+	if !strings.HasPrefix(readFile(bashrc), mine+"\n# >>> pigeon agy >>>") {
 		t.Fatalf(".bashrc:\n%s", readFile(bashrc))
 	}
 	if _, err := os.Stat(filepath.Join(dhome, ".config", "fish")); !os.IsNotExist(err) {
@@ -174,7 +174,7 @@ func TestWSLAgyFunctionRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	gw := "http://172.20.0.1:" + gateway.Port()
-	over := filepath.Join(dhome, ".gemini", "antigravity-cli", "magpie-settings.json")
+	over := filepath.Join(dhome, ".gemini", "antigravity-cli", "pigeon-settings.json")
 	bin := t.TempDir()
 	writeFile(t, filepath.Join(bin, "agy"), "#!/bin/sh\necho \"key=$GEMINI_API_KEY url=$GOOGLE_GEMINI_BASE_URL args=$*\"\n")
 	os.Chmod(filepath.Join(bin, "agy"), 0o755)

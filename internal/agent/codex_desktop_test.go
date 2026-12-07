@@ -48,7 +48,7 @@ func deskListIs(t *testing.T, list *string) {
 func TestCodexDesktopListBesideSignIn(t *testing.T) {
 	home, read := codexHome(t, `{"tokens":{"access_token":"x","id_token":"x.e30.x"}}`, `model = "gpt-5.5"`+"\n")
 	dir := filepath.Join(home, ".codex")
-	desk := filepath.Join(dir, "magpie-desktop-models.json")
+	desk := filepath.Join(dir, "pigeon-desktop-models.json")
 	app := true
 	codexAppReads(t, &app)
 	list := `{"models":[{"slug":"gpt-6-sol","base_instructions":"theirs"},{"slug":"fake/m1"}]}`
@@ -59,7 +59,7 @@ func TestCodexDesktopListBesideSignIn(t *testing.T) {
 		t.Fatalf("join: %v %v", ok, err)
 	}
 	cfg := read()
-	if !strings.Contains(cfg, `model_catalog_json = "`) || !strings.Contains(cfg, "magpie-desktop-models.json") {
+	if !strings.Contains(cfg, `model_catalog_json = "`) || !strings.Contains(cfg, "pigeon-desktop-models.json") {
 		t.Fatalf("joined with the Codex app here, no list named for it:\n%s", cfg)
 	}
 	if strings.Contains(cfg, "model_provider =") {
@@ -92,7 +92,7 @@ func TestCodexDesktopListBesideSignIn(t *testing.T) {
 	if err := cx.Sync(); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(desk); string(b) != was || !strings.Contains(read(), "magpie-desktop-models.json") {
+	if b, _ := os.ReadFile(desk); string(b) != was || !strings.Contains(read(), "pigeon-desktop-models.json") {
 		t.Fatalf("unknown list: %s\n%s", b, read())
 	}
 	list = was
@@ -102,7 +102,7 @@ func TestCodexDesktopListBesideSignIn(t *testing.T) {
 	if err := cx.Fields[0].Set("fake/m1"); err != nil {
 		t.Fatal(err)
 	}
-	if cfg := read(); !cx.Beside() || !strings.Contains(cfg, "magpie-desktop-models.json") || strings.Contains(cfg, "model_provider =") {
+	if cfg := read(); !cx.Beside() || !strings.Contains(cfg, "pigeon-desktop-models.json") || strings.Contains(cfg, "model_provider =") {
 		t.Fatalf("beside: %v\n%s", cx.Beside(), cfg)
 	}
 
@@ -111,7 +111,7 @@ func TestCodexDesktopListBesideSignIn(t *testing.T) {
 	if err := cx.Field("login").Set("api"); err != nil {
 		t.Fatal(err)
 	}
-	if cfg := read(); !strings.Contains(cfg, `model_provider = "magpie"`) || strings.Contains(cfg, "magpie-desktop-models.json") {
+	if cfg := read(); !strings.Contains(cfg, `model_provider = "magpie"`) || strings.Contains(cfg, "pigeon-desktop-models.json") {
 		t.Fatalf("api:\n%s", cfg)
 	}
 	if _, err := os.Stat(desk); !os.IsNotExist(err) {
@@ -120,7 +120,7 @@ func TestCodexDesktopListBesideSignIn(t *testing.T) {
 	if err := cx.Field("login").Set(""); err != nil {
 		t.Fatal(err)
 	}
-	if cfg := read(); !strings.Contains(cfg, "magpie-desktop-models.json") || strings.Contains(cfg, "model_provider =") {
+	if cfg := read(); !strings.Contains(cfg, "pigeon-desktop-models.json") || strings.Contains(cfg, "model_provider =") {
 		t.Fatalf("back beside the sign-in:\n%s", cfg)
 	}
 
@@ -141,7 +141,7 @@ func TestCodexDesktopListBesideSignIn(t *testing.T) {
 // Codex app was installed goes once it isn't.
 func TestCodexDesktopListCLIOnly(t *testing.T) {
 	home, read := codexHome(t, `{"tokens":{"access_token":"x","id_token":"x.e30.x"}}`, `model = "gpt-5.5"`+"\n")
-	desk := filepath.Join(home, ".codex", "magpie-desktop-models.json")
+	desk := filepath.Join(home, ".codex", "pigeon-desktop-models.json")
 	app := false
 	codexAppReads(t, &app)
 	list := `{"models":[{"slug":"gpt-6-sol"}]}`
@@ -160,7 +160,7 @@ func TestCodexDesktopListCLIOnly(t *testing.T) {
 	if err := cx.Sync(); err != nil {
 		t.Fatal(err)
 	}
-	if cfg := read(); !strings.Contains(cfg, "magpie-desktop-models.json") {
+	if cfg := read(); !strings.Contains(cfg, "pigeon-desktop-models.json") {
 		t.Fatalf("the app installed:\n%s", cfg)
 	}
 	app = false
@@ -182,7 +182,7 @@ func TestCodexDesktopListCLIOnly(t *testing.T) {
 func TestCodexDesktopListKeepsTheirs(t *testing.T) {
 	home, read := codexHome(t, `{"tokens":{"access_token":"x","id_token":"x.e30.x"}}`, `model = "gpt-5.5"`+"\n")
 	dir := filepath.Join(home, ".codex")
-	desk := filepath.Join(dir, "magpie-desktop-models.json")
+	desk := filepath.Join(dir, "pigeon-desktop-models.json")
 	app := true
 	codexAppReads(t, &app)
 	list := `{"models":[{"slug":"gpt-6-sol"}]}`
@@ -242,7 +242,7 @@ func TestCodexDesktopListNamedAt(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := cx.DeskAt()
-	if !strings.Contains(read(), "magpie-desktop-models.json") || at.Before(before) || at.After(time.Now()) {
+	if !strings.Contains(read(), "pigeon-desktop-models.json") || at.Before(before) || at.After(time.Now()) {
 		t.Fatalf("named at %v, want after %v\n%s", at, before, read())
 	}
 	// the same models with other text, in the same order, are no new
@@ -334,7 +334,7 @@ func TestCodexDesktopListUnmarkedBaseURL(t *testing.T) {
 		t.Run(model, func(t *testing.T) {
 			home, read := codexHome(t, `{"tokens":{"access_token":"x","id_token":"x.e30.x"}}`, `model = "`+model+`"`+"\n")
 			dir := filepath.Join(home, ".codex")
-			desk := filepath.Join(dir, "magpie-desktop-models.json")
+			desk := filepath.Join(dir, "pigeon-desktop-models.json")
 			app := true
 			codexAppReads(t, &app)
 			list := `{"models":[{"slug":"gpt-6-sol"},{"slug":"fake/m1"}]}`
@@ -350,7 +350,7 @@ func TestCodexDesktopListUnmarkedBaseURL(t *testing.T) {
 				t.Fatal(err)
 			}
 			cfg := read()
-			if !strings.Contains(cfg, "magpie-desktop-models.json") || strings.Contains(cfg, "model_provider =") {
+			if !strings.Contains(cfg, "pigeon-desktop-models.json") || strings.Contains(cfg, "model_provider =") {
 				t.Fatalf("on magpie's gateway with no mark, no list named for the app:\n%s", cfg)
 			}
 			if b, err := os.ReadFile(desk); err != nil || string(b) != list {
@@ -387,7 +387,7 @@ func TestCodexDesktopListUnmarkedBaseURL(t *testing.T) {
 		if cfg := read(); strings.Contains(cfg, "model_catalog_json") {
 			t.Fatalf("failover alone:\n%s", cfg)
 		}
-		if _, err := os.Stat(filepath.Join(dir, "magpie-desktop-models.json")); !os.IsNotExist(err) {
+		if _, err := os.Stat(filepath.Join(dir, "pigeon-desktop-models.json")); !os.IsNotExist(err) {
 			t.Fatalf("failover alone: a list written: %v", err)
 		}
 	})

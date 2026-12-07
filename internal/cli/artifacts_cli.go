@@ -202,7 +202,7 @@ func artifactsListTo(w io.Writer, asJSON bool, now time.Time) error {
 }
 
 // artifactLink is the address `magpie artifacts` lists artifact id's
-// page at (version 0: the newest): MAGPIE_WEB_URL's or MAGPIE_PUBLIC_URL's
+// page at (version 0: the newest): PIGEON_WEB_URL's or PIGEON_PUBLIC_URL's
 // as given, as magpie web's answers to agents name it (gui.ArtifactsAt),
 // so `docker exec magpie magpie artifacts` lists the addresses a browser
 // away opens (#8014); else this computer's. open opens this computer's

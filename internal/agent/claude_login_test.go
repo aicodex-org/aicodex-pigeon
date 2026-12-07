@@ -25,7 +25,7 @@ func saveDeepseek(t *testing.T) {
 // a /model pick followed, Reapply — keeps it so, and a key put there by
 // hand is said, not taken for magpie's.
 func TestClaudeKeepsItsClaudeAISignIn(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	home, path := claudeSettings(t, `{"theme":"dark"}`)
 	saveDeepseek(t)
 	env := func(k string) (string, bool) { return edit.GetJSON(path, "env."+k) }
@@ -133,7 +133,7 @@ func TestClaudeKeepsItsClaudeAISignIn(t *testing.T) {
 // Switched off, Claude Code gets back its own endpoint and key; switched
 // on again, it keeps its claude.ai sign-in as it did.
 func TestClaudeSignInThroughDisconnect(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	home, path := claudeSettings(t, `{"theme":"dark","env":{"ANTHROPIC_BASE_URL":"https://relay.example","ANTHROPIC_AUTH_TOKEN":"sk-relay"}}`)
 	saveDeepseek(t)
 	env := func(k string) string { v, _ := edit.GetJSON(path, "env."+k); return v }
@@ -165,7 +165,7 @@ func TestClaudeSignInThroughDisconnect(t *testing.T) {
 // theirs, though Claude Code kept its claude.ai sign-in through magpie
 // before: its model default leaves it (yetone on #1218).
 func TestClaudeOwnEndpointWithAnEmptyKey(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	home, path := claudeSettings(t, `{"theme":"dark","env":{"ANTHROPIC_BASE_URL":"https://relay.example","ANTHROPIC_AUTH_TOKEN":"sk-relay"}}`)
 	saveDeepseek(t)
 	env := func(k string) (string, bool) { return edit.GetJSON(path, "env."+k) }
@@ -194,7 +194,7 @@ func TestClaudeOwnEndpointWithAnEmptyKey(t *testing.T) {
 // Moved to another port, Claude Code keeps its sign-in; left at an old
 // one, its model default takes out magpie's empty key with the address.
 func TestClaudeSignInAcrossPorts(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	home, path := claudeSettings(t, `{"theme":"dark"}`)
 	saveDeepseek(t)
 	setPort(t, 3591)
@@ -285,7 +285,7 @@ func TestWSLClaudeStoppedSignIn(t *testing.T) {
 // Switched off, Claude Code gets its own endpoint and key back; on its own
 // model, no gateway address is left.
 func TestClaudeAtAnOlderGatewayAddress(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	for _, login := range []string{"", "claudeai"} {
 		for _, off := range []string{"disconnect", "default"} {
 			home, path := claudeSettings(t, `{"theme":"dark","env":{"ANTHROPIC_BASE_URL":"https://relay.example","ANTHROPIC_AUTH_TOKEN":"sk-relay"}}`)

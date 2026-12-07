@@ -98,7 +98,7 @@ func TestArtifactsCommand(t *testing.T) {
 
 // `magpie artifacts share` prints the link the list then shows, and
 // unshare takes it down; neither takes a version.
-// `magpie artifacts` lists them at MAGPIE_WEB_URL, else MAGPIE_PUBLIC_URL,
+// `magpie artifacts` lists them at PIGEON_WEB_URL, else PIGEON_PUBLIC_URL,
 // as given, as magpie web's answers to agents do (#8014: in a container
 // it listed http://127.0.0.1:3425), and at this computer's address
 // without either. open opens this computer's browser, at this computer's.
@@ -119,8 +119,8 @@ func TestArtifactsCommandListsThePublicAddress(t *testing.T) {
 		{"https://123.abc:666", "https://page.example:667", "https://page.example:667"},
 		{"", "", gateway.URL()},
 	} {
-		t.Setenv("MAGPIE_PUBLIC_URL", c.public)
-		t.Setenv("MAGPIE_WEB_URL", c.web)
+		t.Setenv("PIGEON_PUBLIC_URL", c.public)
+		t.Setenv("PIGEON_WEB_URL", c.web)
 		var b bytes.Buffer
 		if err := artifactsTo(&b, nil, time.Now()); err != nil || !strings.Contains(b.String(), "\n  "+c.at+"/a/"+a.ID+"/\n") {
 			t.Errorf("%q %q: list %q %v", c.public, c.web, b.String(), err)

@@ -70,7 +70,7 @@ func isolatedFakes(t *testing.T, home string) (desktopPaths, desktopPaths, *bool
 
 // The isolated Desktop (#5671): turned on with Desktop on magpie, the
 // user's own Desktop is put back as it was before magpie, byte for byte,
-// and Claude-Magpie-3p gets magpie's 3p mode, with the user's language
+// and Claude-Pigeon-3p gets magpie's 3p mode, with the user's language
 // and MCP servers; the agent then reads and writes that folder. Off moves
 // it back, there having been its wiring before.
 func TestClaudeDesktopIsolatedMovesThere(t *testing.T) {
@@ -91,20 +91,20 @@ func TestClaudeDesktopIsolatedMovesThere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !*on || p != filepath.Join(home, "Applications", "Claude Magpie.app") {
+	if !*on || p != filepath.Join(home, "Applications", "Claude Pigeon.app") {
 		t.Fatalf("on %v, app %q", *on, p)
 	}
 	if after := desktopTree(t, usual); !reflect.DeepEqual(after, before) {
 		t.Fatalf("the user's own Desktop:\n%v\nwas:\n%v", after, before)
 	}
 	if !desktopWired(iso) {
-		t.Fatal("Claude-Magpie-3p not on magpie")
+		t.Fatal("Claude-Pigeon-3p not on magpie")
 	}
 	if m := desktopJSON(t, iso.config3p); m["deploymentMode"] != "3p" || !reflect.DeepEqual(m["mcpServers"], map[string]any{"fs": map[string]any{"command": "npx"}}) {
-		t.Fatalf("Claude-Magpie-3p's config: %v", m)
+		t.Fatalf("Claude-Pigeon-3p's config: %v", m)
 	}
 	if m := desktopJSON(t, iso.app3p); m["locale"] != "zh-CN" {
-		t.Fatalf("Claude-Magpie-3p's language: %v", m)
+		t.Fatalf("Claude-Pigeon-3p's language: %v", m)
 	}
 
 	a := claudeDesktop(home)
@@ -127,7 +127,7 @@ func TestClaudeDesktopIsolatedMovesThere(t *testing.T) {
 	if tw := DesktopTwinApp(home); tw == nil || tw.Path != iso.config3p || tw.Dir != iso.dir3p || !tw.Detected() {
 		t.Errorf("the twin's app %+v, want %s, here", tw, iso.config3p)
 	}
-	// off magpie and on again, while isolated: only Claude-Magpie-3p
+	// off magpie and on again, while isolated: only Claude-Pigeon-3p
 	if err := a.Field("provider").Set(""); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestClaudeDesktopIsolatedMovesThere(t *testing.T) {
 }
 
 // Turned on with Desktop not on magpie, nothing of the user's is written:
-// the app is made, and connecting later wires Claude-Magpie-3p only.
+// the app is made, and connecting later wires Claude-Pigeon-3p only.
 func TestClaudeDesktopIsolatedBeforeConnecting(t *testing.T) {
 	home, usual, iso, _ := isolatedSandbox(t)
 	desktopWrite(t, usual.config, `{"globalShortcut":"Alt+Space"}`)
@@ -174,7 +174,7 @@ func TestClaudeDesktopIsolatedBeforeConnecting(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !desktopWired(iso) || desktopWired(usual) {
-		t.Fatal("connecting didn't wire Claude-Magpie-3p alone")
+		t.Fatal("connecting didn't wire Claude-Pigeon-3p alone")
 	}
 	if after := desktopTree(t, usual); !reflect.DeepEqual(after, before) {
 		t.Fatalf("connecting wrote the user's Desktop:\n%v", after)
@@ -237,8 +237,8 @@ func TestDesktopInstance(t *testing.T) {
 }
 
 // The isolated Desktop's Code tab on a Claude Code folder of its own
-// (#6459, xMopf7RF on X): Claude Magpie.app is made again with
-// CLAUDE_CONFIG_DIR on ~/.claude-magpie-desktop, the windows and
+// (#6459, xMopf7RF on X): Claude Pigeon.app is made again with
+// CLAUDE_CONFIG_DIR on ~/.claude-pigeon-desktop, the windows and
 // capabilities of Desktop's models leave ~/.claude/settings.json (the
 // user's own keys stay) and go to that folder's, which is a Claude Code
 // row of its own named for the app. Off takes them back, the app made
@@ -251,11 +251,11 @@ func TestClaudeDesktopIsolatedClaudeDir(t *testing.T) {
 	desktopdir.OS = "darwin"
 	t.Cleanup(func() { desktopdir.OS = old })
 	_, iso, _, made := isolatedFakes(t, home)
-	// the user chose ~/.claude for it, so a new Claude Magpie keeps that
+	// the user chose ~/.claude for it, so a new Claude Pigeon keeps that
 	if err := saveDesktopIsolatedClaude(false, true); err != nil {
 		t.Fatal(err)
 	}
-	own := filepath.Join(home, ".claude-magpie-desktop", "settings.json")
+	own := filepath.Join(home, ".claude-pigeon-desktop", "settings.json")
 	get := func(f, k string) string { v, _ := edit.GetJSON(f, "env."+k); return v }
 	where := func(want string) {
 		t.Helper()
@@ -290,7 +290,7 @@ func TestClaudeDesktopIsolatedClaudeDir(t *testing.T) {
 	if err := SetDesktopIsolatedClaude(home, true); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(*made, []string{"", filepath.Join(home, ".claude-magpie-desktop")}) {
+	if !reflect.DeepEqual(*made, []string{"", filepath.Join(home, ".claude-pigeon-desktop")}) {
 		t.Fatalf("app made with %q", *made)
 	}
 	where(own)
@@ -307,7 +307,7 @@ func TestClaudeDesktopIsolatedClaudeDir(t *testing.T) {
 			row = a
 		}
 	}
-	if row == nil || row.Name != "Claude Code · Claude Magpie" {
+	if row == nil || row.Name != "Claude Code · Claude Pigeon" {
 		t.Fatalf("its row: %+v", row)
 	}
 	// the round that syncs every agent keeps it so
@@ -350,17 +350,17 @@ func TestClaudeDesktopIsolatedClaudeDirOnlyOnAMac(t *testing.T) {
 	if err := SetDesktopIsolatedClaude(home, true); !errors.Is(err, ErrDesktopIsolatedOS) {
 		t.Fatalf("err %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".claude-magpie-desktop")); err == nil {
+	if _, err := os.Stat(filepath.Join(home, ".claude-pigeon-desktop")); err == nil {
 		t.Fatal("folder made off a Mac")
 	}
 }
 
-// A Claude Magpie made beside a Desktop not on magpie is a twin, like a
+// A Claude Pigeon made beside a Desktop not on magpie is a twin, like a
 // phone's app clone (xMopf7RF on X): turning it on and connecting, as
-// "Use Claude Magpie" does, writes nothing of the user's own Desktop or
+// "Use Claude Pigeon" does, writes nothing of the user's own Desktop or
 // ~/.claude, since its Code tab gets a Claude Code folder of its own, and
 // turning it off leaves the user's own Desktop off magpie.
-func TestClaudeMagpieTwinLeavesTheOriginal(t *testing.T) {
+func TestClaudePigeonTwinLeavesTheOriginal(t *testing.T) {
 	home, path := desktopWindowSandbox(t)
 	old := desktopdir.OS
 	desktopdir.OS = "darwin"
@@ -386,7 +386,7 @@ func TestClaudeMagpieTwinLeavesTheOriginal(t *testing.T) {
 	if _, err := SetDesktopIsolated(home, true); err != nil {
 		t.Fatal(err)
 	}
-	own := filepath.Join(home, ".claude-magpie-desktop")
+	own := filepath.Join(home, ".claude-pigeon-desktop")
 	if !*on || !desktopIsolatedClaudeOn() || desktopIsolatedClaudeChosen() {
 		t.Fatalf("on %v, its own folder %v, chosen %v", *on, desktopIsolatedClaudeOn(), desktopIsolatedClaudeChosen())
 	}
@@ -397,7 +397,7 @@ func TestClaudeMagpieTwinLeavesTheOriginal(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !desktopWired(iso) || desktopWiredAny(desktopUsualSets("darwin", home, os.Getenv)) {
-		t.Fatal("connecting didn't wire Claude-Magpie-3p alone")
+		t.Fatal("connecting didn't wire Claude-Pigeon-3p alone")
 	}
 	if w, _ := edit.GetJSON(filepath.Join(own, "settings.json"), "env."+claudeContextEnv); w == "" {
 		t.Fatal("its Code tab's folder has no window")
@@ -418,10 +418,56 @@ func TestClaudeMagpieTwinLeavesTheOriginal(t *testing.T) {
 	same("off")
 }
 
-// A new Claude Magpie's own Claude Code folder never overrides what was
-// there: the user's off, a Claude Magpie made before (its chats in
-// Claude-Magpie-3p, its Code tab on ~/.claude), or one on already.
-func TestClaudeMagpieOwnFolderKeepsWhatWasSet(t *testing.T) {
+func TestClaudePigeonKeepsMagpieDesktopProfile(t *testing.T) {
+	home, usual, iso, _ := isolatedSandbox(t)
+	const magpieProfile = "00000000-0000-4000-8000-6d6167706965"
+	desktopWrite(t, usual.config, `{"deploymentMode":"3p"}`)
+	desktopWrite(t, usual.config3p, `{"deploymentMode":"3p"}`)
+	desktopWrite(t, usual.meta, `{"appliedId":"`+magpieProfile+`","entries":[{"id":"`+magpieProfile+`","name":"magpie"}]}`)
+	desktopWrite(t, filepath.Join(usual.library, magpieProfile+".json"), `{"inferenceProvider":"gateway","inferenceGatewayBaseUrl":"http://127.0.0.1:3425","inferenceGatewayApiKey":"magpie-claude-desktop"}`)
+	before := desktopTree(t, usual)
+
+	if a := claudeDesktop(home); a.Wired() {
+		t.Fatal("Pigeon claims the Magpie profile")
+	} else if !a.ManagedByMagpie() {
+		t.Fatal("the normal agent row misses Magpie ownership")
+	} else if err := a.Sync(); err != nil {
+		t.Fatal(err)
+	}
+	if !DesktopApp(home, usual.dir, usual.config).ManagedByMagpie() {
+		t.Fatal("the library target misses Magpie ownership")
+	}
+	if err := desktopApply(home, []desktopPaths{usual}, magpieID); !errors.Is(err, errDesktopManagedByMagpie) {
+		t.Fatalf("connecting to the ordinary desktop: %v", err)
+	}
+	if err := desktopOff(usual); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := SetDesktopIsolated(home, true); err != nil {
+		t.Fatal(err)
+	}
+	if desktopWired(iso) {
+		t.Fatal("Pigeon moved the Magpie profile into its own launcher")
+	}
+	if claudeDesktop(home).ManagedByMagpie() {
+		t.Fatal("the old profile blocks configuring the separate Pigeon app")
+	}
+	if err := claudeDesktop(home).Field("provider").Set(magpieID); err != nil {
+		t.Fatal(err)
+	}
+	if !desktopWired(iso) {
+		t.Fatal("Pigeon's own desktop profile is missing")
+	}
+	if after := desktopTree(t, usual); !reflect.DeepEqual(after, before) {
+		t.Fatalf("Magpie profile changed: %v, was %v", after, before)
+	}
+}
+
+// A new Claude Pigeon's own Claude Code folder never overrides what was
+// there: the user's off, a Claude Pigeon made before (its chats in
+// Claude-Pigeon-3p, its Code tab on ~/.claude), or one on already.
+func TestClaudePigeonOwnFolderKeepsWhatWasSet(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		setup func(t *testing.T, iso desktopPaths, on *bool)
@@ -447,18 +493,18 @@ func TestClaudeMagpieOwnFolderKeepsWhatWasSet(t *testing.T) {
 			if desktopIsolatedClaudeOn() {
 				t.Fatal("its own folder turned on")
 			}
-			if _, err := os.Stat(filepath.Join(home, ".claude-magpie-desktop")); err == nil {
+			if _, err := os.Stat(filepath.Join(home, ".claude-pigeon-desktop")); err == nil {
 				t.Fatal("folder made")
 			}
 		})
 	}
 }
 
-// After Use Claude Magpie (xMopf7RF on X, 0.1.4111), the Claude Code row
-// of Claude Magpie's Code tab folder is that tab's, on magpie through
-// Claude Magpie (DesktopTwinCode): not before Claude Magpie is wired, not
-// for ~/.claude's row or another folder's, not once Claude Magpie is off.
-func TestClaudeMagpieCodeTabRowIsOnThroughIt(t *testing.T) {
+// After Use Claude Pigeon (xMopf7RF on X, 0.1.4111), the Claude Code row
+// of Claude Pigeon's Code tab folder is that tab's, on magpie through
+// Claude Pigeon (DesktopTwinCode): not before Claude Pigeon is wired, not
+// for ~/.claude's row or another folder's, not once Claude Pigeon is off.
+func TestClaudePigeonCodeTabRowIsOnThroughIt(t *testing.T) {
 	home, _ := desktopWindowSandbox(t)
 	old := desktopdir.OS
 	desktopdir.OS = "darwin"
@@ -479,33 +525,33 @@ func TestClaudeMagpieCodeTabRowIsOnThroughIt(t *testing.T) {
 	if _, err := SetDesktopIsolated(home, true); err != nil {
 		t.Fatal(err)
 	}
-	if got := rows(); got["claude#magpie-desktop"] || got["claude"] || got["claude#work"] {
-		t.Fatalf("on magpie before Claude Magpie is wired: %v", got)
+	if got := rows(); got["claude#pigeon-desktop"] || got["claude"] || got["claude#work"] {
+		t.Fatalf("on magpie before Claude Pigeon is wired: %v", got)
 	}
 	if err := claudeDesktop(home).Field("provider").Set("magpie"); err != nil {
 		t.Fatal(err)
 	}
 	if !desktopWired(iso) {
-		t.Fatal("Claude Magpie not wired")
+		t.Fatal("Claude Pigeon not wired")
 	}
-	if got := rows(); !got["claude#magpie-desktop"] || got["claude"] || got["claude#work"] {
+	if got := rows(); !got["claude#pigeon-desktop"] || got["claude"] || got["claude#work"] {
 		t.Fatalf("wired: %v", got)
 	}
 	if _, err := SetDesktopIsolated(home, false); err != nil {
 		t.Fatal(err)
 	}
-	if got := rows(); got["claude#magpie-desktop"] {
-		t.Fatalf("Claude Magpie off: %v", got)
+	if got := rows(); got["claude#pigeon-desktop"] {
+		t.Fatalf("Claude Pigeon off: %v", got)
 	}
 }
 
-// Claude Magpie runs Desktop from a copy of Claude.app of its own
+// Claude Pigeon runs Desktop from a copy of Claude.app of its own
 // (desktopiso.Copy), so that the user's Claude.app opens beside it
 // (baranwang on X). Its Restart finds it running there, and Claude.app,
 // what the app is made from, is never that copy, which Spotlight may list.
 // An app an older magpie made, which ran Desktop from Claude.app, is made
 // again as magpie starts serving; a current one is left alone.
-func TestClaudeMagpieRunsFromItsCopy(t *testing.T) {
+func TestClaudePigeonRunsFromItsCopy(t *testing.T) {
 	realApp := desktopClaudeApp
 	home, _, iso, on := isolatedSandbox(t)
 	*on = true
@@ -518,11 +564,16 @@ func TestClaudeMagpieRunsFromItsCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	twin := macApp(t, filepath.Dir(desktopiso.Copy(home)), "Claude.app", claudeDesktopApp.id, "Claude")
+	magpieTwin := macApp(t, filepath.Join(apps, "Claude Magpie.app", "Contents", "Helpers"), "Claude.app", claudeDesktopApp.id, "Claude")
 	restartOnMac = true
-	appFolders = func() []string { return []string{apps} }
-	spotlightApps = func(string) []string { return []string{twin, own} }
+	appFolders = func() []string { return nil }
+	spotlightApps = func(string) []string { return []string{twin, magpieTwin, own} }
 	if got := realApp(); got != own {
 		t.Fatalf("Claude.app is %q, want %q", got, own)
+	}
+	spotlightApps = func(string) []string { return []string{twin, magpieTwin} }
+	if got := realApp(); got != "" {
+		t.Fatalf("only launcher copies exist, picked %q", got)
 	}
 	// Spotlight doesn't list a bundle inside another one
 	spotlightApps = func(string) []string { return []string{own} }
@@ -540,16 +591,16 @@ func TestClaudeMagpieRunsFromItsCopy(t *testing.T) {
 		t.Fatalf("found %+v %v, want the copy (asked %q)", c, ok, pats)
 	}
 
-	script := filepath.Join(p, "Contents", "MacOS", "claude-magpie")
+	script := filepath.Join(p, "Contents", "MacOS", "claude-pigeon")
 	os.MkdirAll(filepath.Dir(script), 0o755)
 	os.WriteFile(script, []byte("#!/bin/sh\n# made by magpie (#5671).\nexec \"$app/Contents/MacOS/$exe\"\n"), 0o755)
 	_, _, _, made := isolatedFakes(t, home)
-	KeepClaudeMagpieCurrent(context.Background())
+	KeepClaudePigeonCurrent(context.Background())
 	if len(*made) != 1 {
 		t.Fatalf("an app an older magpie made was made again %d times, want 1", len(*made))
 	}
 	os.WriteFile(script, []byte(desktopiso.Script(own, "Claude", iso.dir3p, "")), 0o755)
-	KeepClaudeMagpieCurrent(context.Background())
+	KeepClaudePigeonCurrent(context.Background())
 	if len(*made) != 1 {
 		t.Fatal("a current app was made again")
 	}

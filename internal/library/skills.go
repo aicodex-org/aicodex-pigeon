@@ -304,7 +304,7 @@ func dropsLetters(n string) bool {
 
 // marker is left in a copy magpie makes where it can't link (Windows
 // without the right to), to know the copy for its own.
-const marker = ".magpie-library"
+const marker = ".pigeon-library"
 
 // ours reports whether the entry at p is magpie's link (or copy) of the
 // library's skill by that name.
@@ -392,7 +392,7 @@ func copyInAs(p, name, as string) error {
 	}
 	// an old copy a previous swap couldn't remove is tried again
 	dropOld(p, name)
-	next := filepath.Join(filepath.Dir(p), "."+name+".magpie-next")
+	next := filepath.Join(filepath.Dir(p), "."+name+".pigeon-next")
 	os.RemoveAll(next)
 	if err := copyDir(realDir(lib), next); err != nil {
 		os.RemoveAll(next)
@@ -445,7 +445,7 @@ func copyInAs(p, name, as string) error {
 
 // oldPrefix starts the name an old copy of a skill is moved aside to while
 // the new one is put in its place.
-func oldPrefix(name string) string { return "." + name + ".magpie-old" }
+func oldPrefix(name string) string { return "." + name + ".pigeon-old" }
 
 // oldPath is a free name beside p to move the old copy of a skill aside to.
 func oldPath(p, name string) string {

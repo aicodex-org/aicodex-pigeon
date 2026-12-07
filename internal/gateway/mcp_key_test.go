@@ -32,8 +32,8 @@ func keyHeldToMCP(t *testing.T, name string, mcp ...string) string {
 // nothing, and a request with no key, see every tool as before.
 func TestKeyMCPOwnServer(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	apis := newSearchAPIs(t)
 	if err := provider.SetSearchAPI(apis.api("tavily", "tvly-k")); err != nil {
 		t.Fatal(err)

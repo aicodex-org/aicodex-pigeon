@@ -351,6 +351,9 @@ func (a *Agent) AppBehind() *AppRun {
 	if !a.Wired() && !a.Disconnected() {
 		return nil
 	}
+	if a.ID == "claude-desktop" && a.ManagedByMagpie() {
+		return nil
+	}
 	if a.ID == "openmausbot" && ombBotsPending(a.Path, a.Dir) { // bots it holds on what its engine no longer takes
 		if c, ok := findRestartable(r); ok {
 			return &AppRun{Since: c.since}

@@ -16,12 +16,12 @@ import (
 
 // An agent on another computer (#7890: magpie in Docker, the agent in
 // another container) reaches the hub with a key at an address of its
-// own; Magpie Artifacts' call is told that address, MAGPIE_PUBLIC_URL
+// own; Magpie Artifacts' call is told that address, PIGEON_PUBLIC_URL
 // first, and a call from this computer is told none.
 func TestHubTellsArtifactsTheAddressAnAgentAwayCalled(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	t.Setenv("LAZYCAT_APP_DOMAIN", "")
 	f := &fakeHub{on: true, tools: map[string][]HubTool{"": {{Server: "magpie-artifacts", Tool: "publish_artifact", Spec: hubSpec("publish_artifact")}}}}
@@ -54,7 +54,7 @@ func TestHubTellsArtifactsTheAddressAnAgentAwayCalled(t *testing.T) {
 	}
 	key := []string{"Authorization", "Bearer " + secrets[0]}
 	post("172.18.0.5:40000", "magpie:3425", key...)
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://nas.example:8443")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://nas.example:8443")
 	post("172.18.0.5:40000", "magpie:3425", key...)
 	post(here, "127.0.0.1:3425")
 	mu.Lock()
@@ -89,7 +89,7 @@ func awayCall(t *testing.T, h http.Handler, base, cwd, tool string, args any) (s
 // read as before. An agent here is answered as before.
 func TestArtifactsAnswerAnAgentAway(t *testing.T) {
 	h := artifacts(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("LAZYCAT_APP_DOMAIN", "")
 	home := t.TempDir() // magpie's own folder, /config/home in its image
 	const base = "http://magpie:3425"
@@ -98,7 +98,7 @@ func TestArtifactsAnswerAnAgentAway(t *testing.T) {
 	if isErr || !strings.Contains(said, base+ArtifactPagePath) || strings.Contains(said, URL()) || strings.Contains(said, "private to this computer") {
 		t.Fatalf("publish away: %s", said)
 	}
-	if !strings.Contains(said, "MAGPIE_PUBLIC_URL") {
+	if !strings.Contains(said, "PIGEON_PUBLIC_URL") {
 		t.Errorf("a link at the Host called doesn't say how to give another: %s", said)
 	}
 	id := publishedID(t, said)
@@ -137,9 +137,9 @@ func TestArtifactsAnswerAnAgentAway(t *testing.T) {
 		t.Errorf("a mounted file away: %s", said)
 	}
 
-	// MAGPIE_PUBLIC_URL, the hub's first choice, needs no word on it
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://nas.example:8443")
-	if said, _ := awayCall(t, h, "https://nas.example:8443", home, artifactPublishTool, map[string]any{"html": "<p>"}); !strings.Contains(said, "https://nas.example:8443"+ArtifactPagePath) || strings.Contains(said, "MAGPIE_PUBLIC_URL") {
+	// PIGEON_PUBLIC_URL, the hub's first choice, needs no word on it
+	t.Setenv("PIGEON_PUBLIC_URL", "https://nas.example:8443")
+	if said, _ := awayCall(t, h, "https://nas.example:8443", home, artifactPublishTool, map[string]any{"html": "<p>"}); !strings.Contains(said, "https://nas.example:8443"+ArtifactPagePath) || strings.Contains(said, "PIGEON_PUBLIC_URL") {
 		t.Errorf("publish at the public address: %s", said)
 	}
 
@@ -155,7 +155,7 @@ func TestArtifactsAnswerAnAgentAway(t *testing.T) {
 	}
 
 	// an agent here: this computer's address, its folder, the stat's own error
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	if said, _ := awayCall(t, h, "", home, artifactPublishTool, map[string]any{"file_path": "report.html"}); !strings.Contains(said, URL()+ArtifactPagePath) || !strings.Contains(said, "private to this computer") {
 		t.Errorf("publish here: %s", said)
 	}
@@ -164,7 +164,7 @@ func TestArtifactsAnswerAnAgentAway(t *testing.T) {
 	}
 }
 
-// An agent away is given its links at MAGPIE_PUBLIC_URL whole: its
+// An agent away is given its links at PIGEON_PUBLIC_URL whole: its
 // scheme, its port and the path a proxy serves magpie under. A proxy at
 // https://123.abc:666 was given http://123.abc:3430 (@Crazybiaobiao on
 // X), and one on a sub-path no base at all, so this computer's
@@ -178,14 +178,14 @@ func TestArtifactLinksKeepThePublicURLWhole(t *testing.T) {
 		{"https://123.abc:666", "https://123.abc:666"},
 		{"https://magpie.example.com", "https://magpie.example.com"}, // 443 implied: no port added
 	} {
-		t.Setenv("MAGPIE_PUBLIC_URL", c.public)
+		t.Setenv("PIGEON_PUBLIC_URL", c.public)
 		// what the hub tells the server for a caller away (hubCall)
 		r := httptest.NewRequest(http.MethodPost, HubMCPAll, nil)
 		r.Host = "magpie:3425"
 		base := imageMCPBase(r)
 		said, isErr := awayCall(t, h, base, home, artifactPublishTool, map[string]any{"html": "<title>Whole</title><p>hi"})
 		if isErr || !strings.Contains(said, c.at+ArtifactPagePath) || strings.Contains(said, URL()) || strings.Contains(said, ":3430") ||
-			strings.Contains(said, "MAGPIE_PUBLIC_URL") || strings.Contains(said, "private to this computer") {
+			strings.Contains(said, "PIGEON_PUBLIC_URL") || strings.Contains(said, "private to this computer") {
 			t.Fatalf("%s: publish away: %s", c.public, said)
 		}
 		id := publishedID(t, said)
@@ -205,7 +205,7 @@ func TestArtifactLinksKeepThePublicURLWhole(t *testing.T) {
 // doesn't open.
 func TestArtifactPageOpensAwayReadOnly(t *testing.T) {
 	h := artifacts(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	a, err := artifact.PublishPage(artifact.Publish{Page: []byte("<title>T</title><p>hi"), Files: map[string][]byte{"d.json": []byte("[]")},
 		Capabilities: artifact.Capabilities{"db": json.RawMessage(`{}`)}})
@@ -228,9 +228,9 @@ func TestArtifactPageOpensAwayReadOnly(t *testing.T) {
 	if w := get(http.MethodGet, page); w.Code < 400 {
 		t.Fatalf("magpie off the network served another computer: %d", w.Code)
 	}
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
 	if !remoteKeyed() {
-		t.Fatal("MAGPIE_ADDR 0.0.0.0 isn't on the network")
+		t.Fatal("PIGEON_ADDR 0.0.0.0 isn't on the network")
 	}
 	w := get(http.MethodGet, page)
 	body := w.Body.String()

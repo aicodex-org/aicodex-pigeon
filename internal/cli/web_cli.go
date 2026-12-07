@@ -15,11 +15,12 @@ import (
 	"github.com/yetone/magpie/internal/gui"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/stats"
 )
 
 // webAddr is where `magpie web` listens unless told: beside the gateway.
-const webAddr = "127.0.0.1:3430"
+const webAddr = product.DefaultWebAddr
 
 // webCmd: magpie web [--addr host:port] [--lan] [--no-open] [--gateway]
 // [--tls-cert <file> --tls-key <file>] —
@@ -47,7 +48,7 @@ func webCmd(args []string) error {
 		case a == "--gateway":
 			gui.WebGateway.Store(true)
 		default:
-			return fmt.Errorf("magpie web: unknown %q · magpie web [--addr host:port] [--lan] [--no-open] [--gateway] [--tls-cert <file> --tls-key <file>], MAGPIE_WEB_KEY to keep one key", a)
+			return fmt.Errorf("magpie web: unknown %q · magpie web [--addr host:port] [--lan] [--no-open] [--gateway] [--tls-cert <file> --tls-key <file>], PIGEON_WEB_KEY to keep one key", a)
 		}
 	}
 	if lan && addr == webAddr {
@@ -166,9 +167,9 @@ func printWeb(w *gui.Web) {
 	} else if l := proxyLink(key); l != "" {
 		fmt.Println(muted.Render("  through your proxy"), l)
 	}
-	carries := "this run's key (MAGPIE_WEB_KEY keeps one across runs)"
-	if os.Getenv("MAGPIE_WEB_KEY") != "" {
-		carries = "MAGPIE_WEB_KEY"
+	carries := "this run's key (PIGEON_WEB_KEY keeps one across runs)"
+	if os.Getenv("PIGEON_WEB_KEY") != "" {
+		carries = "PIGEON_WEB_KEY"
 	}
 	fmt.Println(muted.Render("  the link carries " + carries + " · gateway " + advertisedURL() + " · Ctrl-C to stop"))
 }
@@ -201,12 +202,12 @@ func webLink(addr, key string) string {
 }
 
 // proxyLink is the page's link through a reverse proxy in front of a page
-// served on loopback (#1479), with the key: gui.PageAt, MAGPIE_WEB_URL
-// (the page's own address there), else MAGPIE_PUBLIC_URL when it names a
-// proxy. "" with neither, or a MAGPIE_WEB_URL that isn't a plain http(s)
+// served on loopback (#1479), with the key: gui.PageAt, PIGEON_WEB_URL
+// (the page's own address there), else PIGEON_PUBLIC_URL when it names a
+// proxy. "" with neither, or a PIGEON_WEB_URL that isn't a plain http(s)
 // address.
 func proxyLink(key string) string {
-	if os.Getenv("MAGPIE_WEB_URL") != "" && gui.WebURL() == "" {
+	if os.Getenv("PIGEON_WEB_URL") != "" && gui.WebURL() == "" {
 		return ""
 	}
 	if u := gui.PageAt(); u != "" {

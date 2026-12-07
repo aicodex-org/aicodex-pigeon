@@ -27,7 +27,7 @@ import (
 // A key held to limits is told no, and the vendor isn't asked.
 func TestAccountPinnedOffKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	v := &keyVendor{bad: map[string]bool{}}
 	up := httptest.NewServer(v)
 	t.Cleanup(up.Close)
@@ -267,7 +267,7 @@ func TestPluginAccountPinnedOff(t *testing.T) {
 
 // The ask as the reporter meant it: a plugin, running in magpie's plugin
 // host, sends a request with an account turned off. The fake plugin
-// ($FAKE_PIN_OFF) lists the accounts on $MAGPIE_ADDR, as the host tells
+// ($FAKE_PIN_OFF) lists the accounts on $PIGEON_ADDR, as the host tells
 // it, takes the key that is off, and sends its request on through the
 // gateway pinned to it. The key off answers; the one on, and the plugin's
 // own vendor, are never asked.
@@ -306,7 +306,7 @@ func TestPluginSendsWithAKeyOff(t *testing.T) {
 	s := New()
 	gw := httptest.NewServer(s.Handler())
 	t.Cleanup(gw.Close)
-	t.Setenv("MAGPIE_ADDR", gw.Listener.Addr().String())
+	t.Setenv("PIGEON_ADDR", gw.Listener.Addr().String())
 	t.Setenv("FAKE_PIN_OFF", "keyed/m")
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()

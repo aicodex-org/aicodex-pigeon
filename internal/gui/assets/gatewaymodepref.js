@@ -11,8 +11,8 @@ window.renderGatewayMode = function renderGatewayMode(s) {
       renderSettings();
     }).catch(settingsErr)));
   const now = s.gatewayMode ? "" : {
-    flag: t("Now on: magpie web was started with --gateway"),
-    container: t("Now on: magpie runs in a container"),
+    flag: t("Now on: pigeon web was started with --gateway"),
+    container: t("Now on: Pigeon runs in a container"),
     "no-agents": t("Now on: no agents on this computer"),
   }[s.gatewayWhy] || t("Now off: agents found on this computer");
   $("#gatewayModeSub").textContent = [t("Only what a gateway for other computers needs: no Agents page, nor this computer's agents' settings or sessions"), now].filter(Boolean).join(" · ");

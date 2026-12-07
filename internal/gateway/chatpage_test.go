@@ -676,13 +676,13 @@ func TestChatPageFiles(t *testing.T) {
 // with, the model is given generate_image; its call is drawn as the
 // image MCP server draws, and the page is shown the image as a markdown
 // image at its file's URL on the page's own origin (which its CSP lets
-// load, MAGPIE_PUBLIC_URL or not), never its bytes, which would be kept
+// load, PIGEON_PUBLIC_URL or not), never its bytes, which would be kept
 // in the page's history. The model is told it is shown, not given the
 // image. Off in Settings, there is no tool, and the picker is told so.
 func TestChatPageDrawsImages(t *testing.T) {
 	s, e := easeled(t)
 	t.Cleanup(s.imageStore.running.Wait)
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://elsewhere.example.net")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://elsewhere.example.net")
 	var mu sync.Mutex
 	var asked []string
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

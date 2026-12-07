@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/plugin"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
 )
@@ -30,7 +31,7 @@ const quotaUsage = `usage: magpie quota [<provider>…] [--json]
   when it starts again, and each key's balance, asked of the vendors now (or less than
   a minute ago). --json is for scripts and agents, each entry with lastServedAt, when it
   last answered through the gateway, and last: true on the latest; the gateway answers the same at
-  GET http://127.0.0.1:3425/v1/magpie/quotas (on the port in Settings' Gateway address), and to another machine only while magpie is
+  GET http://` + product.DefaultGatewayAddr + `/v1/magpie/quotas (on the port in Settings' Gateway address), and to another machine only while magpie is
   shared on the local network, with its key as the API key (Authorization: Bearer or x-api-key)
   A plugin's card that holds resets of its own (MiniMax's reset cards) says how many
   too; quota reset minimax-code[/<account>] uses the one that runs out first, asking

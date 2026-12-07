@@ -40,6 +40,7 @@ import (
 	"github.com/yetone/magpie/internal/netproxy"
 	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/pluginrt"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/redact"
 	"github.com/yetone/magpie/internal/settings"
@@ -47,8 +48,8 @@ import (
 )
 
 // DefaultAddr is where the gateway listens unless Settings' port or
-// MAGPIE_ADDR says otherwise.
-const DefaultAddr = "127.0.0.1:3425"
+// PIGEON_ADDR says otherwise.
+const DefaultAddr = product.DefaultGatewayAddr
 
 // Token is the bearer token agents are told to use. The gateway only
 // listens on loopback and accepts anything, but agents insist on one.
@@ -511,7 +512,9 @@ type Served struct {
 // the fixes since reached their requests. Its version tells it apart.
 func ServedBy() Served { return ServedAt(URL()) }
 
-// servedAt is ServedBy for the magpie at base.
+// ServedAt reports Pigeon's gateway at base. Magpie can occupy another port
+// on the same machine and speaks the same wire protocol, but isn't a Pigeon
+// instance the desktop app or service can take over.
 func ServedAt(base string) Served {
 	c := &http.Client{Timeout: 700 * time.Millisecond}
 	res, err := c.Get(base + "/")
@@ -519,16 +522,22 @@ func ServedAt(base string) Served {
 		return Served{}
 	}
 	defer res.Body.Close()
-	b, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+	return ReadServed(res.Body)
+}
+
+// ReadServed reads the product identity and local process metadata from the
+// gateway's root response. The legacy name field remains available to clients.
+func ReadServed(r io.Reader) Served {
+	b, err := io.ReadAll(io.LimitReader(r, 64<<10))
 	var info struct {
-		Name    string `json:"name"`
+		Product string `json:"product"`
 		Version string `json:"version"`
 		Window  bool   `json:"window"`
 		Pid     int    `json:"pid"`
 		Serves  string `json:"serves"`
 	}
-	if decodeJSON(b, &info) != nil || info.Name != "magpie" {
-		return Served{Running: bodyHas(b, `"magpie"`), Window: bodyHas(b, `"window":true`)}
+	if err != nil || decodeJSON(b, &info) != nil || info.Product != product.ID {
+		return Served{}
 	}
 	return Served{Running: true, Window: info.Window, Version: info.Version, Pid: info.Pid, Serves: info.Serves}
 }
@@ -1500,7 +1509,7 @@ func (s *Server) responsesOverHTTP(w http.ResponseWriter, r *http.Request) {
 var catalogSize stamped[struct{}, int]
 
 func (s *Server) info(w http.ResponseWriter, r *http.Request) {
-	out := map[string]any{"name": "magpie", "version": Version, "models": catalogSize.get(struct{}{}, func() int { return len(provider.Catalog()) }), "window": Window,
+	out := map[string]any{"name": "magpie", "product": product.ID, "version": Version, "models": catalogSize.get(struct{}{}, func() int { return len(provider.Catalog()) }), "window": Window,
 		"apis": []string{"/v1/chat/completions", "/v1/responses", "/v1/messages", "/v1/systemone", "/v1beta/models/{model}:generateContent", interactionsPath, "/v1/images/generations", "/v1/images/edits", "/v1/videos", NativePath + "{provider}/{path}", "/v1/embeddings", "/v1/rerank", "/v1/decisions", "/v1/audio/transcriptions", "/v1/audio/translations", "/v1/audio/speech", "/v1/realtime", "/v1/magpie/quotas", "/v1/magpie/quotas/history", AccountsPath, "/v1/magpie/usage", "/v1/magpie/usage/requests", "/v1/magpie/route", StatuslinePath, "/v1/magpie/trace", OwnMCPPath, SearchMCPPath, VisionMCPPath, MemoryMCPPath, SessionsMCPPath, SettingsMCPPath, ArtifactsMCPPath, ImageMCPPath, BrowserMCPPath, ToolsMCPPath, HubMCPAll, HubMCPPath + "{agent}"}}
 	// whether this is the magpie that asked (selfproof.go): told to anyone,
 	// as it proves nothing to one without the secret

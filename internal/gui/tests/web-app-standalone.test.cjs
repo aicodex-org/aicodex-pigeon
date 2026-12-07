@@ -88,7 +88,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     assert.equal(await attr('meta[name="apple-mobile-web-app-status-bar-style"]', "content"), "default", "the status bar keeps its own ground, the page starting under it");
     const manifest = JSON.parse(await fs.readFile(path.join(assets, await attr('link[rel="manifest"]', "href")), "utf8"));
     assert.equal(manifest.display, "standalone");
-    assert.equal(manifest.name, "magpie");
+    assert.equal(manifest.name, "联软信鸽");
+    assert.equal(manifest.id, "./pigeon");
+    assert.equal(await page.title(), "联软信鸽");
+    assert.equal(await page.locator(".top .brand span").last().textContent(), "联软信鸽");
+    assert.equal(await attr('link[rel="icon"]', "href"), "icons/pigeon-favicon.png");
     // the files are there (TestWebAppAddsToHomeScreen checks how they are served)
     for (const ic of [...manifest.icons, { src: await attr('link[rel="apple-touch-icon"]', "href") }]) {
       await fs.access(path.join(assets, ic.src));

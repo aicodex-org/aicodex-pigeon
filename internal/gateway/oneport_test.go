@@ -128,7 +128,7 @@ func TestPagePortMarkIsNeverLocal(t *testing.T) {
 		t.Fatalf("marked, not shared: %d, handler reached %v", w.Code, reached)
 	}
 	// shared, with a key: answered, the mark kept in the context alone
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3499")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3499")
 	secret, err := access.Update("add-key", access.Change{Name: "Laptop"})
 	if err != nil {
 		t.Fatal(err)

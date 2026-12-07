@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // macHome is a home of the test's own, with Applications folders the
@@ -62,7 +64,7 @@ func TestTerminalBuildNamesTheMacApp(t *testing.T) {
 		t.Fatal("on with no app wrote a launch agent")
 	}
 
-	own := filepath.Join(home, "Applications", "magpie.app", "Contents", "MacOS", "magpie")
+	own := filepath.Join(home, "Applications", "Pigeon.app", "Contents", "MacOS", "pigeon")
 	writeFile(t, own, machO(libSys, webKit))
 	if err := Set(true); err != nil {
 		t.Fatal(err)
@@ -70,7 +72,7 @@ func TestTerminalBuildNamesTheMacApp(t *testing.T) {
 	if got := launchProgram(t); got != own {
 		t.Fatalf("the launch agent starts %s; want %s", got, own)
 	}
-	sys := filepath.Join(sysApps, "magpie.app", "Contents", "MacOS", "magpie")
+	sys := filepath.Join(sysApps, "Pigeon.app", "Contents", "MacOS", "pigeon")
 	writeFile(t, sys, machO(libSys, webKit))
 	if err := Set(true); err != nil {
 		t.Fatal(err)
@@ -78,8 +80,43 @@ func TestTerminalBuildNamesTheMacApp(t *testing.T) {
 	if got := launchProgram(t); got != sys {
 		t.Fatalf("the launch agent starts %s; want %s", got, sys)
 	}
+	// The newly named app takes precedence over both preview copies.
+	packaged := appProgram(filepath.Join(home, "Applications"), product.MacBundleName)
+	writeFile(t, packaged, machO(libSys, webKit))
+	if err := Set(true); err != nil {
+		t.Fatal(err)
+	}
+	if got := launchProgram(t); got != packaged {
+		t.Fatalf("the launch agent starts %s; want %s", got, packaged)
+	}
 	if err := Set(false); err != nil || Enabled() != Off {
 		t.Fatalf("still on after off: %v", err)
+	}
+}
+
+func TestRefreshRepairsAMovedPreviewBundle(t *testing.T) {
+	_, sysApps := macHome(t)
+	preview := appProgram(sysApps, product.Name+".app")
+	packaged := appProgram(sysApps, product.MacBundleName)
+	writeFile(t, packaged, machO(libSys, webKit))
+	info := filepath.Join(filepath.Dir(filepath.Dir(packaged)), "Info.plist")
+	writeFile(t, info, []byte("<plist><dict><key>CFBundleIdentifier</key><string>"+product.BundleID+"</string></dict></plist>"))
+	guiBuild = true
+	executable = func() (string, error) { return packaged, nil }
+
+	writeFile(t, preview, machO(libSys, webKit))
+	writeFile(t, record(), plist(preview))
+	if err := Refresh(); err != nil || launchProgram(t) != preview {
+		t.Fatalf("Refresh changed an existing preview's launch agent: %v", err)
+	}
+	if err := os.Remove(preview); err != nil {
+		t.Fatal(err)
+	}
+	if err := Refresh(); err != nil {
+		t.Fatal(err)
+	}
+	if got := launchProgram(t); got != packaged {
+		t.Fatalf("moved preview's launch agent starts %s; want %s", got, packaged)
 	}
 }
 
@@ -87,11 +124,11 @@ func TestTerminalBuildNamesTheMacApp(t *testing.T) {
 // wrote, which exits at login; one naming any other program stays.
 func TestRefreshRepairsATerminalBuildsLaunchAgent(t *testing.T) {
 	home, sysApps := macHome(t)
-	app := filepath.Join(sysApps, "magpie.app", "Contents", "MacOS", "magpie")
+	app := filepath.Join(sysApps, "Pigeon.app", "Contents", "MacOS", "pigeon")
 	writeFile(t, app, machO(libSys, webKit))
 	cli := filepath.Join(home, ".local", "bin", "magpie")
 	writeFile(t, cli, machO(libSys))
-	other := filepath.Join(home, "Applications", "magpie.app", "Contents", "MacOS", "magpie")
+	other := filepath.Join(home, "Applications", "Pigeon.app", "Contents", "MacOS", "pigeon")
 	writeFile(t, other, machO(libSys, webKit))
 	wrapper := filepath.Join(home, ".nix-profile", "bin", "magpie")
 	writeFile(t, wrapper, []byte("#!/bin/sh\nexec /nix/store/x/bin/.magpie-wrapped \"$@\"\n"))

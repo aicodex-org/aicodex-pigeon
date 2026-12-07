@@ -13,6 +13,7 @@ import (
 	"github.com/yetone/magpie/internal/access"
 	"github.com/yetone/magpie/internal/browserext"
 	"github.com/yetone/magpie/internal/gateway"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // Magpie Browser's extension, as the Library page sets it up: written to a
@@ -88,7 +89,7 @@ func browserKey() (string, error) {
 
 // browserAt is the gateway address a downloaded extension dials: the
 // page's own (at, its origin, whose port hands the gateway's routes on,
-// onePort), else MAGPIE_PUBLIC_URL, else the gateway's.
+// onePort), else PIGEON_PUBLIC_URL, else the gateway's.
 func browserAt(at string) (string, error) {
 	if at == "" {
 		if u := gateway.PublicURL(); u != "" {
@@ -98,7 +99,7 @@ func browserAt(at string) (string, error) {
 	}
 	u, err := url.Parse(at)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" {
-		return "", errors.New("the extension's gateway is an http or https origin, such as http://localhost:3430")
+		return "", errors.New("the extension's gateway is an http or https origin, such as http://" + product.DefaultGatewayAddr)
 	}
 	return u.Scheme + "://" + u.Host, nil
 }

@@ -89,7 +89,7 @@ func TestClaudeCompactHeldToClaudeMax(t *testing.T) {
 			Compact int    `json:"auto_compact_token_limit"`
 		} `json:"models"`
 	}
-	raw := readFile(filepath.Join(home, ".codex", "magpie-models.json"))
+	raw := readFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 	if err := json.Unmarshal([]byte(raw), &got); err != nil {
 		t.Fatalf("%v: %s", err, raw)
 	}

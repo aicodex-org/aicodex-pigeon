@@ -21,8 +21,8 @@ func TestPublicURLInConsole(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(h, ".local", "share"))
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://magpie.example.com/magpie///")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://magpie.example.com/magpie///")
 
 	// Seed the rate the Settings page reads, so it needs no network.
 	cache := fx.CachePath()
@@ -54,7 +54,7 @@ func TestPublicURLInConsole(t *testing.T) {
 		t.Errorf("LAN addresses: %v, want [%s]", g.LANURLs, want)
 	}
 	if !g.OnNetwork {
-		t.Error("MAGPIE_ADDR 0.0.0.0 not said to be on the network")
+		t.Error("PIGEON_ADDR 0.0.0.0 not said to be on the network")
 	}
 	// #1551: Connect starts at the public URL, and Settings shows it
 	if g.PublicURL != want {
@@ -76,7 +76,7 @@ func TestPublicURLInConsole(t *testing.T) {
 	}
 }
 
-// A gateway MAGPIE_ADDR puts on the network (the Docker image) asks other
+// A gateway PIGEON_ADDR puts on the network (the Docker image) asks other
 // machines for a gateway key whether or not it is shared, so the Gateway
 // page shows its keys and offers no key-less "this computer" then.
 func TestGatewayOnNetworkInConsole(t *testing.T) {
@@ -85,8 +85,8 @@ func TestGatewayOnNetworkInConsole(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(h, ".local", "share"))
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	if err := settings.Save(settings.Settings{LAN: false}); err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestGatewayOnNetworkInConsole(t *testing.T) {
 	if g := providersState().Gateway; !g.OnNetwork || !g.LAN {
 		t.Errorf("gateway on the network, shared: %+v", g)
 	}
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3425")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3425")
 	if err := settings.Save(settings.Settings{LAN: false}); err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestGatewayOnNetworkInConsole(t *testing.T) {
 	}
 }
 
-// #1551: MAGPIE_PUBLIC_URL is offered where other machines are let in,
+// #1551: PIGEON_PUBLIC_URL is offered where other machines are let in,
 // and nowhere else: on loopback, not shared, nothing reaches the gateway
 // through it without a key it can't take.
 func TestPublicURLOnlyWhereOffered(t *testing.T) {
@@ -117,8 +117,8 @@ func TestPublicURLOnlyWhereOffered(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(h, ".local", "share"))
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://magpie.example.com")
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3425")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://magpie.example.com")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3425")
 	if err := settings.Save(settings.Settings{LAN: false}); err != nil {
 		t.Fatal(err)
 	}
@@ -134,16 +134,16 @@ func TestPublicURLOnlyWhereOffered(t *testing.T) {
 	if g := providersState().Gateway; g.PublicURL != "https://magpie.example.com" {
 		t.Errorf("shared: Gateway page's public URL %q", g.PublicURL)
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	if g := providersState().Gateway; g.PublicURL != "" {
-		t.Errorf("no MAGPIE_PUBLIC_URL: Gateway page's public URL %q", g.PublicURL)
+		t.Errorf("no PIGEON_PUBLIC_URL: Gateway page's public URL %q", g.PublicURL)
 	}
 	if u := settingsState().PublicURL; u != "" {
-		t.Errorf("no MAGPIE_PUBLIC_URL: Settings shows %q", u)
+		t.Errorf("no PIGEON_PUBLIC_URL: Settings shows %q", u)
 	}
 }
 
-// jiezhengj on Discord: magpie in Docker on a NAS, MAGPIE_PUBLIC_URL at
+// jiezhengj on Discord: magpie in Docker on a NAS, PIGEON_PUBLIC_URL at
 // the NAS's 192.168.31.218, and the page called it "Public address"
 // (公网地址) as if anyone online reached it. Settings and the Gateway page
 // say what kind of address it is, and a private one is the local
@@ -154,7 +154,7 @@ func TestPublicURLSaysItsKind(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
 	t.Setenv("XDG_DATA_HOME", filepath.Join(h, ".local", "share"))
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3425")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3425")
 	if err := settings.Save(settings.Settings{LAN: true}); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestPublicURLSaysItsKind(t *testing.T) {
 		"http://203.0.113.9:3425":    "internet",
 		"https://magpie.example.com": nil,
 	} {
-		t.Setenv("MAGPIE_PUBLIC_URL", u)
+		t.Setenv("PIGEON_PUBLIC_URL", u)
 		if got := kind(providersState().Gateway); got != want {
 			t.Errorf("%s: Gateway page's publicKind %v, want %v", u, got, want)
 		}

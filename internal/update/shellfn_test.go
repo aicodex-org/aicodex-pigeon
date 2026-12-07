@@ -8,12 +8,33 @@ import (
 	"time"
 )
 
+func TestShellFunctionLeavesMagpieAlias(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "profile.ps1")
+	magpie := "# >>> magpie agy >>>\r\nfunction agy { 'Magpie' }\r\n# <<< magpie agy <<<\r\n"
+	if err := os.WriteFile(p, []byte(magpie), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	profiles := []ShellProfile{{Kind: "powershell", Path: p}}
+	if !MagpieOwnsShellFunctionAt(profiles, "agy") || MagpieOwnsShellFunctionAt(profiles, "dima") {
+		t.Fatal("Magpie ownership did not identify the right alias")
+	}
+	if _, err := ShellFunctionAt(profiles, "agy", func(string) string { return "function agy { 'Pigeon' }" }); err == nil {
+		t.Fatal("installed a function Magpie already owns")
+	}
+	if err := DropShellFunctionAt(profiles, "agy"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(p); err != nil || string(got) != magpie {
+		t.Fatalf("Magpie alias changed: %q, %v", got, err)
+	}
+}
+
 // fnBody is a function body that says the shell and the program.
 func fnBody(kind, prog string) string {
 	return "agy() { # " + kind + "\n  '" + prog + "' agy run \"$@\"\n}"
 }
 
-// The block magpie puts in a shell's profile for agy (bestony on Discord):
+// The block pigeon puts in a shell's profile for agy (bestony on Discord):
 // added after the user's own lines, the same file again when nothing
 // changed, rewritten in place, taken out leaving the file as it was, and
 // never written where the file can't be read or outside the home.
@@ -21,7 +42,7 @@ func TestShellFunction(t *testing.T) {
 	h := t.TempDir()
 	t.Setenv("HOME", h)
 	t.Setenv("USERPROFILE", h)
-	exe := filepath.Join(h, "Applications", "magpie")
+	exe := filepath.Join(h, "Applications", "pigeon")
 	rc := filepath.Join(h, ".zshrc")
 	fish := filepath.Join(h, ".config", "fish", "config.fish")
 	crlf := filepath.Join(h, "Documents", "PowerShell", "Microsoft.PowerShell_profile.ps1")
@@ -55,11 +76,11 @@ func TestShellFunction(t *testing.T) {
 	if strings.Join(in, ",") != rc+","+crlf {
 		t.Fatalf("in = %v", in)
 	}
-	want := mine + "\n\n# >>> magpie agy >>>\nagy() { # posix\n  '" + exe + "' agy run \"$@\"\n}\n# <<< magpie agy <<<\n"
+	want := mine + "\n\n# >>> pigeon agy >>>\nagy() { # posix\n  '" + exe + "' agy run \"$@\"\n}\n# <<< pigeon agy <<<\n"
 	if got := read(t, rc); got != want {
 		t.Fatalf(".zshrc:\n%s\nwant:\n%s", got, want)
 	}
-	if got := read(t, crlf); !strings.HasPrefix(got, ps+"\r\n# >>> magpie agy >>>\r\nagy() { # powershell\r\n") || strings.Contains(strings.ReplaceAll(got, "\r\n", ""), "\n") {
+	if got := read(t, crlf); !strings.HasPrefix(got, ps+"\r\n# >>> pigeon agy >>>\r\nagy() { # powershell\r\n") || strings.Contains(strings.ReplaceAll(got, "\r\n", ""), "\n") {
 		t.Fatalf("PowerShell's profile lost its BOM or CRLF: %q", got)
 	}
 	if _, err := os.Stat(fish); !os.IsNotExist(err) {
@@ -88,7 +109,7 @@ func TestShellFunction(t *testing.T) {
 
 	// the user adds lines after it; the block is rewritten where it is
 	write(t, rc, want+"export EDITOR=vim\n")
-	exe = filepath.Join(h, "moved", "magpie")
+	exe = filepath.Join(h, "moved", "pigeon")
 	ShellFunction("agy", fnBody)
 	if got := read(t, rc); got != strings.ReplaceAll(want, filepath.Join(h, "Applications"), filepath.Join(h, "moved"))+"export EDITOR=vim\n" {
 		t.Fatalf("rewritten:\n%s", got)
@@ -111,7 +132,7 @@ func TestShellFunction(t *testing.T) {
 	// the shell a terminal opens gets a profile made for it
 	profiles[1].Create = true
 	ShellFunction("agy", fnBody)
-	if got := read(t, fish); got != "# >>> magpie agy >>>\nagy() { # fish\n  '"+exe+"' agy run \"$@\"\n}\n# <<< magpie agy <<<\n" {
+	if got := read(t, fish); got != "# >>> pigeon agy >>>\nagy() { # fish\n  '"+exe+"' agy run \"$@\"\n}\n# <<< pigeon agy <<<\n" {
 		t.Fatalf("made fish profile:\n%s", got)
 	}
 }
@@ -120,11 +141,11 @@ func TestShellFunction(t *testing.T) {
 // cut, another tool's block left alone.
 func TestWithFnBlock(t *testing.T) {
 	for _, c := range []struct{ name, in, body, want string }{
-		{"empty", "", "x", "# >>> magpie agy >>>\nx\n# <<< magpie agy <<<\n"},
-		{"ends with newline", "a\n", "x", "a\n\n# >>> magpie agy >>>\nx\n# <<< magpie agy <<<\n"},
-		{"out", "a\n\n# >>> magpie agy >>>\nx\n# <<< magpie agy <<<\n", "", "a\n"},
-		{"out, between lines", "a\n\n# >>> magpie agy >>>\nx\n# <<< magpie agy <<<\nb\n", "", "a\nb\n"},
-		{"close cut", "a\n# >>> magpie agy >>>\nb\n", "", "a\nb\n"},
+		{"empty", "", "x", "# >>> pigeon agy >>>\nx\n# <<< pigeon agy <<<\n"},
+		{"ends with newline", "a\n", "x", "a\n\n# >>> pigeon agy >>>\nx\n# <<< pigeon agy <<<\n"},
+		{"out", "a\n\n# >>> pigeon agy >>>\nx\n# <<< pigeon agy <<<\n", "", "a\n"},
+		{"out, between lines", "a\n\n# >>> pigeon agy >>>\nx\n# <<< pigeon agy <<<\nb\n", "", "a\nb\n"},
+		{"close cut", "a\n# >>> pigeon agy >>>\nb\n", "", "a\nb\n"},
 		{"another's block", "# >>> conda initialize >>>\nc\n# <<< conda initialize <<<\n", "", "# >>> conda initialize >>>\nc\n# <<< conda initialize <<<\n"},
 		{"none to drop", "a", "", "a"},
 	} {

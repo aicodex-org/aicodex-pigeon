@@ -143,7 +143,7 @@ func TestT3CodeKeyBeyondLoopback(t *testing.T) {
 // written and the gateway does take (#1647, ggbdpq).
 func TestAirAndOpenChamberChecksTakeTheKeyForTheGateway(t *testing.T) {
 	home, _ := codexHome(t, "", "")
-	t.Setenv("MAGPIE_ADDR", "172.23.80.1:3425")
+	t.Setenv("PIGEON_ADDR", "172.23.80.1:3425")
 	if err := access.ConfigureLAN(true, false); err != nil {
 		t.Fatal(err)
 	}
@@ -191,11 +191,11 @@ func TestAirAndOpenChamberChecksTakeTheKeyForTheGateway(t *testing.T) {
 
 // Every agent given the gateway's own address, gateway.URL(), with the key
 // that names it (gateway.TokenFor) or gateway.Token, is given the LAN
-// sharing key instead while MAGPIE_ADDR pins that address beyond loopback
+// sharing key instead while PIGEON_ADDR pins that address beyond loopback
 // and sharing is on: the gateway takes neither from there (#1647's class).
 func TestPinnedGatewayKeyForEveryWriter(t *testing.T) {
 	home, _ := codexHome(t, "", "")
-	t.Setenv("MAGPIE_ADDR", "172.23.80.1:3425")
+	t.Setenv("PIGEON_ADDR", "172.23.80.1:3425")
 	gw := gateway.URL()
 	if gw != "http://172.23.80.1:3425" {
 		t.Fatalf("gateway URL %q", gw)
@@ -285,7 +285,7 @@ func aionuiKey(link string) string {
 // loopback token, never the key that spends what this magpie shares.
 func TestClientKeyOnlyForThisComputer(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("MAGPIE_ADDR", "192.0.2.1:3425")
+	t.Setenv("PIGEON_ADDR", "192.0.2.1:3425")
 	if err := access.ConfigureLAN(true, false); err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,7 @@ func TestClientKeyOnlyForThisComputer(t *testing.T) {
 	for base, want := range map[string]string{
 		"http://127.0.0.1:3425":              gateway.Token,
 		"http://localhost:3425":              gateway.Token,
-		"http://192.0.2.1:3425":              lan, // MAGPIE_ADDR
+		"http://192.0.2.1:3425":              lan, // PIGEON_ADDR
 		"http://192.0.2.1:3425/":             lan,
 		"http://10.9.8.7:3425":               lan, // a network card's
 		"http://198.51.100.7:3425":           gateway.Token,

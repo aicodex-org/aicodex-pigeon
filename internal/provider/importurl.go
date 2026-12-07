@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // Import links let a vendor or a relay hand its users a ready-made provider:
@@ -47,21 +49,18 @@ import (
 // A link never saves anything by itself: the app shows what it would add
 // and the user says yes.
 
-// Scheme is the URL scheme magpie registers with the system.
-const Scheme = "magpie"
-
 // ParseImport reads an import link into the provider it describes.
 func ParseImport(link string) (Provider, error) {
 	u, err := url.Parse(strings.TrimSpace(link))
-	if err != nil || !strings.EqualFold(u.Scheme, Scheme) {
-		return Provider{}, errors.New("not a magpie:// link")
+	if err != nil || !product.SharedLinkScheme(u.Scheme) {
+		return Provider{}, errors.New("not a pigeon:// import link")
 	}
 	action := u.Host
 	if action == "" { // magpie:import?… or magpie:///import?…
 		action = strings.Trim(u.Opaque+u.Path, "/")
 	}
 	if action != "import" {
-		return Provider{}, errorf("magpie://%s is not something magpie knows; links start magpie://import?", action)
+		return Provider{}, errorf("pigeon://%s is not an import link; links start pigeon://import?", action)
 	}
 	return importFromQuery(u.Query())
 }

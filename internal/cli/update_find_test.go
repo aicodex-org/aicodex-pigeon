@@ -16,9 +16,9 @@ import (
 // finds no record, looked at 3425 and said "isn't running" while the
 // service ran on 10100. Without a record it looks where such a magpie runs.
 func TestUpdateFindsAMagpieThatWroteNoRecord(t *testing.T) {
-	fakeServing(t, 4242) // sandbox HOME, no record, MAGPIE_ADDR unset
+	fakeServing(t, 4242) // sandbox HOME, no record, PIGEON_ADDR unset
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		io.WriteString(w, `{"name":"magpie","version":"v0.1.3600"}`)
+		io.WriteString(w, `{"name":"magpie","product":"pigeon","version":"v0.1.3600"}`)
 	}))
 	defer ts.Close()
 	oldProbe, oldCands := updateProbe, updateCandidates
@@ -32,12 +32,12 @@ func TestUpdateFindsAMagpieThatWroteNoRecord(t *testing.T) {
 	if got := updateBase("http://127.0.0.1:7"); got != "http://127.0.0.1:7" {
 		t.Errorf("--addr is the user's word: %q", got)
 	}
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:9")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:9")
 	if got := updateBase(""); got != gateway.URL() {
-		t.Errorf("MAGPIE_ADDR is the user's word: %q", got)
+		t.Errorf("PIGEON_ADDR is the user's word: %q", got)
 	}
 	// nothing answers anywhere: the address the command knew
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	updateCandidates = func() []string { return []string{"http://127.0.0.1:1"} }
 	if got := updateBase(""); got != gateway.ClientURL() {
 		t.Errorf("nothing running: %q", got)

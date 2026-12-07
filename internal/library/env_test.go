@@ -260,14 +260,14 @@ func TestEnvPi(t *testing.T) {
 	dir := filepath.Join(h, ".pi/agent")
 	write(t, filepath.Join(dir, "settings.json"), "{}\n")
 	write(t, filepath.Join(dir, "extensions/mine.ts"), "export default function () {}\n")
-	ext := filepath.Join(dir, "extensions/magpie-env.ts")
+	ext := filepath.Join(dir, "extensions/pigeon-env.ts")
 	odd := "a \"quoted\" `tick` ${x} \\ \n line sep </script>"
 
 	ok(t)(SaveEnv("", EnvVar{Name: "HTTPS_PROXY", Value: "http://127.0.0.1:7890", Agents: []string{"pi"}}))
 	ok(t)(SaveEnv("", EnvVar{Name: "ODD", Value: odd, Agents: []string{"pi", "claude"}}))
 	s := read(t, ext)
 	if !strings.HasPrefix(s, piEnvMark) || !strings.Contains(s, "process.env[name] = value") {
-		t.Fatalf("magpie-env.ts:\n%s", s)
+		t.Fatalf("pigeon-env.ts:\n%s", s)
 	}
 	got, err := readPiEnv(ext)
 	if err != nil || got["HTTPS_PROXY"] != "http://127.0.0.1:7890" || got["ODD"] != odd || len(got) != 2 {
@@ -310,7 +310,7 @@ func TestEnvPi(t *testing.T) {
 	ok(t)(SaveEnv("", EnvVar{Name: "LAST", Value: "1", Agents: []string{"pi"}}))
 	ok(t)(RemoveEnv("LAST"))
 	if _, err := os.Stat(ext); !os.IsNotExist(err) {
-		t.Errorf("magpie-env.ts stayed with nothing in it: %v", err)
+		t.Errorf("pigeon-env.ts stayed with nothing in it: %v", err)
 	}
 	if read(t, filepath.Join(dir, "extensions/mine.ts")) != "export default function () {}\n" {
 		t.Error("the user's own extension changed")
@@ -324,7 +324,7 @@ func TestEnvPi(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(res.Problems) != 1 || read(t, ext) != own {
-		t.Errorf("the user's own magpie-env.ts: %+v\n%s", res.Problems, read(t, ext))
+		t.Errorf("the user's own pigeon-env.ts: %+v\n%s", res.Problems, read(t, ext))
 	}
 }
 

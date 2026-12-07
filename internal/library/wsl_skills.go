@@ -24,10 +24,11 @@ import (
 	"strings"
 
 	"github.com/yetone/magpie/internal/agent"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // wslStoreRel is magpie's folder for skills in a distro, below its home.
-var wslStoreRel = []string{".local", "share", "magpie", "skills"}
+var wslStoreRel = []string{".local", "share", product.ID, "skills"}
 
 // wslStored gives t, an agent's target in a WSL distro whose home magpie
 // opens at home, the distro's store of skills, unless it has no skills.

@@ -21,6 +21,7 @@ import (
 	"github.com/yetone/magpie/internal/access"
 	"github.com/yetone/magpie/internal/budget"
 	"github.com/yetone/magpie/internal/netguard"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
 	"github.com/yetone/magpie/internal/usage"
@@ -31,7 +32,7 @@ import (
 // stale named key.
 
 // listenAddr is where the gateway listens: every interface while it is
-// shared, on its port, else its address. A host MAGPIE_ADDR names itself
+// shared, on its port, else its address. A host PIGEON_ADDR names itself
 // (127.0.0.1 behind Tailscale Serve, one interface's address) is kept
 // while shared too: sharing asks remote callers for a gateway key, and
 // never widens the listener past the address the user chose (#1112).
@@ -39,7 +40,7 @@ func listenAddr() string { return listenAddrOf(settings.Load()) }
 
 // listenAddrOf is listenAddr by the settings st.
 func listenAddrOf(st settings.Settings) string {
-	a := os.Getenv("MAGPIE_ADDR")
+	a := os.Getenv(product.GatewayAddrEnv)
 	if a == "" {
 		a = settings.SavedAddrOf(st)
 	}
@@ -49,10 +50,10 @@ func listenAddrOf(st settings.Settings) string {
 	return a
 }
 
-// pinnedHost is the host MAGPIE_ADDR names, "" when it isn't set or names
+// pinnedHost is the host PIGEON_ADDR names, "" when it isn't set or names
 // every interface (0.0.0.0, ::, or no host).
 func pinnedHost() string {
-	a := os.Getenv("MAGPIE_ADDR")
+	a := os.Getenv(product.GatewayAddrEnv)
 	if a == "" {
 		return ""
 	}
@@ -85,13 +86,13 @@ func migrateLANKeyBestEffort() {
 }
 
 func logInvalidPublicURL() {
-	log.Printf("ignoring invalid MAGPIE_PUBLIC_URL: expected an HTTP or HTTPS address with a host")
+	log.Printf("ignoring invalid PIGEON_PUBLIC_URL: expected an HTTP or HTTPS address with a host")
 }
 
 var warnInvalidPublicURL = sync.OnceFunc(logInvalidPublicURL)
 
 // publicURL is where other machines reach the gateway when the system
-// says so: the validated MAGPIE_PUBLIC_URL, else a LazyCat app's own
+// says so: the validated PIGEON_PUBLIC_URL, else a LazyCat app's own
 // address (lazyCatURL).
 func publicURL() string {
 	if u := namedPublicURL(); u != "" {
@@ -106,7 +107,7 @@ func publicURL() string {
 // sees only its container's address (172.28.x.x), which nothing outside
 // the box reaches, and Settings offered http://172.28.3.65:3425 under
 // "Share on local network" (mtoolstec on X). The magpie-lzcapp package
-// sets MAGPIE_PUBLIC_URL to the same domain through a manifest template,
+// sets PIGEON_PUBLIC_URL to the same domain through a manifest template,
 // which a system before lzcos 1.3.8 doesn't render, and another package
 // or a hand-written manifest may not set it at all. "" outside LazyCat,
 // or when the value is no domain.
@@ -137,11 +138,11 @@ func domainName(d string) bool {
 	return true
 }
 
-// namedPublicURL is the validated MAGPIE_PUBLIC_URL, with a scheme and
+// namedPublicURL is the validated PIGEON_PUBLIC_URL, with a scheme and
 // without trailing slashes. An invalid value is treated as unset and
 // warned once.
 func namedPublicURL() string {
-	u := strings.TrimSpace(os.Getenv("MAGPIE_PUBLIC_URL"))
+	u := strings.TrimSpace(os.Getenv("PIGEON_PUBLIC_URL"))
 	if u == "" {
 		return ""
 	}
@@ -162,11 +163,11 @@ func namedPublicURL() string {
 	return u
 }
 
-// PublicURL is MAGPIE_PUBLIC_URL, with a scheme, else a LazyCat app's
+// PublicURL is PIGEON_PUBLIC_URL, with a scheme, else a LazyCat app's
 // address; "" when neither is set.
 func PublicURL() string { return publicURL() }
 
-// OnNetwork: MAGPIE_ADDR puts the gateway beyond loopback (0.0.0.0 in the
+// OnNetwork: PIGEON_ADDR puts the gateway beyond loopback (0.0.0.0 in the
 // Docker image, a server's or one interface's address), so it is reached
 // from other machines, and from a container's host, whether or not it is
 // shared from Settings. Such callers need an enabled gateway key, as they
@@ -191,7 +192,7 @@ func PublicHost() string {
 }
 
 // ContainerAddrs: the addresses magpie finds for itself are a container's,
-// which other machines can't reach, and MAGPIE_PUBLIC_URL doesn't say the
+// which other machines can't reach, and PIGEON_PUBLIC_URL doesn't say the
 // host's. A container on the host's network (network_mode: host, which
 // NAS panels offer) has the host's own addresses, and they are said as
 // they are.
@@ -318,7 +319,7 @@ func inContainer(root string) bool {
 	}
 	comm, _ := os.ReadFile(filepath.Join(root, "proc/1/comm"))
 	switch strings.TrimSpace(string(comm)) {
-	case "magpie", "tini", "docker-init", "dumb-init", "catatonit":
+	case product.ID, "tini", "docker-init", "dumb-init", "catatonit":
 		return true
 	}
 	if strings.TrimSpace(string(b)) == "0::/" {
@@ -348,10 +349,10 @@ func overlayRoot(mountinfo string) bool {
 }
 
 // LANURLs are the addresses other machines on the network reach the
-// gateway at: MAGPIE_PUBLIC_URL when set, else one per IPv4 address this
+// gateway at: PIGEON_PUBLIC_URL when set, else one per IPv4 address this
 // computer has there. In a LazyCat app on the box's network, the box's
 // LAN addresses come first, before the app's domain, which only devices
-// with LazyCat's client reach; a MAGPIE_PUBLIC_URL of the user's own
+// with LazyCat's client reach; a PIGEON_PUBLIC_URL of the user's own
 // (another domain, an address) stays first.
 func LANURLs() []string {
 	if u := publicURL(); u != "" {
@@ -371,8 +372,8 @@ func LANURLs() []string {
 		}
 		return slices.Concat([]string{u}, box, []string{lc})
 	}
-	// a gateway MAGPIE_ADDR keeps on one host is reached there alone; on
-	// loopback, only through a proxy, whose address MAGPIE_PUBLIC_URL says
+	// a gateway PIGEON_ADDR keeps on one host is reached there alone; on
+	// loopback, only through a proxy, whose address PIGEON_PUBLIC_URL says
 	if h := pinnedHost(); h != "" {
 		if ip := net.ParseIP(h); h == "localhost" || ip != nil && ip.IsLoopback() {
 			return nil
@@ -454,7 +455,7 @@ func PublicIP(ip net.IP) bool {
 // URLKind is what u's host is: "internet" for an address anyone online
 // may reach (PublicIP), "local" for any other IP address (a home or
 // office network's, Tailscale's, a Docker network's), and "" for a name,
-// which magpie doesn't look up. MAGPIE_PUBLIC_URL is often a private one:
+// which magpie doesn't look up. PIGEON_PUBLIC_URL is often a private one:
 // a NAS's 192.168.31.218, which the GUI called "Public address" (公网地址)
 // beside the 172.17.0.1 other containers on it use (jiezhengj on Discord).
 func URLKind(u string) string {
@@ -819,7 +820,7 @@ func dropCallback(token string) {
 // tool call back, on the path it was given — POST claudeMCPPath and the
 // callback token of a run now live, nothing else. It is let in without a
 // gateway key from wherever it comes: the helper calls the address the
-// gateway listens on, and with MAGPIE_ADDR on one interface's address (a
+// gateway listens on, and with PIGEON_ADDR on one interface's address (a
 // LAN, Tailscale or loopback-alias IP), which isn't loopback, it was asked
 // for a key it doesn't have (401). Its tool call never reached the run,
 // so every turn with tool results found no run waiting and started a new
@@ -860,8 +861,8 @@ func ownCallback(r *http.Request) bool {
 // corsGuard lets it by, and on loopback a call needs no key, so the page
 // could read the models and quotas and spend the user's subscriptions.
 // Agents call magpie as localhost or an IP, and send none of a browser's
-// marks; a hostname of this computer's own (MAGPIE_PUBLIC_URL's,
-// MAGPIE_ADDR's, its own name, a container runtime's name for the host)
+// marks; a hostname of this computer's own (PIGEON_PUBLIC_URL's,
+// PIGEON_ADDR's, its own name, a container runtime's name for the host)
 // isn't a web site's. An enabled gateway key, which such a page can't
 // know, still lets a call in.
 func rebound(r *http.Request) bool {

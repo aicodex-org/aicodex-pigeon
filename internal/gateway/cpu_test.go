@@ -23,8 +23,8 @@ import (
 // second is recorded.
 func TestCPUProfileOnlyToThisComputer(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	_, secrets := newCaller(t, "Page")
 	s := settings.Load()
 	s.CORSOrigins = []string{"https://listed.example"}
@@ -117,7 +117,7 @@ func TestCPUProfileSecondsBounded(t *testing.T) {
 // its recording, and the next profile can start.
 func TestCPUProfileOneAtATime(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	srv := New()
 	ts := httptest.NewServer(srv.Handler())
 	defer ts.Close()

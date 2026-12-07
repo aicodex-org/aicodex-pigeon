@@ -15,7 +15,7 @@ import (
 
 // The allow list (lc on Discord) is saved cleaned; an entry that isn't an
 // address, a list that would shut out the page saving it, and any list
-// while MAGPIE_ALLOW_IPS sets it are refused with the list left as it
+// while PIGEON_ALLOW_IPS sets it are refused with the list left as it
 // was; a save of the rest of the Settings page leaves it alone; the page
 // is told what the variable sets.
 func TestAllowIPsSetting(t *testing.T) {
@@ -51,7 +51,7 @@ func TestAllowIPsSetting(t *testing.T) {
 	}
 
 	t.Setenv(gateway.AllowIPsEnv, "1.2.3.4, 10.0.0.0/8")
-	if rec := post("/api/settings/allowips", `{"ips":[]}`, here); rec.Code == http.StatusOK || !strings.Contains(rec.Body.String(), "MAGPIE_ALLOW_IPS") || !slices.Equal(settings.Load().AllowIPs, want) {
+	if rec := post("/api/settings/allowips", `{"ips":[]}`, here); rec.Code == http.StatusOK || !strings.Contains(rec.Body.String(), "PIGEON_ALLOW_IPS") || !slices.Equal(settings.Load().AllowIPs, want) {
 		t.Errorf("under the variable: %d %s, saved %v", rec.Code, rec.Body, settings.Load().AllowIPs)
 	}
 	st := settingsState()

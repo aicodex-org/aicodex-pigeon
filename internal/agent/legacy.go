@@ -25,6 +25,9 @@ func RenameLegacy() {
 		if _, err := os.Stat(a.Path); err != nil {
 			continue
 		}
+		if a.ManagedByMagpie() {
+			continue
+		}
 		if a.ID == "codex" {
 			// Set() would stash "dial" as the provider to go back to; say
 			// magpie first so it sees a config that is already routed.
@@ -90,6 +93,9 @@ func moveEfforts(pid string, base func(string) (string, string, bool)) {
 	}
 	for _, a := range local() {
 		if _, err := os.Stat(a.Path); err != nil {
+			continue
+		}
+		if a.ManagedByMagpie() {
 			continue
 		}
 		var vals map[string]string

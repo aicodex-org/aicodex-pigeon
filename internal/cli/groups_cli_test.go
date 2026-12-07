@@ -415,7 +415,7 @@ func TestGroupsMemberInAnotherCaseIsServed(t *testing.T) {
 		t.Fatal(err)
 	}
 	// the reporter's spelling, as the file kept it
-	path := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "magpie", "providers.json")
+	path := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "pigeon", "providers.json")
 	b, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)

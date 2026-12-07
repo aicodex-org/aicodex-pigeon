@@ -16,7 +16,7 @@ import (
 // reply they came in is let go.
 func TestImageMCPKeepsDrawingsOffTheHeap(t *testing.T) {
 	s, _ := easeled(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	heap := func() uint64 {
 		var m runtime.MemStats
 		runtime.GC()

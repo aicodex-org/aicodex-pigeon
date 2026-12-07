@@ -25,11 +25,11 @@ import (
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/applog"
 	"github.com/yetone/magpie/internal/autostart"
-	"github.com/yetone/magpie/internal/ccswitchlink"
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/omarchy"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/settings"
 	"github.com/yetone/magpie/internal/shortcut"
 	"github.com/yetone/magpie/internal/stats"
@@ -226,7 +226,7 @@ func (h *host) ChooseFolder(title string) (string, error) {
 
 // panelTitle names the panel for Hyprland's rule, which places it, and
 // for niri and Umbriel, which find it by it (the main window is "magpie")
-const panelTitle = "magpie panel"
+const panelTitle = product.Name + " panel"
 
 // FitPanel grows or shrinks the panel to its content and keeps it anchored
 // under the tray icon; a shown panel glides there when g says how. height
@@ -327,11 +327,9 @@ func (h *host) zoomWindows() {
 	h.panel.SetSize(w, ht)
 }
 
-// windowsOptions are the app's Windows options. Portable, WebView2 keeps
-// its profile in data\webview2: left to Wails it is %APPDATA%\magpie.exe,
-// a folder a portable magpie must not leave behind (#508). Installed, it
-// stays there, so what the pages kept isn't lost. The browser arguments
-// the user set in WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which Wails' loader
+// windowsOptions are the app's Windows options. WebView2 uses the profile
+// in Pigeon's config directory for both installed and portable copies.
+// The browser arguments the user set in WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, which Wails' loader
 // blanks before WebView2 can read them, are merged into Wails' own (#2753),
 // after magpie's own (sharedFrameProcess).
 // Display changes are read with a callback made once (screens_windows.go).
@@ -412,7 +410,7 @@ func Run(version string, showMain bool, link string) error {
 	keepWebData()
 	go func() {
 		if err := registerScheme(); err != nil {
-			log.Println("magpie:// links:", err)
+			log.Println(product.Scheme+":// links:", err)
 		}
 		// Windows has no installer to put magpie in the Start menu
 		shortcut.Ensure()
@@ -457,7 +455,7 @@ func Run(version string, showMain bool, link string) error {
 		// second launch); it hands its arguments to the running one and quits.
 		// The Mac sends the link to the running app itself.
 		SingleInstance: singleInstance(h),
-		Name:           "magpie",
+		Name:           product.DisplayName,
 		Description:    "one place to pick every agent's model",
 		Icon:           appIconFor(),
 		Assets:         application.AssetOptions{Handler: ownWindow(handler)},
@@ -533,7 +531,6 @@ func Run(version string, showMain bool, link string) error {
 	// would show every hidden window on it, the panel too, so the hook
 	// answers first and stops it. The icon flaps as the header logo does.
 	h.app.Event.RegisterApplicationEventHook(events.Mac.ApplicationShouldHandleReopen, func(e *application.ApplicationEvent) {
-		go dockFlap()
 		application.InvokeSync(h.reopenMain)
 		e.Cancel()
 	})
@@ -670,10 +667,10 @@ func Run(version string, showMain bool, link string) error {
 	if runtime.GOOS == "linux" {
 		// set before the tray starts, it is the item's id too, which
 		// Omarchy's bar pins it by (Wails calls it "Wails" otherwise)
-		h.tray.SetLabel("magpie")
+		h.tray.SetLabel(product.DisplayName)
 		go dropTrayName()
 	}
-	h.tray.SetTooltip("magpie")
+	h.tray.SetTooltip(product.DisplayName)
 	if icon, template := trayIconFor(runtime.GOOS, traySchemeLight()); template {
 		h.tray.SetTemplateIcon(icon)
 	} else {
@@ -827,16 +824,6 @@ func Run(version string, showMain bool, link string) error {
 	// Windows and Linux also report the start's own link as an event.
 	var skip sync.Once
 	h.app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(e *application.ApplicationEvent) {
-		// a ccswitch:// link the Mac's Launch Services still sends here, from
-		// an older magpie's claim: CC Switch opens it and has its scheme back
-		if l := e.Context().URL(); ccswitchlink.Is(l) {
-			go func() {
-				if err := ccswitchlink.Forward(l); err != nil {
-					log.Println("ccswitch:// link:", err)
-				}
-			}()
-			return
-		}
 		u := ImportLink([]string{e.Context().URL()})
 		dup := false
 		if u == link {
@@ -901,7 +888,7 @@ func singleInstance(h *host) *application.SingleInstanceOptions {
 // instanceID is the single instance's id, the config dir's.
 func instanceID() string {
 	sum := sha256.Sum256([]byte(settings.Dir()))
-	return "ai.usemagpie.app.i" + hex.EncodeToString(sum[:6])
+	return product.BundleID + ".app.i" + hex.EncodeToString(sum[:6])
 }
 
 // flap plays trayFlap on the tray icon, a frame every 30ms as they were
@@ -952,7 +939,7 @@ func (h *host) setBird(b []byte) {
 func panelOptions(goos, theme string) application.WebviewWindowOptions {
 	o := application.WebviewWindowOptions{
 		Name:            "panel",
-		Title:           "magpie",
+		Title:           product.DisplayName,
 		URL:             "/?mode=panel" + theme,
 		Width:           panelWidth,
 		Height:          520,

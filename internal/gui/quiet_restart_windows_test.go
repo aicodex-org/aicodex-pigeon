@@ -330,7 +330,7 @@ func restartDrawOld(mode string, report func(string, ...any)) {
 			// as update's launch starts the new version: detached, no
 			// console, its window on the desktop this one is on
 			cmd := proc.Command(self, "-test.run=^$")
-			cmd.Env = append(os.Environ(), "MAGPIE_REPLACES="+strconv.Itoa(os.Getpid()),
+			cmd.Env = append(os.Environ(), "PIGEON_REPLACES="+strconv.Itoa(os.Getpid()),
 				testRestartDrawEnv+"=new,"+mode+","+strings.SplitN(os.Getenv(testRestartDrawEnv), ",", 3)[2])
 			if cmd.SysProcAttr == nil {
 				cmd.SysProcAttr = &syscall.SysProcAttr{}

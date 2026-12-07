@@ -68,7 +68,7 @@ func appPageGet(t *testing.T, port int, path, cookie string, hdr ...string) *htt
 	t.Helper()
 	r, _ := http.NewRequest("GET", "http://127.0.0.1:"+strconv.Itoa(port)+path, nil)
 	if cookie != "" {
-		r.AddCookie(&http.Cookie{Name: "magpie_web_" + strconv.Itoa(port), Value: cookie})
+		r.AddCookie(&http.Cookie{Name: "pigeon_web_" + strconv.Itoa(port), Value: cookie})
 	}
 	for i := 0; i+1 < len(hdr); i += 2 {
 		r.Header.Set(hdr[i], hdr[i+1])
@@ -177,7 +177,7 @@ func TestAppPageServesOnlyWithItsKey(t *testing.T) {
 	res := appPageGet(t, port, "/?k="+key, "")
 	var cookie string
 	for _, c := range res.Cookies() {
-		if c.Name == "magpie_web_"+strconv.Itoa(port) {
+		if c.Name == "pigeon_web_"+strconv.Itoa(port) {
 			cookie = c.Value
 		}
 	}
@@ -275,7 +275,7 @@ func TestAppPageTurnsDownBadChoices(t *testing.T) {
 	var reached bool
 	appPageTest(t, &reached)
 	gwPort := freePort(t)
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:"+strconv.Itoa(gwPort))
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:"+strconv.Itoa(gwPort))
 	for _, body := range []string{`{"mode":"everywhere"}`, `{"port":80}`, `{"port":70000}`, `{"port":` + strconv.Itoa(gwPort) + `}`} {
 		if code, _ := appPagePost(t, body); code == 200 {
 			t.Errorf("%s was taken", body)

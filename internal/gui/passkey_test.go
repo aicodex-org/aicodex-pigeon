@@ -181,7 +181,7 @@ func pkReq(method, origin, path, cookie string, body any) *http.Request {
 	r.Header.Set("Sec-Fetch-Site", "same-origin")
 	r.Header.Set("Content-Type", "application/json")
 	if cookie != "" {
-		r.AddCookie(&http.Cookie{Name: "magpie_web_3430", Value: cookie})
+		r.AddCookie(&http.Cookie{Name: "pigeon_web_3430", Value: cookie})
 	}
 	return r
 }
@@ -250,7 +250,7 @@ func (a *softAuth) signIn(t *testing.T, h http.Handler, origin string, tamper fu
 	}))
 	cookie := ""
 	for _, c := range w.Result().Cookies() {
-		if c.Name == "magpie_web_3430" {
+		if c.Name == "pigeon_web_3430" {
 			cookie = c.Value
 		}
 	}
@@ -281,7 +281,7 @@ func TestPasskeySignsInAsItsKey(t *testing.T) {
 			t.Errorf("back: %q", got.Back)
 		}
 		r := httptest.NewRequest("GET", pkOrigin+"/", nil)
-		r.AddCookie(&http.Cookie{Name: "magpie_web_3430", Value: cookie})
+		r.AddCookie(&http.Cookie{Name: "pigeon_web_3430", Value: cookie})
 		if w, _ := pkDo(h, r); w.Code != http.StatusTeapot {
 			t.Errorf("the page with the passkey's cookie: %d", w.Code)
 		}

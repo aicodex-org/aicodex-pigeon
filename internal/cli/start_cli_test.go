@@ -17,7 +17,7 @@ import (
 // as it is off magpie.
 func TestAgyRun(t *testing.T) {
 	home := helpHome(t)
-	settings := filepath.Join(home, ".gemini", "antigravity-cli", "magpie-settings.json")
+	settings := filepath.Join(home, ".gemini", "antigravity-cli", "pigeon-settings.json")
 	os.MkdirAll(filepath.Dir(settings), 0o755)
 	t.Setenv("GEMINI_API_KEY", "users-own")
 	t.Setenv("GOOGLE_GEMINI_BASE_URL", "")
@@ -137,7 +137,7 @@ func TestDimRun(t *testing.T) {
 		}
 		return out
 	}
-	file := filepath.Join(home, ".config", "magpie", "dim.json")
+	file := filepath.Join(home, ".config", "pigeon", "dim.json")
 	os.MkdirAll(filepath.Dir(file), 0o755)
 	os.WriteFile(file, []byte(`{"model": "magpie/deepseek/pro"}`), 0o644)
 	for _, in := range [][]string{nil, {"exec", "-p", "hi"}, {"--help"}} {

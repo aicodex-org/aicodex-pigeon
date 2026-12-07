@@ -115,10 +115,10 @@ func TestDaemonReinstallKeepsTLS(t *testing.T) {
 	var file string
 	switch runtime.GOOS {
 	case "darwin":
-		file = filepath.Join(os.Getenv("HOME"), "Library", "LaunchAgents", "com.yetone.magpie.serve.plist")
+		file = filepath.Join(os.Getenv("HOME"), "Library", "LaunchAgents", "com.leagsoft.pigeon.serve.plist")
 	case "linux":
 		t.Setenv("XDG_CONFIG_HOME", filepath.Join(t.TempDir(), "config"))
-		file = filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "systemd", "user", "magpie.service")
+		file = filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "systemd", "user", "pigeon.service")
 	default:
 		t.Skip("no service on " + runtime.GOOS)
 	}
@@ -133,10 +133,10 @@ func TestDaemonReinstallKeepsTLS(t *testing.T) {
 			os.Remove(file)
 		}
 	})
-	text := `<key>MAGPIE_TLS_CERT</key><string>/etc/le/full&amp;chain.pem</string>
-		<key>MAGPIE_TLS_KEY</key><string>/etc/le/privkey.pem</string>`
+	text := `<key>PIGEON_TLS_CERT</key><string>/etc/le/full&amp;chain.pem</string>
+		<key>PIGEON_TLS_KEY</key><string>/etc/le/privkey.pem</string>`
 	if runtime.GOOS == "linux" {
-		text = "Environment=\"MAGPIE_TLS_CERT=/etc/le/full&chain.pem\"\nEnvironment=\"MAGPIE_TLS_KEY=/etc/le/privkey.pem\"\n"
+		text = "Environment=\"PIGEON_TLS_CERT=/etc/le/full&chain.pem\"\nEnvironment=\"PIGEON_TLS_KEY=/etc/le/privkey.pem\"\n"
 	}
 	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
 		t.Fatal(err)

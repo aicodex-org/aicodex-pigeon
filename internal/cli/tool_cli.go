@@ -49,7 +49,7 @@ const toolUsage = `usage:
   called. The models are the ones magpie's Settings pick (Images › Image generation,
   Image recognition, Web search); generate_image and generate_video take --model
   provider/model for another one set up (magpie tools generate_image lists them). It asks the gateway at the port in Settings' Gateway
-  address (or MAGPIE_ADDR; MAGPIE_GATEWAY=<url> for another).
+  address (or PIGEON_ADDR; MAGPIE_GATEWAY=<url> for another).
 
   e.g. magpie tool generate_image "a magpie on a branch, watercolour" --size 1536x1024 -o hero.png
        magpie tool generate_image --n 2 --quality high --background transparent "an app icon"
@@ -106,7 +106,7 @@ func (g *toolGateway) do(method, path string, body []byte) (*http.Response, erro
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Accept", "application/json, text/event-stream")
 	}
-	// the key an agent given this address sends: a MAGPIE_ADDR pinned
+	// the key an agent given this address sends: a PIGEON_ADDR pinned
 	// beyond loopback takes the sharing key, not the loopback token (#8879)
 	r.Header.Set("Authorization", "Bearer "+agent.ClientKeyAt(g.base))
 	r.Header.Set("User-Agent", toolAgent)
@@ -252,7 +252,7 @@ func fileURI(dir string) string {
 }
 
 // fetch is a file the gateway made, at u's path on the gateway asked: a
-// URL may name the address agents are given (MAGPIE_PUBLIC_URL), and the
+// URL may name the address agents are given (PIGEON_PUBLIC_URL), and the
 // key goes nowhere else.
 func (g *toolGateway) fetch(u string) ([]byte, error) {
 	pu, err := url.Parse(u)

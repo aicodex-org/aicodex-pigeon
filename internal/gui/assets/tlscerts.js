@@ -129,7 +129,7 @@ function addressesRow(p, draft) {
   box.rows = 2;
   box.spellcheck = false;
   box.value = draft.addresses.join("\n");
-  box.placeholder = "http://100.101.2.3:3425";
+  box.placeholder = "http://100.101.2.3:9545";
   box.onkeydown = (e) => e.stopPropagation();
   box.oninput = () => { draft.addresses = box.value.split(/[\s,]+/).filter(Boolean); };
   return field(t("Other addresses"), box, t("The same magpie reached another way, such as Tailscale or EasyTier, one per line. When an address takes no connection, the next is tried."));

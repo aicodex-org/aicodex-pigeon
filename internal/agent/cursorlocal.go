@@ -235,6 +235,20 @@ func cursorLocalMark() string { return filepath.Join(appdir.Config(), "cursor-lo
 
 func cursorLocalWired() bool { return isFile(cursorLocalMark()) }
 
+// Both apps would set the same desktop session variables. The upstream
+// app's marker is sufficient to leave that connection to Magpie.
+func cursorLocalMagpieWired() bool {
+	cfg := appdir.Getenv("XDG_CONFIG_HOME")
+	if !filepath.IsAbs(cfg) {
+		home, _ := homes()
+		if home == "" {
+			return false
+		}
+		cfg = filepath.Join(home, ".config")
+	}
+	return isFile(filepath.Join(cfg, "magpie", "cursor-local.env"))
+}
+
 // cursorLocalUserEnv sets the variables for the user's apps started from
 // now on (nil clears them). The system's own (cursorlocal_env_*.go), a var
 // so tests set nothing outside their folder.
@@ -271,7 +285,7 @@ func cursorLocalOn(on bool) error {
 // Mac's launchctl ones are gone after a restart, and the port may have
 // changed. The app takes them when it is next opened.
 func KeepCursorLocalEnv(context.Context) {
-	if !cursorLocalWired() {
+	if !cursorLocalWired() || cursorLocalMagpieWired() {
 		return
 	}
 	if err := cursorLocalOn(true); err != nil {
@@ -282,6 +296,7 @@ func KeepCursorLocalEnv(context.Context) {
 func cursorLocal() *Agent {
 	return &Agent{
 		ID: CursorLocalID, Name: cursorLocalName, Icon: "cursor", Aliases: []string{"cursor-private-inference"}, NoNames: true,
+		magpieConflict: cursorLocalMagpieWired,
 		// its model picker lists the gateway's /models as its key is shown
 		// them, which the row's Models button picks
 		ListsModels: true,

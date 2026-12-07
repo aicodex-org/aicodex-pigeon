@@ -185,6 +185,9 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 	}}
 	for _, t := range all {
 		steps = append(steps, func(l *Library) {
+			if t.Agent.ManagedByMagpie() {
+				return
+			}
 			if claudeCode(t) {
 				// a plugin Claude Code loads itself isn't given it again
 				// (claude_native_overlap.go)
@@ -206,6 +209,9 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 	steps = append(steps, func(l *Library) { l.takeEdits(append(slices.Clone(all), gone...), res) })
 	for _, t := range gone {
 		steps = append(steps, func(l *Library) {
+			if t.Agent.ManagedByMagpie() {
+				return
+			}
 			l.cindyLeftovers(t, b, res)
 			l.syncMCP(t, b, res)
 			l.syncHooks(t, b, res)
@@ -227,16 +233,27 @@ func syncSteps(all, gone []*Target, b *backups, res *Result) []func(*Library) {
 			switch {
 			case t.Desktop != nil:
 				if !first {
-					steps = append(steps, func(l *Library) { l.syncDesktopSkills(t, res) })
+					steps = append(steps, func(l *Library) {
+						if !t.Agent.ManagedByMagpie() {
+							l.syncDesktopSkills(t, res)
+						}
+					})
 				}
 			case t.OMB != "":
 				// after Claude Code's and Codex's, whose folders its
 				// entries name (ombFrom)
 				if !first {
-					steps = append(steps, func(l *Library) { l.syncOMBSkills(t, res, all) })
+					steps = append(steps, func(l *Library) {
+						if !t.Agent.ManagedByMagpie() {
+							l.syncOMBSkills(t, res, all)
+						}
+					})
 				}
 			case (t.Skills != "" && realDir(t.Skills) == shared) == first:
 				steps = append(steps, func(l *Library) {
+					if t.Agent.ManagedByMagpie() {
+						return
+					}
 					if claudeCode(t) {
 						defer l.claudeAside()()
 					}

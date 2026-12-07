@@ -22,6 +22,7 @@ func TestRenameLegacy(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		body = strings.ReplaceAll(body, "http://127.0.0.1:3425", gateway.URL())
 		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -68,8 +69,8 @@ func TestRenameLegacy(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(home, ".codex", "dial-models.json")); err == nil {
 		t.Fatal("dial-models.json still there")
 	}
-	if _, err := os.Stat(filepath.Join(home, ".codex", "magpie-models.json")); err != nil {
-		t.Fatal("magpie-models.json missing")
+	if _, err := os.Stat(filepath.Join(home, ".codex", "pigeon-models.json")); err != nil {
+		t.Fatal("pigeon-models.json missing")
 	}
 	if b := stashLoad(); b["codex.provider"] == "dial" {
 		t.Fatal("dial stashed as the provider to go back to")

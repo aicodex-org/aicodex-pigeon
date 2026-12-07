@@ -158,7 +158,7 @@ func dimIn(at place) *Agent {
 	launch := func() string { return dimCommand(gw(), key(), model(), runtime.GOOS == "windows") }
 	return &Agent{
 		ID: "dim", Name: "Dim", Icon: "dim-color", Aliases: []string{"dima", "dimcode-alpha"}, Spelled: prefixed, NoNames: true,
-		Bin: "dima", Dir: dir, Path: file,
+		Bin: "dima", Dir: dir, Path: file, magpieConflict: func() bool { return local() && update.MagpieOwnsShellFunction("dima") },
 		Launch: func() string {
 			if !on() || wired() {
 				return ""

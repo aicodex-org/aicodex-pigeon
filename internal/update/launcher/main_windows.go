@@ -66,7 +66,7 @@ func main() {
 	// update.ComEnv: the app keeps these handles and borrows this console
 	p, err := os.StartProcess(target, nil, &os.ProcAttr{
 		Files: files,
-		Env:   append(os.Environ(), "MAGPIE_COM=1"),
+		Env:   append(os.Environ(), "PIGEON_COM=1"),
 		Sys:   &syscall.SysProcAttr{CmdLine: cmdline},
 	})
 	if err != nil {
@@ -80,6 +80,6 @@ func main() {
 }
 
 func fail(err error) {
-	os.Stderr.WriteString("magpie: " + err.Error() + "\n")
+	os.Stderr.WriteString("pigeon: " + err.Error() + "\n")
 	os.Exit(1)
 }

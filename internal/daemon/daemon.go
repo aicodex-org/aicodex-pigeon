@@ -25,10 +25,11 @@ import (
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 )
 
-// Name is the service's name: magpie.service, com.yetone.magpie.serve.
-const Name = "magpie"
+// Name is the systemd user's service name, without the .service suffix.
+const Name = product.ID
 
 // Status is what the system says of the service.
 type Status struct {
@@ -80,7 +81,7 @@ type Options struct {
 	// Web is the address the app's page is served on (`magpie serve
 	// --web=…`), "" for none.
 	Web string
-	// Key is the page's MAGPIE_WEB_KEY, written into the service so its
+	// Key is the page's PIGEON_WEB_KEY, written into the service so its
 	// link stays the same across restarts; needed with Web.
 	Key string
 }
@@ -150,7 +151,7 @@ func serveArgs(o Options) []string {
 const webFlag = "--web="
 
 // webKeyVar is the page's key in the service's environment.
-const webKeyVar = "MAGPIE_WEB_KEY"
+const webKeyVar = "PIGEON_WEB_KEY"
 
 // withKey is env with the page's key, when it has a page: a key in the
 // shell's environment is never carried otherwise.
@@ -178,8 +179,8 @@ func Web() (addr, key string) {
 
 var (
 	webArgRe = lazyre.New(`(?:"|<string>)` + regexp.QuoteMeta(webFlag) + `([^"<\s]+)(?:"|</string>)`)
-	// a unit's Environment="MAGPIE_WEB_KEY=…", a plist's
-	// <key>MAGPIE_WEB_KEY</key><string>…</string>
+	// a unit's Environment="PIGEON_WEB_KEY=…", a plist's
+	// <key>PIGEON_WEB_KEY</key><string>…</string>
 	webKeyRe = lazyre.New(webKeyVar + `(?:=|</key><string>)([A-Za-z0-9._~-]+)`)
 )
 
@@ -210,7 +211,7 @@ func Addr() string {
 	if err != nil {
 		return ""
 	}
-	return envOf(string(b), "MAGPIE_ADDR")
+	return envOf(string(b), product.GatewayAddrEnv)
 }
 
 // Program is the program the installed service runs, "" when it isn't
@@ -261,7 +262,7 @@ func envOf(text, name string) string {
 // tlsOf is TLS from a unit's or a launch agent's text: both files or
 // neither.
 func tlsOf(text string) (cert, key string) {
-	cert, key = envOf(text, "MAGPIE_TLS_CERT"), envOf(text, "MAGPIE_TLS_KEY")
+	cert, key = envOf(text, "PIGEON_TLS_CERT"), envOf(text, "PIGEON_TLS_KEY")
 	if cert == "" || key == "" {
 		return "", ""
 	}
@@ -439,9 +440,10 @@ var carried = []string{
 	"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
 	"http_proxy", "https_proxy", "all_proxy", "no_proxy",
 	"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME",
-	"MAGPIE_ADDR", "MAGPIE_TRUST_PROXY", "MAGPIE_BUN", "MAGPIE_WEB_URL",
+	product.GatewayAddrEnv, "PIGEON_PUBLIC_URL", "PIGEON_NAME", "PIGEON_ALLOW_IPS", "PIGEON_WEB_URL", "PIGEON_WEB_SIGN_IN",
+	"MAGPIE_TRUST_PROXY", "MAGPIE_BUN",
 	// `magpie daemon install --tls-cert … --tls-key …` sets them
-	"MAGPIE_TLS_CERT", "MAGPIE_TLS_KEY",
+	"PIGEON_TLS_CERT", "PIGEON_TLS_KEY",
 }
 
 // environ is carried's variables that are set, as KEY=value, in order.

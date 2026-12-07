@@ -394,7 +394,7 @@ func TestImageMCPMakesMiniMaxVideos(t *testing.T) {
 	if m := AutoVideomaker(); m != "minimax-cn/MiniMax-H3" {
 		t.Fatalf("auto videomaker %q", m)
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	s := New()
 	h := lanGuard(s.Handler())
 	was, wasPoll := imageMCPWithin, imageMCPPoll

@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/yetone/magpie/internal/edit"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/update"
 )
 
@@ -33,7 +34,7 @@ var claudeStatusExe = func() string {
 	if exe, err := update.Program(); err == nil && exe != "" {
 		return exe
 	}
-	return "magpie"
+	return product.ID
 }
 
 // claudeStatusCommand is the statusLine command that runs exe's
@@ -58,9 +59,7 @@ func claudeStatusOurs(cmd string) bool {
 	if !ok || prog == "" {
 		return false
 	}
-	base := strings.ToLower(prog[strings.LastIndexAny(prog, `/\`)+1:])
-	base = strings.TrimSuffix(base, ".exe")
-	if base != "magpie" && !strings.HasPrefix(base, "magpie-") {
+	if !pigeonProgram(prog) {
 		return false
 	}
 	// every word plain: a status line that runs more (&& a script, | a

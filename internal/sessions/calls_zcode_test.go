@@ -54,7 +54,7 @@ func TestZCodeCalls(t *testing.T) {
 // machine at another port, keeps its calls.
 func TestZCodeHandAddedGatewayProvider(t *testing.T) {
 	home := setupAgents(t)
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3499")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3499")
 	dir := filepath.Join(home, ".zcode", "v2")
 	os.MkdirAll(dir, 0o755)
 	// ZCode 3.14 and later: provider_config.json's rules
@@ -94,7 +94,7 @@ func TestZCodeHandAddedGatewayProvider(t *testing.T) {
 // TestBuddyCallsRecheckGatewayOnAppend.
 func TestZCodeGatewayProviderFileRewrittenInOneTick(t *testing.T) {
 	home := setupAgents(t)
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3499")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3499")
 	dir := filepath.Join(home, ".zcode", "v2")
 	os.MkdirAll(dir, 0o755)
 	config := filepath.Join(dir, "config.json")
@@ -119,7 +119,7 @@ func TestZCodeGatewayProviderFileRewrittenInOneTick(t *testing.T) {
 }
 
 func TestGatewayBase(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3499")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3499")
 	for base, want := range map[string]bool{
 		"http://127.0.0.1:3499":     true,
 		"http://localhost:3499/v1":  true,

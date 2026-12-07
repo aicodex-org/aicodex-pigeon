@@ -56,7 +56,7 @@ func syncCodexCatalogIn(dir string) error {
 	if edit.UnmarshalTOML(edit.TOMLWithout(data, "projects"), &cfg) != nil || cfg.Profile != "" {
 		return nil
 	}
-	name := "magpie-desktop-models.json"
+	name := "pigeon-desktop-models.json"
 	switch cfg.Provider {
 	case "", "openai":
 		if strings.TrimSuffix(cfg.BaseURL, "/") != gateway.URL()+gateway.CodexPath {
@@ -67,7 +67,7 @@ func syncCodexCatalogIn(dir string) error {
 		if strings.TrimSuffix(p.BaseURL, "/") != gateway.URL()+"/v1" || !ourKey(p.Token) {
 			return nil
 		}
-		name = "magpie-models.json"
+		name = "pigeon-models.json"
 	default:
 		return nil
 	}
@@ -105,7 +105,7 @@ func syncCodexCatalogIn(dir string) error {
 		}
 	}
 	var b []byte
-	if name == "magpie-models.json" {
+	if name == "pigeon-models.json" {
 		b = codexcat.CatalogUsed(magpieModels("codex"), cfg.Effort, []string{cfg.Model})
 	} else {
 		// The default home's live backend list belongs to its account.

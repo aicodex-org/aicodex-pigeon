@@ -17,7 +17,7 @@ import (
 // known model as OpenAI's own list does, by a dated snapshot
 // (gpt-6.1-sol-2026-09-29), or renames it (codex-gpt-6.1-sol, a tag in
 // brackets, one the user said is gpt-6.1-sol in magpie): each is offered
-// that model's levels in magpie-models.json, Ultra on one Codex offers it
+// that model's levels in pigeon-models.json, Ultra on one Codex offers it
 // on. A model nothing knows keeps low, medium and high, and another
 // vendor's model and a model that stops at max keep their own.
 func TestCodexCatalogRelaysKnownModelsLevels(t *testing.T) {
@@ -52,7 +52,7 @@ func TestCodexCatalogRelaysKnownModelsLevels(t *testing.T) {
 			} `json:"supported_reasoning_levels"`
 		} `json:"models"`
 	}
-	raw := readFile(filepath.Join(home, ".codex", "magpie-models.json"))
+	raw := readFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 	if err := json.Unmarshal([]byte(raw), &got); err != nil {
 		t.Fatalf("%v: %s", err, raw)
 	}
@@ -86,6 +86,6 @@ func TestCodexCatalogRelaysKnownModelsLevels(t *testing.T) {
 		}
 	}
 	if len(seen) != len(want) {
-		t.Errorf("%d of %d of the relay's models in magpie-models.json: %s", len(seen), len(want), raw)
+		t.Errorf("%d of %d of the relay's models in pigeon-models.json: %s", len(seen), len(want), raw)
 	}
 }

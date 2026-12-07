@@ -65,7 +65,7 @@ func TestWebAPIAnswersItsOwnPageOnly(t *testing.T) {
 	call("the page's own origin on the LAN", true, "POST", save, "192.168.1.20:3430", append([]string{"Origin", "http://192.168.1.20:3430", "Sec-Fetch-Site", "same-origin"}, own...)...)
 	call("behind a proxy that keeps the Host", true, "POST", save, "magpie.example.com", append([]string{"Origin", "https://magpie.example.com"}, own...)...)
 	// a proxy that passes on a Host of its own (nginx's default): the
-	// browser's word is enough, and so is MAGPIE_PUBLIC_URL's address
+	// browser's word is enough, and so is PIGEON_PUBLIC_URL's address
 	call("behind a proxy that rewrites the Host", true, "POST", save, "127.0.0.1:3430", append([]string{"Origin", "https://magpie.example.com", "Sec-Fetch-Site", "same-origin"}, own...)...)
 	call("a page's own read", true, "GET", "/api/state", "127.0.0.1:3430", "Sec-Fetch-Site", "same-origin", "Sec-Fetch-Mode", "cors", "Sec-Fetch-Dest", "empty")
 	call("the address typed in", true, "GET", "/api/state", "127.0.0.1:3430", "Sec-Fetch-Site", "none", "Sec-Fetch-Mode", "navigate", "Sec-Fetch-Dest", "document")
@@ -73,7 +73,7 @@ func TestWebAPIAnswersItsOwnPageOnly(t *testing.T) {
 	// the page's files aren't the API
 	call("the page itself from a link elsewhere", true, "GET", "/", "127.0.0.1:3430", "Sec-Fetch-Site", "cross-site", "Sec-Fetch-Mode", "navigate", "Sec-Fetch-Dest", "document")
 
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://magpie.example.com/")
-	call("an old browser behind a proxy that rewrites the Host, MAGPIE_PUBLIC_URL set", true, "POST", save, "127.0.0.1:3430", append([]string{"Origin", "https://magpie.example.com"}, own...)...)
-	call("a sibling subdomain, MAGPIE_PUBLIC_URL set", false, "POST", save, "127.0.0.1:3430", marks("same-site", "Origin", "https://blog.example.com")...)
+	t.Setenv("PIGEON_PUBLIC_URL", "https://magpie.example.com/")
+	call("an old browser behind a proxy that rewrites the Host, PIGEON_PUBLIC_URL set", true, "POST", save, "127.0.0.1:3430", append([]string{"Origin", "https://magpie.example.com"}, own...)...)
+	call("a sibling subdomain, PIGEON_PUBLIC_URL set", false, "POST", save, "127.0.0.1:3430", marks("same-site", "Origin", "https://blog.example.com")...)
 }

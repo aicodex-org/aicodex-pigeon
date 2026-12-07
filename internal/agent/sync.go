@@ -98,6 +98,9 @@ func syncRound() {
 	}
 	for _, a := range agents {
 		syncStep(a.ID, func() {
+			if a.ManagedByMagpie() {
+				return
+			}
 			// a provider named magpie written by hand is the user's, its
 			// model list too (handWired)
 			if a.Sync != nil && !a.handWired() && (!a.ListOnly || a.Wired()) {

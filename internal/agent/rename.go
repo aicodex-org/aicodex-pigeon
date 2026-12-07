@@ -25,7 +25,7 @@ func RenameProvider(from, to string) ([]string, error) {
 	}
 	if from != to {
 		for _, a := range Detected() {
-			if a.RenameRefs == nil || a.handWired() {
+			if a.RenameRefs == nil || a.handWired() || a.ManagedByMagpie() {
 				continue
 			}
 			ok, err := a.RenameRefs(from, to)
@@ -80,7 +80,7 @@ func renameRefs(renamed func(ref string) (string, bool), rename func() error) ([
 	for _, a := range Detected() {
 		// a provider named magpie written by hand is the user's, the
 		// models it names too (handWired)
-		if a.handWired() {
+		if a.handWired() || a.ManagedByMagpie() {
 			continue
 		}
 		if a.renameKept != nil {

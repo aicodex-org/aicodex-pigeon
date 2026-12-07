@@ -82,7 +82,7 @@ func TestCodexStaleForAModelsSpeeds(t *testing.T) {
 	dir := filepath.Join(home, ".codex")
 	os.MkdirAll(dir, 0o755)
 	cfg := filepath.Join(dir, "config.toml")
-	desk := filepath.Join(dir, "magpie-desktop-models.json")
+	desk := filepath.Join(dir, "pigeon-desktop-models.json")
 	os.WriteFile(cfg, []byte("model = \"gpt-6-sol\"\nopenai_base_url = \"http://127.0.0.1:3425/backend-api/codex\"\nmodel_catalog_json = \""+tomlString(desk)+"\"\n\n"+
 		"[model_providers.magpie]\nname = \"magpie\"\nbase_url = \"http://127.0.0.1:3425/v1\"\n"), 0o600)
 	fast := `{"slug":"gpt-6-sol","visibility":"list","priority":1,"service_tiers":[{"id":"priority","name":"Fast"}],"additional_speed_tiers":["fast"]}`
@@ -110,7 +110,7 @@ func TestCodexStaleForAModelsSpeeds(t *testing.T) {
 	// read them): no change
 	var before strings.Builder
 	codexWiring(&before, cfg)
-	before.WriteString("\nmagpie-desktop-models.json:gpt-6-sol list,relay/kimi-k3 list")
+	before.WriteString("\npigeon-desktop-models.json:gpt-6-sol list,relay/kimi-k3 list")
 	old := sha256.Sum256([]byte(before.String()))
 	stash(map[string]string{"codex.started": hex.EncodeToString(old[:8]) + " " + strconv.FormatInt(then.UnixNano(), 10)})
 	if n := codex(home).Stale(); n != 0 {

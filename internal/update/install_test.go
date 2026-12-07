@@ -9,17 +9,17 @@ import (
 	"testing"
 )
 
-// installFixture is a download folder holding exe (magpie-windows-amd64.exe,
+// installFixture is a download folder holding exe (pigeon-windows-amd64.exe,
 // as the site names it) and the place it installs to, each with its
 // version; what Settle asks of the system answers from them.
 type installFixture struct {
-	downloads, exe, to, profiles string
-	versions                     map[string]uint64
-	placed                       []string // folders installCLI was asked to put on PATH
-	portable                     string
-	record                       string   // the folder chosen, as HKCU\Software\magpie keeps it
-	declined                     string   // the copy kept uninstalled, as HKCU\Software\magpie keeps it
-	asked                        []string // what AskFolder was offered
+	downloads, exe, to string
+	versions           map[string]uint64
+	placed             []string // folders installCLI was asked to put on PATH
+	portable           string
+	record             string   // the folder chosen, as HKCU\Software\pigeon keeps it
+	declined           string   // the copy kept uninstalled, as HKCU\Software\pigeon keeps it
+	asked              []string // what AskFolder was offered
 }
 
 func newInstallFixture(t *testing.T) *installFixture {
@@ -27,18 +27,17 @@ func newInstallFixture(t *testing.T) *installFixture {
 	root := t.TempDir()
 	f := &installFixture{
 		downloads: filepath.Join(root, "Downloads"),
-		to:        filepath.Join(root, "Local", "Programs", "magpie", "magpie.exe"),
-		profiles:  filepath.Join(root, "Roaming"),
+		to:        filepath.Join(root, "Local", "Programs", "pigeon", "pigeon.exe"),
 		versions:  map[string]uint64{},
 	}
-	f.exe = filepath.Join(f.downloads, "magpie-windows-amd64.exe")
+	f.exe = filepath.Join(f.downloads, "pigeon-windows-amd64.exe")
 	if err := os.MkdirAll(f.downloads, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(f.exe, []byte("MZ new download"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	saved := []any{installTarget, downloadFolder, fileVersion, portableData, webViewHome, installCLI}
+	saved := []any{installTarget, downloadFolder, fileVersion, portableData, installCLI}
 	wasRead, wasWrite, wasAsk := recordedDir, recordDir, AskFolder
 	wasDeclined, wasDecline := declinedExe, declineExe
 	t.Cleanup(func() {
@@ -48,8 +47,7 @@ func newInstallFixture(t *testing.T) *installFixture {
 		downloadFolder = saved[1].(func(string) bool)
 		fileVersion = saved[2].(func(string) uint64)
 		portableData = saved[3].(func() string)
-		webViewHome = saved[4].(func(string) string)
-		installCLI = saved[5].(func(string, string) error)
+		installCLI = saved[4].(func(string, string) error)
 	})
 	installTarget = func() string { return f.to }
 	downloadFolder = func(dir string) bool { return samePath(dir, f.downloads) }
@@ -62,7 +60,6 @@ func newInstallFixture(t *testing.T) *installFixture {
 		return 0
 	}
 	portableData = func() string { return f.portable }
-	webViewHome = func(exe string) string { return filepath.Join(f.profiles, filepath.Base(exe)) }
 	installCLI = func(exe, dir string) error {
 		f.placed = append(f.placed, dir)
 		return nil
@@ -112,7 +109,7 @@ func readString(t *testing.T, p string) string {
 }
 
 // Opened from Downloads with nothing installed, the app is copied to the
-// user's programs folder as magpie.exe, that folder goes on the PATH, and
+// user's programs folder as pigeon.exe, that folder goes on the PATH, and
 // the installed one is what opens. The download itself stays: it is the
 // user's file.
 func TestSettleInstallsADownload(t *testing.T) {
@@ -133,7 +130,7 @@ func TestSettleInstallsADownload(t *testing.T) {
 	if len(f.placed) != 1 || !samePath(f.placed[0], filepath.Dir(f.to)) {
 		t.Fatalf("PATH given %v, want the install folder once", f.placed)
 	}
-	left, _ := filepath.Glob(filepath.Join(filepath.Dir(f.to), ".magpie-install-*"))
+	left, _ := filepath.Glob(filepath.Join(filepath.Dir(f.to), ".pigeon-install-*"))
 	if len(left) != 0 {
 		t.Fatalf("staging files left: %v", left)
 	}
@@ -141,11 +138,11 @@ func TestSettleInstallsADownload(t *testing.T) {
 
 // A copy kept anywhere the user chose under a name of its own, or a
 // portable one, runs where it is and installs nothing; so does one run
-// with MAGPIE_NO_INSTALL=1.
+// with PIGEON_NO_INSTALL=1.
 func TestSettleLeavesAChosenPlace(t *testing.T) {
 	f := newInstallFixture(t)
 	f.ask(t, filepath.Dir(f.to))
-	tools := filepath.Join(filepath.Dir(f.downloads), "Tools", "magpie.exe")
+	tools := filepath.Join(filepath.Dir(f.downloads), "Tools", "pigeon.exe")
 	if err := os.MkdirAll(filepath.Dir(tools), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -168,10 +165,10 @@ func TestSettleLeavesAChosenPlace(t *testing.T) {
 	}
 	t.Setenv(NoInstallEnv, "1")
 	if from, to := Settle(); from != "" || to != "" {
-		t.Fatalf("MAGPIE_NO_INSTALL=1 still opens %q", to)
+		t.Fatalf("PIGEON_NO_INSTALL=1 still opens %q", to)
 	}
 	if forwards(f.exe) {
-		t.Fatal("MAGPIE_NO_INSTALL=1 still counts as forwarding")
+		t.Fatal("PIGEON_NO_INSTALL=1 still counts as forwarding")
 	}
 }
 
@@ -203,7 +200,7 @@ func TestSettleKeepsTheInstalledVersion(t *testing.T) {
 				t.Fatalf("installed holds %q, want %q", got, c.want)
 			}
 			if len(f.placed) != 0 {
-				t.Fatalf("PATH written again for an installed magpie: %v", f.placed)
+				t.Fatalf("PATH written again for an installed pigeon: %v", f.placed)
 			}
 			if got := readString(t, f.exe); got != "MZ new download" {
 				t.Fatalf("the download was changed: %q", got)
@@ -231,42 +228,11 @@ func TestSettleFailingRunsOn(t *testing.T) {
 	}
 }
 
-// WebView2 keeps a profile per exe name, so magpie.exe would start with
-// none: the installed copy is pointed at the download's, unless it has
-// one of its own.
-func TestSettleKeepsTheWebViewProfile(t *testing.T) {
-	f := newInstallFixture(t)
-	old := filepath.Join(f.profiles, "magpie-windows-amd64.exe")
-	if err := os.MkdirAll(old, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := settle(f.exe); err != nil {
-		t.Fatal(err)
-	}
-	note := filepath.Join(filepath.Dir(f.to), "webview-profile")
-	if got := strings.TrimSpace(readString(t, note)); !samePath(got, old) {
-		t.Fatalf("webview note names %q, want %q", got, old)
-	}
-
-	g := newInstallFixture(t)
-	for _, d := range []string{"magpie-windows-amd64.exe", "magpie.exe"} {
-		if err := os.MkdirAll(filepath.Join(g.profiles, d), 0o755); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := settle(g.exe); err != nil {
-		t.Fatal(err)
-	}
-	if exists(filepath.Join(filepath.Dir(g.to), "webview-profile")) {
-		t.Fatal("pointed away from magpie.exe's own profile")
-	}
-}
-
-// The installed copy clears what magpie wrote beside the download: the
-// magpie.com and magpie.cmd that ran it, and what updates moved aside.
-// A magpie.cmd of the user's own, or one magpie wrote for another
+// The installed copy clears what pigeon wrote beside the download: the
+// pigeon.com and pigeon.cmd that ran it, and what updates moved aside.
+// A pigeon.cmd of the user's own, or one pigeon wrote for another
 // program there, stays.
-func TestSettledClearsOnlyMagpiesFiles(t *testing.T) {
+func TestSettledClearsOnlyPigeonsFiles(t *testing.T) {
 	f := newInstallFixture(t)
 	dir := f.downloads
 	com := filepath.Join(dir, comName)
@@ -279,7 +245,7 @@ func TestSettledClearsOnlyMagpiesFiles(t *testing.T) {
 	if err := os.WriteFile(f.exe+".old", []byte("MZ"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	// an update an older magpie downloaded beside it, never put in now
+	// an update an older pigeon downloaded beside it, never put in now
 	if err := os.WriteFile(f.exe+".new", []byte("MZ newer"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -294,25 +260,25 @@ func TestSettledClearsOnlyMagpiesFiles(t *testing.T) {
 		t.Fatal("the download itself was removed")
 	}
 	if os.Getenv(installedFromEnv) != "" {
-		t.Fatal("passed on to what the installed magpie starts")
+		t.Fatal("passed on to what the installed pigeon starts")
 	}
 
-	// the user's own, and magpie's for another program
-	own := []byte("@echo off\r\nrem mine\r\n\"%~dp0magpie-windows-amd64.exe\" %*\r\n")
+	// the user's own, and pigeon's for another program
+	own := []byte("@echo off\r\nrem mine\r\n\"%~dp0pigeon-windows-amd64.exe\" %*\r\n")
 	if err := os.WriteFile(filepath.Join(dir, shimName), own, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	other := comText([]byte("MZ launcher"), filepath.Join(dir, "magpie-windows-amd64 (1).exe"))
+	other := comText([]byte("MZ launcher"), filepath.Join(dir, "pigeon-windows-amd64 (1).exe"))
 	if err := os.WriteFile(com, other, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv(installedFromEnv, f.exe)
 	Settled()
 	if b, err := os.ReadFile(filepath.Join(dir, shimName)); err != nil || !bytes.Equal(b, own) {
-		t.Fatalf("the user's magpie.cmd: %q, %v", b, err)
+		t.Fatalf("the user's pigeon.cmd: %q, %v", b, err)
 	}
 	if b, err := os.ReadFile(com); err != nil || !bytes.Equal(b, other) {
-		t.Fatalf("another program's magpie.com: %v", err)
+		t.Fatalf("another program's pigeon.com: %v", err)
 	}
 }
 
@@ -335,10 +301,10 @@ func TestForwardWaitsForTheInstalledOne(t *testing.T) {
 		}
 		return make(chan struct{}), func() {}, nil
 	}
-	if err := Forward(`C:\Users\u\Downloads\magpie-windows-amd64.exe`, `C:\Users\u\AppData\Local\Programs\magpie\magpie.exe`); err != nil {
+	if err := Forward(`C:\Users\u\Downloads\pigeon-windows-amd64.exe`, `C:\Users\u\AppData\Local\Programs\pigeon\pigeon.exe`); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(gotExe, `magpie.exe`) {
+	if !strings.HasSuffix(gotExe, `pigeon.exe`) {
 		t.Fatalf("opened %q", gotExe)
 	}
 	if strings.Join(gotArgs, " ") != strings.Join(os.Args[1:], " ") {
@@ -346,7 +312,7 @@ func TestForwardWaitsForTheInstalledOne(t *testing.T) {
 	}
 	var from, marks int
 	for _, e := range gotEnv {
-		if strings.HasPrefix(e, installedFromEnv+`=C:\Users\u\Downloads\magpie-windows-amd64.exe`) {
+		if strings.HasPrefix(e, installedFromEnv+`=C:\Users\u\Downloads\pigeon-windows-amd64.exe`) {
 			from++
 		}
 		if strings.HasPrefix(e, startedEnv+"=") {
@@ -370,12 +336,12 @@ func TestForwardWaitsForTheInstalledOne(t *testing.T) {
 		return c, func() {}, nil
 	}
 	if err := Forward("a", "b"); err == nil {
-		t.Fatal("a magpie that quit unstarted taken as opened")
+		t.Fatal("a pigeon that quit unstarted taken as opened")
 	}
 }
 
-// A download that opens the installed magpie writes no magpie.com beside
-// it: the terminal's magpie is the installed one's.
+// A download that opens the installed pigeon writes no pigeon.com beside
+// it: the terminal's pigeon is the installed one's.
 func TestNoCompanionBesideAForwardingDownload(t *testing.T) {
 	f := newInstallFixture(t)
 	f.installed(t, "MZ installed", 0)
@@ -393,7 +359,7 @@ func TestNoCompanionBesideAForwardingDownload(t *testing.T) {
 	// nor one that runs where it is: a download folder gets one only from
 	// Add (TestNoCompanionPutBackOnTheDesktop)
 	if exists(filepath.Join(f.downloads, comName)) {
-		t.Fatalf("magpie.com beside the download, forwarding: %v", forwards(f.exe))
+		t.Fatalf("pigeon.com beside the download, forwarding: %v", forwards(f.exe))
 	}
 }
 
@@ -404,7 +370,7 @@ func TestInFolder(t *testing.T) {
 		want bool
 	}{
 		{root, true},
-		{filepath.Join(root, "Temp1_magpie.zip"), true},
+		{filepath.Join(root, "Temp1_pigeon.zip"), true},
 		{strings.ToUpper(filepath.Join(root, "x")), true},
 		{filepath.Dir(root), false},
 		{root + "-other", false},
@@ -419,18 +385,18 @@ func TestInFolder(t *testing.T) {
 }
 
 // The first time, the user is asked where to install, offered the
-// default; the folder they choose is where magpie goes, what goes on
+// default; the folder they choose is where pigeon goes, what goes on
 // PATH, and what is kept for the next download (feng_21795_78266 on
 // Discord).
 func TestSettleInstallsWhereTheUserChose(t *testing.T) {
 	f := newInstallFixture(t)
-	mine := filepath.Join(filepath.Dir(f.downloads), "D", "Apps", "magpie")
+	mine := filepath.Join(filepath.Dir(f.downloads), "D", "Apps", "pigeon")
 	f.ask(t, mine)
 	to, err := settle(f.exe)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(mine, "magpie.exe")
+	want := filepath.Join(mine, "pigeon.exe")
 	if to != want {
 		t.Fatalf("settle opens %q, want %q", to, want)
 	}
@@ -486,12 +452,12 @@ func TestSettleDeclinedRunsHere(t *testing.T) {
 	}
 }
 
-// A magpie in the default folder from before there was a choice is
+// A pigeon in the default folder from before there was a choice is
 // installed: it is opened with no question and no record.
 func TestSettleDefaultInstallAsksNothing(t *testing.T) {
 	f := newInstallFixture(t)
 	f.installed(t, "MZ installed", 0)
-	f.ask(t, filepath.Join(t.TempDir(), "magpie"))
+	f.ask(t, filepath.Join(t.TempDir(), "pigeon"))
 	to, err := settle(f.exe)
 	if err != nil || to != f.to {
 		t.Fatalf("settle = %q, %v; want %q", to, err, f.to)
@@ -504,7 +470,7 @@ func TestSettleDefaultInstallAsksNothing(t *testing.T) {
 // A chosen folder since emptied is offered again, not the default.
 func TestSettleOffersTheChosenFolderAgain(t *testing.T) {
 	f := newInstallFixture(t)
-	gone := filepath.Join(t.TempDir(), "magpie")
+	gone := filepath.Join(t.TempDir(), "pigeon")
 	f.record = gone
 	f.ask(t, filepath.Dir(f.to))
 	to, err := settle(f.exe)
@@ -519,14 +485,14 @@ func TestSettleOffersTheChosenFolderAgain(t *testing.T) {
 	}
 }
 
-// A folder picked is used as it is when named magpie, else a magpie
+// A folder picked is used as it is when named pigeon, else a pigeon
 // folder goes inside it.
 func TestInstallDir(t *testing.T) {
 	root := t.TempDir()
 	for _, c := range []struct{ picked, want string }{
-		{filepath.Join(root, "Apps"), filepath.Join(root, "Apps", "magpie")},
-		{filepath.Join(root, "Apps", "magpie"), filepath.Join(root, "Apps", "magpie")},
-		{filepath.Join(root, "Apps", "Magpie") + string(filepath.Separator), filepath.Join(root, "Apps", "Magpie")},
+		{filepath.Join(root, "Apps"), filepath.Join(root, "Apps", "pigeon")},
+		{filepath.Join(root, "Apps", "pigeon"), filepath.Join(root, "Apps", "pigeon")},
+		{filepath.Join(root, "Apps", "Pigeon") + string(filepath.Separator), filepath.Join(root, "Apps", "Pigeon")},
 	} {
 		if got := InstallDir(c.picked); got != c.want {
 			t.Errorf("InstallDir(%q) = %q, want %q", c.picked, got, c.want)
@@ -542,11 +508,11 @@ func TestInstallableRefuses(t *testing.T) {
 	if err := Installable(f.downloads); err != ErrDownloadFolder {
 		t.Fatalf("Downloads: %v", err)
 	}
-	if err := Installable("magpie"); err == nil {
+	if err := Installable("pigeon"); err == nil {
 		t.Fatal("a relative folder accepted")
 	}
 	tmp := t.TempDir()
-	if err := Installable(filepath.Join(tmp, "new", "magpie")); err != nil {
+	if err := Installable(filepath.Join(tmp, "new", "pigeon")); err != nil {
 		t.Fatalf("a folder of the user's own: %v", err)
 	}
 	if exists(filepath.Join(tmp, "new")) {
@@ -575,19 +541,19 @@ func TestInstallableRefuses(t *testing.T) {
 	if err := Installable(ro); err != ErrNeedsAdmin {
 		t.Fatalf("a folder the user can't write: %v", err)
 	}
-	if err := Installable(filepath.Join(ro, "magpie")); err != ErrNeedsAdmin {
+	if err := Installable(filepath.Join(ro, "pigeon")); err != ErrNeedsAdmin {
 		t.Fatalf("a folder that can't be made: %v", err)
 	}
 }
 
 // A copy still named as the download, kept in a folder downloads don't
-// land in as far as magpie knows (a browser saving to D:\下载, a download
+// land in as far as pigeon knows (a browser saving to D:\下载, a download
 // moved into D:\Tools and updated in place there), is a download too
 // (@XBJNTMs2mDbsvPH on X): it asks, and installed, it opens the installed
 // copy, as a download in Downloads does. Without a dialog to ask in it
 // is never installed.
 func TestSettleAsksAboutADownloadKeptElsewhere(t *testing.T) {
-	for _, name := range []string{"magpie-windows-amd64.exe", "magpie-windows-arm64 (1).exe", "MAGPIE-WINDOWS-AMD64(2).EXE"} {
+	for _, name := range []string{"pigeon-windows-amd64.exe", "pigeon-windows-arm64 (1).exe", "PIGEON-WINDOWS-AMD64(2).EXE"} {
 		t.Run(name, func(t *testing.T) {
 			f := newInstallFixture(t)
 			kept := filepath.Join(filepath.Dir(f.downloads), "下载", name)
@@ -623,11 +589,11 @@ func TestSettleAsksAboutADownloadKeptElsewhere(t *testing.T) {
 
 // Cancel on a copy kept outside a download folder is kept: it runs where
 // it is from then on, is never asked about again, and never opens an
-// installed magpie in its place. Another copy is asked about still, and
+// installed pigeon in its place. Another copy is asked about still, and
 // a download in Downloads as before.
 func TestSettleDeclinedElsewhereIsKept(t *testing.T) {
 	f := newInstallFixture(t)
-	kept := filepath.Join(filepath.Dir(f.downloads), "Tools", "magpie-windows-amd64.exe")
+	kept := filepath.Join(filepath.Dir(f.downloads), "Tools", "pigeon-windows-amd64.exe")
 	if err := os.MkdirAll(filepath.Dir(kept), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -652,7 +618,7 @@ func TestSettleDeclinedElsewhereIsKept(t *testing.T) {
 	if to, err := settle(kept); to != "" || err != nil || forwards(kept) {
 		t.Fatalf("the declined copy opens %q (%v)", to, err)
 	}
-	other := filepath.Join(filepath.Dir(kept), "magpie-windows-amd64 (1).exe")
+	other := filepath.Join(filepath.Dir(kept), "pigeon-windows-amd64 (1).exe")
 	if err := os.WriteFile(other, []byte("MZ other"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -661,10 +627,10 @@ func TestSettleDeclinedElsewhereIsKept(t *testing.T) {
 	}
 }
 
-// An update ended between moving magpie.exe aside and moving the new
-// version in (Windows ending magpie at a shutdown, xiaoyuZorro on X)
-// left magpie.exe.old and no magpie.exe. Opened again from the download,
-// magpie puts the newest copy kept aside back where it was, rather than
+// An update ended between moving pigeon.exe aside and moving the new
+// version in (Windows ending pigeon at a shutdown, xiaoyuZorro on X)
+// left pigeon.exe.old and no pigeon.exe. Opened again from the download,
+// pigeon puts the newest copy kept aside back where it was, rather than
 // asking where to install as if it never had been.
 func TestSettlePutsBackAnExeLeftAside(t *testing.T) {
 	f := newInstallFixture(t)
@@ -682,7 +648,7 @@ func TestSettlePutsBackAnExeLeftAside(t *testing.T) {
 		t.Fatalf("put back %q, want the newest kept aside", got)
 	}
 	if exists(old) {
-		t.Error("magpie.exe.old is still there")
+		t.Error("pigeon.exe.old is still there")
 	}
 	if _, err := settle(f.exe); err != nil {
 		t.Fatal(err)
@@ -720,7 +686,7 @@ func TestInstalledApp(t *testing.T) {
 	if got := InstalledApp(); got != f.to {
 		t.Fatalf("installed at the default: %q; want %q", got, f.to)
 	}
-	f.record = filepath.Join(t.TempDir(), "Apps", "magpie")
+	f.record = filepath.Join(t.TempDir(), "Apps", "pigeon")
 	if got := InstalledApp(); got != f.to {
 		t.Fatalf("a chosen folder with no app in it: %q; want the default %q", got, f.to)
 	}

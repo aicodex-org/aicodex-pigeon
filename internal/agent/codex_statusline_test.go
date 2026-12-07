@@ -32,7 +32,7 @@ func TestCodexStatusLineSwitch(t *testing.T) {
 	codexReadersAre(t, "0.171.0-alpha.13")
 	const before = "model = \"gpt-5.5\"\n\n[tui]\ntheme = \"dark\"\n"
 	home, read := codexHome(t, "", before)
-	claudeStatusAt(t, "/Applications/Magpie.app/Contents/MacOS/magpie")
+	claudeStatusAt(t, "/Applications/Pigeon.app/Contents/MacOS/pigeon")
 	f := codex(home).Field("statusline")
 	if f == nil {
 		t.Fatal("Codex has no statusline field")
@@ -48,8 +48,8 @@ func TestCodexStatusLineSwitch(t *testing.T) {
 	}
 	flag, cmd, args, picked := codexStatusOf(t, read())
 	p, _ := picked.(map[string]any)
-	if flag != true || cmd != "/Applications/Magpie.app/Contents/MacOS/magpie" ||
-		strings.Join(strs(args), " ") != "statusline --codex" || !strings.Contains(read(), "env_vars = ['MAGPIE_ADDR']") ||
+	if flag != true || cmd != "/Applications/Pigeon.app/Contents/MacOS/pigeon" ||
+		strings.Join(strs(args), " ") != "statusline --codex" || !strings.Contains(read(), "env_vars = ['PIGEON_ADDR']") ||
 		p["server"] != "quota_line" || p["tool"] != "statusline" ||
 		!strings.Contains(read(), `theme = "dark"`) || !strings.Contains(read(), `model = "gpt-5.5"`) {
 		t.Fatalf("on:\n%s", read())
@@ -89,7 +89,7 @@ func strs(v any) []string {
 // one they turned off keeps it off.
 func TestCodexStatusLineLeavesTheUsers(t *testing.T) {
 	codexReadersAre(t, "0.171.0-alpha.13")
-	claudeStatusAt(t, "/usr/local/bin/magpie")
+	claudeStatusAt(t, "/usr/local/bin/pigeon")
 	for name, config := range map[string]string{
 		"their provider": "[tui]\nstatus_line_provider = { server = \"mine\", tool = \"line\" }\n",
 		"their server":   "[mcp_servers.quota_line]\ncommand = \"node\"\nargs = [\"q.js\"]\n",
@@ -159,7 +159,7 @@ func TestCodexStatusLineNeedsACodexThatDraws(t *testing.T) {
 // Disconnect takes magpie's footer out with the rest of magpie.
 func TestCodexStatusLineGoesWithUnwire(t *testing.T) {
 	codexReadersAre(t, "0.171.0-alpha.13")
-	claudeStatusAt(t, "/usr/local/bin/magpie")
+	claudeStatusAt(t, "/usr/local/bin/pigeon")
 	home, read := codexHome(t, "", "model = \"gpt-5.5\"\n")
 	cx := codex(home)
 	if err := cx.Field("statusline").Set("on"); err != nil {
@@ -203,7 +203,7 @@ func TestWSLCodexNoStatusLine(t *testing.T) {
 func TestCodexStatusLineReadOncePerChange(t *testing.T) {
 	codexReadersAre(t, "0.171.0-alpha.13")
 	home, _ := codexHome(t, "", "model = \"gpt-5.5\"\n")
-	claudeStatusAt(t, "/Applications/Magpie.app/Contents/MacOS/magpie")
+	claudeStatusAt(t, "/Applications/Pigeon.app/Contents/MacOS/pigeon")
 	n := 0
 	codexStatusParsed = func() { n++ }
 	t.Cleanup(func() { codexStatusParsed = nil })
@@ -241,7 +241,7 @@ func TestCodexStatusParseSkipsProjects(t *testing.T) {
 		b.WriteString("[projects.\"/w/p" + strings.Repeat("x", i%7) + string(rune('a'+i%26)) + "\"]\ntrust_level = \"trusted\"\n")
 	}
 	b.WriteString("[tui.status_line_provider]\nserver = \"" + codexStatusServer + "\"\ntool = \"" + codexStatusTool + "\"\n")
-	b.WriteString("[mcp_servers." + codexStatusServer + "]\ncommand = \"magpie\"\nargs = [" + quoteArgs(codexStatusArgs) + "]\n")
+	b.WriteString("[mcp_servers." + codexStatusServer + "]\ncommand = \"pigeon\"\nargs = [" + quoteArgs(codexStatusArgs) + "]\n")
 	s := codexStatusParse([]byte(b.String()))
 	if !s.readable || s.flag != "true" || !s.picked || !s.server {
 		t.Fatalf("keys after [projects] not read: %+v", s)

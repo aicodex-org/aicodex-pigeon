@@ -29,7 +29,7 @@ func TestWebCompresses(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
 	srv := webHandler("3430", "0123456789abcdef-key", "", nil, webPageHandler(t, webHost{}, nil))
-	cookie := &http.Cookie{Name: "magpie_web_3430", Value: "0123456789abcdef-key"}
+	cookie := &http.Cookie{Name: "pigeon_web_3430", Value: "0123456789abcdef-key"}
 	get := func(path, enc, etag string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("GET", path, nil)
 		r.AddCookie(cookie)

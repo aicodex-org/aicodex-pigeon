@@ -112,7 +112,7 @@ func (s Store) ca() (*x509.Certificate, crypto.Signer, error) {
 	now := time.Now()
 	tmpl := &x509.Certificate{
 		SerialNumber:          serial(),
-		Subject:               pkix.Name{CommonName: strings.TrimSpace("magpie CA " + host), Organization: []string{"magpie"}},
+		Subject:               pkix.Name{CommonName: strings.TrimSpace("Pigeon CA " + host), Organization: []string{"Pigeon"}},
 		NotBefore:             now.Add(-time.Hour),
 		NotAfter:              now.Add(caLife),
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign | x509.KeyUsageDigitalSignature,
@@ -213,7 +213,7 @@ func (s Store) Issue(name string) (Issued, error) {
 	sn := serial()
 	tmpl := &x509.Certificate{
 		SerialNumber: sn,
-		Subject:      pkix.Name{CommonName: name, Organization: []string{"magpie"}},
+		Subject:      pkix.Name{CommonName: name, Organization: []string{"Pigeon"}},
 		NotBefore:    now.Add(-time.Hour),
 		NotAfter:     now.Add(clientLife),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
@@ -366,13 +366,13 @@ func (s Store) ServerCert(names []string, ips []net.IP) (tls.Certificate, error)
 		return tls.Certificate{}, err
 	}
 	now := time.Now()
-	cn := "magpie"
+	cn := "Pigeon"
 	if len(names) > 0 {
 		cn = names[0]
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: serial(),
-		Subject:      pkix.Name{CommonName: cn, Organization: []string{"magpie"}},
+		Subject:      pkix.Name{CommonName: cn, Organization: []string{"Pigeon"}},
 		NotBefore:    now.Add(-time.Hour),
 		NotAfter:     now.Add(serverLife),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
@@ -391,10 +391,10 @@ func (s Store) ServerCert(names []string, ips []net.IP) (tls.Certificate, error)
 	return tls.Certificate{Certificate: [][]byte{der, ca.Raw}, PrivateKey: key, Leaf: leaf}, nil
 }
 
-// Export writes what a device needs to dir/magpie-<name>: client.pem,
+// Export writes what a device needs to dir/pigeon-<name>: client.pem,
 // client-key.pem (0600) and ca.pem, and returns that folder.
 func Export(iss Issued, dir string) (string, error) {
-	out := filepath.Join(dir, "magpie-"+strings.ReplaceAll(iss.Name, " ", "-"))
+	out := filepath.Join(dir, "pigeon-"+strings.ReplaceAll(iss.Name, " ", "-"))
 	if _, err := os.Stat(out); err == nil {
 		for i := 2; ; i++ {
 			o := fmt.Sprintf("%s-%d", out, i)

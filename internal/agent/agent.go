@@ -168,6 +168,10 @@ type Agent struct {
 	Bin     string // executable name, used for detection
 	Dir     string // config directory, used for detection
 	Path    string // config file magpie edits
+	// magpieRouteFiles hold provider endpoints kept apart from Path.
+	magpieRouteFiles []string
+	// magpieConflict checks shared OS settings that have no endpoint file.
+	magpieConflict func() bool
 	// Plugin is the spec of the plugin that adds this agent (plugged.go),
 	// "" for magpie's own
 	Plugin string

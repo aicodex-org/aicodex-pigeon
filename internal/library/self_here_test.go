@@ -63,26 +63,26 @@ func storedCommand(t *testing.T, name string) string {
 }
 
 // #1439: magpie-image was kept with one computer's magpie by full path. A
-// sync carried C:\Users\…\Downloads\magpie-windows-amd64.exe to a Mac, a
+// sync carried C:\Users\…\Downloads\pigeon-windows-amd64.exe to a Mac, a
 // Mac's app to Windows, and a magpie moved out of Downloads left its old
 // path behind: the page said it couldn't start, and the agents were given
 // a program that isn't there. The library now gives this computer's magpie,
 // to the agents and to the check, and keeps it.
 func TestOwnServerFromElsewhereRunsThisMagpie(t *testing.T) {
 	for _, c := range []struct{ name, stored string }{
-		{"Windows' magpie", `C:\Users\xiaoqian\Downloads\magpie-windows-amd64.exe`},
-		{"a Mac's magpie", "/Volumes/gone-1439/Magpie.app/Contents/MacOS/magpie"},
+		{"Windows' magpie", `C:\Users\xiaoqian\Downloads\pigeon-windows-amd64.exe`},
+		{"a Mac's magpie", "/Volumes/gone-1439/Pigeon.app/Contents/MacOS/pigeon"},
 		{"moved out of Downloads", ""},
-		{"a sync from a magpie that names it", "magpie"},
+		{"a sync from a Pigeon that names it", "pigeon"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			h := sandbox(t)
-			here := filepath.Join(h, "Programs", "Magpie", "magpie-windows-amd64.exe")
+			here := filepath.Join(h, "Programs", "Magpie", "pigeon-windows-amd64.exe")
 			write(t, here, "")
 			thisMagpie(t, here)
 			stored := c.stored
 			if stored == "" { // it was here, in Downloads, and has gone
-				stored = filepath.Join(h, "Downloads", "magpie-windows-amd64.exe")
+				stored = filepath.Join(h, "Downloads", "pigeon-windows-amd64.exe")
 				write(t, stored, "")
 				if err := os.Remove(stored); err != nil {
 					t.Fatal(err)
@@ -128,12 +128,14 @@ func TestUsersOwnServerStaysAsItIs(t *testing.T) {
 	mine := map[string]string{
 		"gone-tool":    `C:\Users\me\tools\imagetool.exe`, // mcp image, but not magpie
 		"magpie-cli":   `C:\Users\me\tools\magpie-helper.exe`,
+		"upstream-mcp": `/Applications/Magpie.app/Contents/MacOS/magpie`,
 		"pinned-build": otherBuild,
 		"npx-server":   "npx",
 	}
 	seedLibrary(t,
 		Server{Name: "gone-tool", Transport: "stdio", Command: mine["gone-tool"], Args: []string{"mcp", "image"}, Agents: []string{"codex"}},
 		Server{Name: "magpie-cli", Transport: "stdio", Command: mine["magpie-cli"], Args: []string{"serve"}, Agents: []string{"codex"}},
+		Server{Name: "upstream-mcp", Transport: "stdio", Command: mine["upstream-mcp"], Args: []string{"mcp", "image"}, Agents: []string{"codex"}},
 		Server{Name: "pinned-build", Transport: "stdio", Command: mine["pinned-build"], Args: []string{"mcp", "image"}, Agents: []string{"codex"}},
 		Server{Name: "npx-server", Transport: "stdio", Command: "npx", Args: []string{"-y", "@mcp/fs"}, Agents: []string{"codex"}},
 	)
@@ -154,8 +156,8 @@ func TestUsersOwnServerStaysAsItIs(t *testing.T) {
 // each time. Put there, it runs that computer's magpie.
 func TestCarriedOwnServerIsEachComputersMagpie(t *testing.T) {
 	h := sandbox(t)
-	mac := filepath.Join(h, "mac", "Magpie.app", "Contents", "MacOS", "magpie")
-	win := filepath.Join(h, "win", "magpie-windows-amd64.exe")
+	mac := filepath.Join(h, "mac", "Pigeon.app", "Contents", "MacOS", "pigeon")
+	win := filepath.Join(h, "win", "pigeon-windows-amd64.exe")
 	write(t, mac, "")
 	write(t, win, "")
 	own := func(cmd string) Server {
@@ -201,7 +203,7 @@ func TestCarriedOwnServerIsEachComputersMagpie(t *testing.T) {
 
 	// a bundle from a magpie before #1439, with the Mac's path in it
 	old := *onMac
-	old.MCP = []*Server{{Name: selfServerName, Transport: "stdio", Command: "/Volumes/gone-1439/Magpie.app/Contents/MacOS/magpie", Args: []string{"mcp", "image"}, Agents: []string{"codex"}}}
+	old.MCP = []*Server{{Name: selfServerName, Transport: "stdio", Command: "/Volumes/gone-1439/Pigeon.app/Contents/MacOS/pigeon", Args: []string{"mcp", "image"}, Agents: []string{"codex"}}}
 	ok(t)(Put(&old))
 	if got := codexCommand(t, h, selfServerName); got != win {
 		t.Errorf("an old bundle: Codex starts %q, want %q", got, win)

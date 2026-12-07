@@ -578,7 +578,7 @@ func TestClaudeImportWhileRoutedTakesTheStashedEnv(t *testing.T) {
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, ".cache"))
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:49999")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:49999")
 	path := claudeSettingsPath()
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)

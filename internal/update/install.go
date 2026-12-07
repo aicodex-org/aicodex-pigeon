@@ -13,6 +13,7 @@ import (
 
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // The Windows app is one exe with no installer, and the site's download
@@ -57,11 +58,11 @@ import (
 // it, appdir), or with MAGPIE_NO_INSTALL=1.
 
 // NoInstallEnv, set to 1, keeps a magpie run from Downloads there.
-const NoInstallEnv = "MAGPIE_NO_INSTALL"
+const NoInstallEnv = "PIGEON_NO_INSTALL"
 
 // installedFromEnv names, for the installed copy started in its place,
 // the exe it was installed from, whose leftovers it clears (Settled).
-const installedFromEnv = "MAGPIE_INSTALLED_FROM"
+const installedFromEnv = "PIGEON_INSTALLED_FROM"
 
 // What Settle asks of the system; tests set them.
 var (
@@ -77,9 +78,6 @@ var (
 	fileVersion = exeVersion
 	// portableData is a portable magpie's data folder, "" installed
 	portableData = appdir.Portable
-	// webViewHome is the folder WebView2 keeps an installed magpie's
-	// profile in by default, %APPDATA%\<exe name>; "" off Windows
-	webViewHome = webViewDefault
 	// installCLI puts the installed folder on the user's PATH with the
 	// command a terminal runs there
 	installCLI = cliPlace
@@ -97,7 +95,7 @@ var (
 // downloadName is the name the site's Windows download has, with the
 // suffix a browser adds to a second one: magpie-windows-amd64.exe,
 // magpie-windows-arm64 (1).exe.
-var downloadName = lazyre.New(`(?i)^magpie-windows-(amd64|arm64)\b[^\\/]*\.exe$`)
+var downloadName = lazyre.New(`(?i)^` + product.ID + `-windows-(amd64|arm64)\b[^\\/]*\.exe$`)
 
 // isDownload says whether exe is a download Settle installs: one in a
 // folder downloads land in, or one kept elsewhere under the download's
@@ -133,10 +131,10 @@ var ErrDownloadFolder = errors.New("downloads land in this folder")
 // installers do.
 func InstallDir(picked string) string {
 	picked = filepath.Clean(picked)
-	if strings.EqualFold(filepath.Base(picked), "magpie") {
+	if strings.EqualFold(filepath.Base(picked), product.ID) {
 		return picked
 	}
-	return filepath.Join(picked, "magpie")
+	return filepath.Join(picked, product.ID)
 }
 
 // Installable says why dir can't be installed in, nil when it can: a
@@ -185,7 +183,7 @@ func Installable(dir string) error {
 		}
 		made = append(made, d)
 	}
-	f, err := os.CreateTemp(dir, ".magpie-install-*")
+	f, err := os.CreateTemp(dir, ".pigeon-install-*")
 	if err != nil {
 		return writeErr(err)
 	}
@@ -202,7 +200,7 @@ func writeErr(err error) error {
 }
 
 // exeName is what the installed copy is called.
-const exeName = "magpie.exe"
+const exeName = product.ID + ".exe"
 
 // installed is where magpie is installed: the folder the user chose, else
 // the default; ok is false when neither holds it, and to is then where
@@ -368,9 +366,7 @@ func settle(exe string) (string, error) {
 }
 
 // installFresh puts a copy of exe at to, puts its folder on the user's
-// PATH with the `magpie` command a terminal runs there (cliPlace), and
-// points the installed copy at the webview profile exe had, which is kept
-// by its file name.
+// PATH with the `pigeon` command a terminal runs there (cliPlace).
 func installFresh(exe, to string) error {
 	dir := filepath.Dir(to)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -384,27 +380,12 @@ func installFresh(exe, to string) error {
 		os.Remove(staged)
 		return fmt.Errorf("installing to %s: %w", to, err)
 	}
-	keepWebView(exe, to)
 	if err := installCLI(to, dir); err != nil {
 		// the app runs the same without the command; Settings' Command
 		// line says it isn't there and offers it again
 		log.Println("install: the magpie command:", err)
 	}
 	return nil
-}
-
-// keepWebView has the copy at to keep the webview profile exe had: the
-// pages' storage there would be lost to a new profile under magpie.exe's
-// name. Nothing when that one has a profile already.
-func keepWebView(exe, to string) {
-	home := webViewHome
-	old, now := home(exe), home(to)
-	if old == "" || now == "" || samePath(old, now) || exists(now) || !exists(old) {
-		return
-	}
-	if err := os.WriteFile(filepath.Join(filepath.Dir(to), appdir.WebViewNote), []byte(old+"\n"), 0o644); err != nil {
-		log.Println("install: the webview profile:", err)
-	}
 }
 
 // copyBeside copies exe into a new file in to's folder, ready to be moved
@@ -415,7 +396,7 @@ func copyBeside(exe, to string) (string, error) {
 		return "", err
 	}
 	defer src.Close()
-	f, err := os.CreateTemp(filepath.Dir(to), ".magpie-install-*")
+	f, err := os.CreateTemp(filepath.Dir(to), ".pigeon-install-*")
 	if err != nil {
 		return "", err
 	}
@@ -439,7 +420,7 @@ func copyBeside(exe, to string) (string, error) {
 // once the installed one has said it. When to can't be started, this one
 // runs on.
 func Forward(from, to string) error {
-	marker := markerPath(fmt.Sprintf("magpie-installed-%d", os.Getpid()), to)
+	marker := markerPath(fmt.Sprintf("pigeon-installed-%d", os.Getpid()), to)
 	defer os.Remove(marker)
 	var env []string
 	for _, e := range os.Environ() {

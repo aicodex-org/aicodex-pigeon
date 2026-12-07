@@ -94,7 +94,7 @@ func urlsIn(text string) []string {
 // image itself and a URL it can be downloaded from.
 func TestImageMCPDrawsAndServesTheImage(t *testing.T) {
 	s, e := easeled(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	h := lanGuard(s.Handler())
 	init := readMCP(t, imagePost(h, "127.0.0.1:5000", `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`))
@@ -150,8 +150,8 @@ func TestImageMCPDrawsAndServesTheImage(t *testing.T) {
 	if w := imageGet(h, "127.0.0.1:5000", "http://127.0.0.1:3425"+ImageMCPFiles+"nothing.png"); w.Code != 404 {
 		t.Fatalf("no such file: %d", w.Code)
 	}
-	// MAGPIE_PUBLIC_URL is the address the agent is given
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://magpie.example.net/")
+	// PIGEON_PUBLIC_URL is the address the agent is given
+	t.Setenv("PIGEON_PUBLIC_URL", "https://magpie.example.net/")
 	m = readImageReply(t, imagePost(h, "127.0.0.1:5000", imageToolCall(GenerateImageTool, map[string]any{"prompt": "a magpie"})))
 	if u := urlsIn(m.Result.Content[0].Text); len(u) != 1 || !strings.HasPrefix(u[0], "https://magpie.example.net"+ImageMCPFiles) {
 		t.Fatalf("public URL: %q", m.Result.Content[0].Text)
@@ -188,8 +188,8 @@ func TestImageMCPSaysWhenOff(t *testing.T) {
 // and an image it made is served only to the key that had it made.
 func TestImageMCPGuarded(t *testing.T) {
 	s, e := easeled(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	h := lanGuard(s.Handler())
 	file, _ := pngFile(t)
@@ -252,8 +252,8 @@ func bare(u string) string { b, _, _ := strings.Cut(u, "?"); return b }
 // carries neither the key nor its id.
 func TestImageMCPFileLinkOpensWithoutKey(t *testing.T) {
 	s, _ := easeled(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	h := lanGuard(s.Handler())
 	keys, secrets := newCaller(t, "Laptop", "Phone")
@@ -409,7 +409,7 @@ func TestImageMCPHeldToKeyLimit(t *testing.T) {
 // by the id the call answered with; for the key that started it only.
 func TestImageMCPSlowDrawingIsWaitedOn(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	gate := make(chan struct{})
 	e := &easel{}
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -471,7 +471,7 @@ func TestImageMCPSlowDrawingIsWaitedOn(t *testing.T) {
 func TestImageMCPMakesVideos(t *testing.T) {
 	grokSignedIn(t)
 	newGrokMedia(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	s := New()
 	h := lanGuard(s.Handler())
 	was, wasPoll := imageMCPWithin, imageMCPPoll

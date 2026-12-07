@@ -19,7 +19,7 @@ import (
 // let in as before, with any token.
 func TestProxiedLoopbackNeedsTheKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	reached := ""
 	h := lanGuard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -85,15 +85,15 @@ func TestProxiedLoopbackNeedsTheKey(t *testing.T) {
 	}
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 
-	// MAGPIE_ADDR on loopback is closed to a tunnel; one on the network
+	// PIGEON_ADDR on loopback is closed to a tunnel; one on the network
 	// asks it for a gateway key, as it asks everyone else
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:4555")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:4555")
 	if c, _ := call("/v1/messages", "Cf-Connecting-IP", "203.0.113.9"); c != http.StatusForbidden {
-		t.Fatal("MAGPIE_ADDR on loopback, through a tunnel:", c)
+		t.Fatal("PIGEON_ADDR on loopback, through a tunnel:", c)
 	}
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:4555")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:4555")
 	if c, _ := call("/v1/messages", "Authorization", "Bearer magpie", "Cf-Connecting-IP", "203.0.113.9"); c != http.StatusUnauthorized {
-		t.Fatal("MAGPIE_ADDR on the network, through a tunnel, no key:", c)
+		t.Fatal("PIGEON_ADDR on the network, through a tunnel, no key:", c)
 	}
 }
 
@@ -106,7 +106,7 @@ func TestProxiedLoopbackNeedsTheKey(t *testing.T) {
 // and no other header.
 func TestProxiedRefusalNamesTheHeader(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	reached := false
 	h := lanGuard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true }))
@@ -156,7 +156,7 @@ func TestProxiedRefusalNamesTheHeader(t *testing.T) {
 // MCP sign-ins, the Omarchy theme — don't take a tunnel's request for one.
 func TestProxiedLoopbackRoutes(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	h := lanGuard(New().Handler())
 	call := func(method, path string, hdr ...string) int {
@@ -196,15 +196,15 @@ func TestProxiedLoopbackRoutes(t *testing.T) {
 	}
 }
 
-// Sharing keeps a host MAGPIE_ADDR names (#1112): a gateway kept on
+// Sharing keeps a host PIGEON_ADDR names (#1112): a gateway kept on
 // loopback behind Tailscale Serve asks what Serve forwards for a gateway
 // key once shared, and still listens on loopback alone; the addresses it
 // offers other machines are the one it listens on, or none on loopback.
 func TestSharedKeepsPinnedAddr(t *testing.T) {
 	fresh(t)
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:4555")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:4555")
 	reached := false
 	h := lanGuard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true }))
 	call := func(hdr ...string) int {
@@ -222,7 +222,7 @@ func TestSharedKeepsPinnedAddr(t *testing.T) {
 
 	_, secrets := newCaller(t, "Tailnet laptop") // shares magpie
 	if a := listenAddr(); a != "127.0.0.1:4555" {
-		t.Fatal("shared, MAGPIE_ADDR on loopback, listens on", a)
+		t.Fatal("shared, PIGEON_ADDR on loopback, listens on", a)
 	}
 	if u := LANURLs(); len(u) != 0 {
 		t.Fatal("shared on loopback offers", u)
@@ -239,21 +239,21 @@ func TestSharedKeepsPinnedAddr(t *testing.T) {
 		t.Fatal("an agent on loopback:", c)
 	}
 
-	t.Setenv("MAGPIE_ADDR", "100.64.0.1:4555")
+	t.Setenv("PIGEON_ADDR", "100.64.0.1:4555")
 	if a := listenAddr(); a != "100.64.0.1:4555" {
-		t.Fatal("shared, MAGPIE_ADDR on one address, listens on", a)
+		t.Fatal("shared, PIGEON_ADDR on one address, listens on", a)
 	}
 	if u := LANURLs(); len(u) != 1 || u[0] != "http://100.64.0.1:4555" {
 		t.Fatal("shared on one address offers", u)
 	}
 	// every interface, said or left to Settings, is every interface still
 	for _, a := range []string{"0.0.0.0:4555", "[::]:4555", ":4555"} {
-		t.Setenv("MAGPIE_ADDR", a)
+		t.Setenv("PIGEON_ADDR", a)
 		if got := listenAddr(); got != "0.0.0.0:4555" {
-			t.Fatal("shared, MAGPIE_ADDR", a, "listens on", got)
+			t.Fatal("shared, PIGEON_ADDR", a, "listens on", got)
 		}
 	}
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	if got := listenAddr(); got != "0.0.0.0:"+Port() {
 		t.Fatal("shared from Settings listens on", got)
 	}

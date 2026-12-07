@@ -34,7 +34,7 @@ func TestDroidCalls(t *testing.T) {
 		t.Helper()
 		home := setupAgents(t)
 		t.Setenv("FACTORY_HOME_OVERRIDE", "")
-		t.Setenv("MAGPIE_ADDR", "127.0.0.1:39417")
+		t.Setenv("PIGEON_ADDR", "127.0.0.1:39417")
 		copyTree(t, "testdata/droid-skills", filepath.Join(home, ".factory"))
 		if custom != "" {
 			if err := os.WriteFile(filepath.Join(home, ".factory", "settings.json"), []byte(`{"customModels":[{"model":"mh","id":"custom:mh","baseUrl":"`+custom+`","apiKey":"k","provider":"generic-chat-completion-api"}]}`), 0o644); err != nil {

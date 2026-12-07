@@ -9,7 +9,7 @@ import (
 	"github.com/yetone/magpie/internal/edit"
 )
 
-// Codex wired by its profile alone (hpnjstar on X): codex -p magpie goes
+// Codex wired by its profile alone (hpnjstar on X): codex -p pigeon goes
 // through magpie, and config.toml, which plain codex reads, is not touched
 // by connecting, switching models or disconnecting.
 func TestCodexProfileOnlyLeavesConfigTomlAlone(t *testing.T) {
@@ -21,14 +21,14 @@ func TestCodexProfileOnlyLeavesConfigTomlAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	cx = codex(home)
-	if cx.Path != filepath.Join(dir, "magpie.config.toml") {
+	if cx.Path != filepath.Join(dir, "pigeon.config.toml") {
 		t.Fatalf("path %s", cx.Path)
 	}
 	if err := cx.Apply("model", "fake/m1"); err != nil {
 		t.Fatal(err)
 	}
 	prof, _ := os.ReadFile(cx.Path)
-	for _, want := range []string{`model_provider = "magpie"`, `model = "fake/m1"`, `model_catalog_json = "magpie-models.json"`, "[model_providers.magpie]"} {
+	for _, want := range []string{`model_provider = "magpie"`, `model = "fake/m1"`, `model_catalog_json = "pigeon-models.json"`, "[model_providers.magpie]"} {
 		if !strings.Contains(string(prof), want) {
 			t.Errorf("profile lacks %q:\n%s", want, prof)
 		}
@@ -61,7 +61,7 @@ func TestCodexProfileOnlyLeavesConfigTomlAlone(t *testing.T) {
 	if _, err := os.Stat(cx.Path); !os.IsNotExist(err) {
 		t.Fatalf("profile left: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "magpie-models.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(dir, "pigeon-models.json")); !os.IsNotExist(err) {
 		t.Fatalf("catalog left: %v", err)
 	}
 	if read() != own || codex(home).Wired() {
@@ -95,7 +95,7 @@ func TestCodexScopeWaitsForDisconnect(t *testing.T) {
 	if err := cx.Field("scope").Set("profile"); err == nil {
 		t.Fatal("scope changed while connected")
 	}
-	if _, err := os.Stat(filepath.Join(home, ".codex", "magpie.config.toml")); err == nil {
+	if _, err := os.Stat(filepath.Join(home, ".codex", "pigeon.config.toml")); err == nil {
 		t.Fatal("a profile was written by the default wiring")
 	}
 }
@@ -137,7 +137,7 @@ func TestCodexScopePickMovesAConnectedCodex(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			home, read := codexHome(t, c.auth, c.config)
-			profile := filepath.Join(home, ".codex", "magpie.config.toml")
+			profile := filepath.Join(home, ".codex", "pigeon.config.toml")
 			cx := codex(home)
 			if err := cx.Pick("model", "fake/m1"); err != nil {
 				t.Fatal(err)

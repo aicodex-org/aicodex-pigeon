@@ -106,7 +106,7 @@ func TestAwaitGoneWaitsForTheOldWebView(t *testing.T) {
 		time.Sleep(300 * time.Millisecond)
 		in.Close() // the old magpie quits; its WebView2 runs on 3s
 	}()
-	t.Setenv("MAGPIE_REPLACES", strconv.Itoa(old.Process.Pid))
+	t.Setenv("PIGEON_REPLACES", strconv.Itoa(old.Process.Pid))
 	start := time.Now()
 	AwaitPredecessor()
 	if _, err := os.Stat(done); err != nil {
@@ -145,7 +145,7 @@ func TestAwaitGoneEndsAMagpieStuckInItsExit(t *testing.T) {
 	saved := predecessorMax
 	predecessorMax = 20 * time.Second
 	t.Cleanup(func() { predecessorMax = saved })
-	t.Setenv("MAGPIE_REPLACES", strconv.Itoa(old.Process.Pid))
+	t.Setenv("PIGEON_REPLACES", strconv.Itoa(old.Process.Pid))
 	start := time.Now()
 	AwaitPredecessor()
 	took := time.Since(start)

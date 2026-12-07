@@ -23,7 +23,7 @@ window.restartSelf = async function (r, u) {
     await api("restart", installFrom());
   } catch (e) {
     if (!r.isConnected || seqOf(r) !== mine) return;
-    sub.textContent = t("Couldn't restart magpie") + (e.message ? " · " + e.message : "");
+    sub.textContent = t("Couldn't restart Pigeon") + (e.message ? " · " + e.message : "");
     sub.classList.add("wraps");
     for (const b of val.querySelectorAll("button")) { b.disabled = false; b.classList.remove("busy"); }
     return;

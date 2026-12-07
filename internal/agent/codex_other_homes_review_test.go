@@ -14,7 +14,7 @@ import (
 )
 
 func otherHomeReviewConfig(dir, model string) string {
-	return fmt.Sprintf("model = %q\nmodel_reasoning_effort = \"high\"\nopenai_base_url = %q\nmodel_catalog_json = %q\n", model, gateway.URL()+gateway.CodexPath, filepath.Join(dir, "magpie-desktop-models.json"))
+	return fmt.Sprintf("model = %q\nmodel_reasoning_effort = \"high\"\nopenai_base_url = %q\nmodel_catalog_json = %q\n", model, gateway.URL()+gateway.CodexPath, filepath.Join(dir, "pigeon-desktop-models.json"))
 }
 
 // A large catalog keeps this account's native models and selected model
@@ -31,7 +31,7 @@ func TestCodexOtherHomesReviewLargeCatalog(t *testing.T) {
 	dir := filepath.Join(home, ".codex-work")
 	config := otherHomeReviewConfig(dir, "fake/m129")
 	writeFile(t, filepath.Join(dir, "config.toml"), config)
-	path := filepath.Join(dir, "magpie-desktop-models.json")
+	path := filepath.Join(dir, "pigeon-desktop-models.json")
 	writeFile(t, path, `{"models":[{"slug":"native-only","priority":900,"base_instructions":"account-owned","opaque_number":9007199254740993},{"slug":"native-hidden","priority":1,"visibility":"hide"}]}`)
 	if err := syncCodexCatalogIn(dir); err != nil {
 		t.Fatal(err)
@@ -81,7 +81,7 @@ func TestCodexOtherHomesReviewExplicitHome(t *testing.T) {
 	for _, dir := range []string{primary, secondary} {
 		writeFile(t, filepath.Join(dir, "auth.json"), "{}")
 		writeFile(t, filepath.Join(dir, "config.toml"), otherHomeReviewConfig(dir, "fake/m1"))
-		writeFile(t, filepath.Join(dir, "magpie-desktop-models.json"), old)
+		writeFile(t, filepath.Join(dir, "pigeon-desktop-models.json"), old)
 	}
 	alias := filepath.Join(home, ".codex-alias")
 	if err := os.Symlink(primary, alias); err != nil {
@@ -89,10 +89,10 @@ func TestCodexOtherHomesReviewExplicitHome(t *testing.T) {
 	}
 	t.Setenv("CODEX_HOME", alias)
 	syncOtherCodexCatalogs()
-	if readFile(filepath.Join(primary, "magpie-desktop-models.json")) != old {
+	if readFile(filepath.Join(primary, "pigeon-desktop-models.json")) != old {
 		t.Fatal("primary alias was treated as another account")
 	}
-	if readFile(filepath.Join(secondary, "magpie-desktop-models.json")) == old {
+	if readFile(filepath.Join(secondary, "pigeon-desktop-models.json")) == old {
 		t.Fatal("default home did not update with explicit CODEX_HOME elsewhere")
 	}
 	if os.Getenv("CODEX_HOME") != alias {
@@ -105,17 +105,17 @@ func TestCodexOtherHomesReviewUnknownOrUnmanaged(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			home, _ := codexHome(t, "", "")
 			dir := filepath.Join(home, ".codex-work")
-			path := filepath.Join(dir, "magpie-desktop-models.json")
+			path := filepath.Join(dir, "pigeon-desktop-models.json")
 			config := otherHomeReviewConfig(dir, "fake/m1")
 			old := `{"models":[{"slug":"native-only"}]}`
 			switch kind {
 			case "manual-provider", "wrong-key":
-				path = filepath.Join(dir, "magpie-models.json")
+				path = filepath.Join(dir, "pigeon-models.json")
 				base, token := "https://relay.invalid/v1", "magpie"
 				if kind == "wrong-key" {
 					base, token = gateway.URL()+"/v1", "someone-elses-key"
 				}
-				config = fmt.Sprintf("model_provider = \"magpie\"\nmodel_catalog_json = \"magpie-models.json\"\n[model_providers.magpie]\nbase_url = %q\nexperimental_bearer_token = %q\n", base, token)
+				config = fmt.Sprintf("model_provider = \"magpie\"\nmodel_catalog_json = \"pigeon-models.json\"\n[model_providers.magpie]\nbase_url = %q\nexperimental_bearer_token = %q\n", base, token)
 			case "profile":
 				config += "profile = \"work\"\n[profiles.work]\nmodel_provider = \"custom\"\n"
 			case "null-list":
@@ -162,14 +162,14 @@ func TestCodexOtherHomesReviewUnreadable(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Unix permissions are not Windows file access controls")
 	}
-	for _, name := range []string{"config.toml", "magpie-desktop-models.json"} {
+	for _, name := range []string{"config.toml", "pigeon-desktop-models.json"} {
 		t.Run(name, func(t *testing.T) {
 			home, _ := codexHome(t, "", "")
 			dir := filepath.Join(home, ".codex-work")
 			config := otherHomeReviewConfig(dir, "fake/m1")
 			old := `{"models":[{"slug":"native-only"}]}`
 			writeFile(t, filepath.Join(dir, "config.toml"), config)
-			writeFile(t, filepath.Join(dir, "magpie-desktop-models.json"), old)
+			writeFile(t, filepath.Join(dir, "pigeon-desktop-models.json"), old)
 			locked := filepath.Join(dir, name)
 			if err := os.Chmod(locked, 0); err != nil {
 				t.Fatal(err)
@@ -184,7 +184,7 @@ func TestCodexOtherHomesReviewUnreadable(t *testing.T) {
 			if err := os.Chmod(locked, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			if readFile(filepath.Join(dir, "magpie-desktop-models.json")) != old || readFile(filepath.Join(dir, "config.toml")) != config {
+			if readFile(filepath.Join(dir, "pigeon-desktop-models.json")) != old || readFile(filepath.Join(dir, "config.toml")) != config {
 				t.Fatal("unreadable state was overwritten")
 			}
 		})

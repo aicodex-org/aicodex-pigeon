@@ -184,12 +184,12 @@ func TestRelaunchRunsTheProgramInfoPlistNames(t *testing.T) {
 	}
 }
 
-// The log is in magpie's own folder, where the rest of its state is, and
+// The log is in Pigeon's own folder, where the rest of its state is, and
 // is kept small: past 64KB the last one is moved aside, not added to.
-func TestRelaunchLogInMagpiesFolder(t *testing.T) {
+func TestRelaunchLogInPigeonsFolder(t *testing.T) {
 	cfg := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", cfg)
-	want := filepath.Join(cfg, "magpie", relaunchLogName)
+	want := filepath.Join(cfg, "pigeon", relaunchLogName)
 	if got := relaunchLog(); got != want {
 		t.Fatalf("log at %q, want %q", got, want)
 	}

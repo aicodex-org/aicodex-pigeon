@@ -9,6 +9,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/yetone/magpie/internal/appdir"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // installPath is %LOCALAPPDATA%\Programs\magpie\magpie.exe: the user's own
@@ -18,11 +19,11 @@ func installPath() string {
 	local := appdir.Getenv("LOCALAPPDATA")
 	if local == "" {
 		if p, err := windows.KnownFolderPath(windows.FOLDERID_UserProgramFiles, 0); err == nil && p != "" {
-			return filepath.Join(p, "magpie", "magpie.exe")
+			return filepath.Join(p, product.ID, exeName)
 		}
 		return ""
 	}
-	return filepath.Join(local, "Programs", "magpie", "magpie.exe")
+	return filepath.Join(local, "Programs", product.ID, exeName)
 }
 
 // isDownloadFolder: Downloads and Desktop, where they are kept (the
@@ -72,16 +73,6 @@ func exeVersion(path string) uint64 {
 	return uint64(fixed.FileVersionMS)<<32 | uint64(fixed.FileVersionLS)
 }
 
-// webViewDefault is where WebView2 keeps the profile of the program at
-// exe when magpie names none: %APPDATA%\<exe name> (Wails' default).
-func webViewDefault(exe string) string {
-	a := os.Getenv("AppData")
-	if a == "" {
-		return ""
-	}
-	return filepath.Join(a, filepath.Base(exe))
-}
-
 // hide gives p the hidden attribute, which Explorer leaves out of view.
 func hide(p string) {
 	u, err := windows.UTF16PtrFromString(p)
@@ -96,7 +87,7 @@ func hide(p string) {
 // installKey holds InstallLocation, the folder the user chose to install
 // magpie in (Settle). Uninstall removes it. A var so the test writes a
 // key of its own.
-var installKey = `Software\magpie`
+var installKey = `Software\` + product.ID
 
 func readInstallDir() string {
 	k, err := registry.OpenKey(registry.CURRENT_USER, installKey, registry.QUERY_VALUE)

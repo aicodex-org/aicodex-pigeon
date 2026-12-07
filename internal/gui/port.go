@@ -11,6 +11,7 @@ import (
 	"github.com/yetone/magpie/internal/agent"
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/settings"
 )
 
@@ -50,7 +51,7 @@ func magpieOnPort(port string) bool {
 		if pid == os.Getpid() {
 			continue
 		}
-		if path, err := proc.Executable(pid); err == nil && proc.RunsMagpie(pid, path) {
+		if path, err := proc.Executable(pid); err == nil && proc.IsPigeon(path) {
 			return true
 		}
 	}
@@ -86,8 +87,8 @@ func setPort(p int) (portJSON, error) {
 	if err := settings.CheckPort(p); err != nil {
 		return portJSON{}, err
 	}
-	if a := os.Getenv("MAGPIE_ADDR"); a != "" {
-		return portJSON{}, fmt.Errorf("MAGPIE_ADDR=%s sets the gateway's address, which comes before Settings: unset it to set the port here", a)
+	if a := os.Getenv(product.GatewayAddrEnv); a != "" {
+		return portJSON{}, fmt.Errorf("PIGEON_ADDR=%s sets the gateway's address, which comes before Settings: unset it to set the port here", a)
 	}
 	want := p
 	if want == 0 {

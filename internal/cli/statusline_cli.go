@@ -37,7 +37,7 @@ const statuslineUsage = `usage: magpie statusline [<provider|account>…]
   magpie claude statusline on), which writes ~/.claude/settings.json's statusLine
   unless a status line of your own (claude-hud, a script) is there; or add it yourself:
     "statusLine": {"type": "command", "command": "magpie statusline"}
-  It asks the gateway on this computer (the port in Settings' Gateway address, or MAGPIE_ADDR), never
+  It asks the gateway on this computer (the port in Settings' Gateway address, or PIGEON_ADDR), never
   a vendor, and prints nothing when the gateway isn't running.
   --codex is Codex's footer (Codex 0.171 on): an MCP server Codex starts, showing the
   model the thread's latest turn went to and that account's windows or balance. Turn it

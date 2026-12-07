@@ -2,7 +2,8 @@
 # footprint-overlay.sh <dir>: writes <dir>/overlay.json and a copy of
 # Go's runtime/mem_darwin.go that gives the heap pages Go lets go back in
 # a way macOS takes out of the process's footprint, and prints the
-# -overlay flag that builds magpie with it.
+# -overlay flag that builds Pigeon with it. --if-supported prints no flag
+# when Go refuses to overlay the runtime of a module-cached toolchain.
 #
 # Go lets a free heap page go with madvise(MADV_FREE_REUSABLE). On macOS
 # 27 the page stays in phys_footprint, the number Activity Monitor shows
@@ -14,12 +15,25 @@
 # needZeroAfterSysUnusedOS already has Go expect.
 set -eu
 dir=$1
-src="$(go env GOROOT)/src/runtime/mem_darwin.go"
+go_root=$(cd "$(go env GOROOT)" && pwd -P)
+if [ "${2:-}" = --if-supported ]; then
+	go_modcache=$(go env GOMODCACHE)
+	if [ -d "$go_modcache" ]; then
+		go_modcache=$(cd "$go_modcache" && pwd -P)
+		case "$go_root/" in
+		"$go_modcache/"*)
+			printf '%s\n' 'Using the standard Go runtime because the SDK is in GOMODCACHE.' >&2
+			exit 0
+			;;
+		esac
+	fi
+fi
+src="$go_root/src/runtime/mem_darwin.go"
 mkdir -p "$dir"
 awk '
 /^func sysUnusedOS\(v unsafe.Pointer, n uintptr\) \{$/ { print; inside = 1; next }
 inside && /^}$/ {
-	print "\t// magpie (build/darwin/footprint-overlay.sh): a fresh mapping, so the"
+	print "\t// Pigeon (build/darwin/footprint-overlay.sh): a fresh mapping, so the"
 	print "\t// pages leave the footprint now, not when macOS is short of memory"
 	print "\tif p, err := mmap(v, n, _PROT_READ|_PROT_WRITE, _MAP_ANON|_MAP_FIXED|_MAP_PRIVATE, -1, 0); p == v && err == 0 {"
 	print "\t\treturn"

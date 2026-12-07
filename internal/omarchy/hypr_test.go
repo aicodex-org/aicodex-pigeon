@@ -100,7 +100,7 @@ func TestPanelAtMonitorOffScreenOrigin(t *testing.T) {
 
 func TestPanelRule(t *testing.T) {
 	got := panelRule("magpie panel", "HDMI-A-1", 1318, 40)
-	for _, want := range []string{`match = { title = "^magpie panel$" }`, `monitor = "HDMI-A-1", move = { 1318, 40 }`, `float = true`, `pin = true`} {
+	for _, want := range []string{`name = "pigeon-panel"`, `match = { title = "^magpie panel$" }`, `monitor = "HDMI-A-1", move = { 1318, 40 }`, `float = true`, `pin = true`} {
 		if !strings.Contains(got, want) {
 			t.Errorf("rule %s\nhas no %s", got, want)
 		}

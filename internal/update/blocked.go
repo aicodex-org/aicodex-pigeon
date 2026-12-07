@@ -73,7 +73,8 @@ var startWait = 20 * time.Second
 
 // startedEnv names the file a relaunched magpie writes once it runs
 // (AwaitPredecessor), for the one that started it to know.
-const startedEnv = "MAGPIE_STARTED"
+const startedEnv = "PIGEON_STARTED"
+const replacesEnv = "PIGEON_REPLACES"
 
 // launch starts a program with args and env, detached from this one; the
 // channel is closed when it exits, and kill ends it. A var for tests.
@@ -95,7 +96,7 @@ var launch = func(exe string, args, env []string) (<-chan struct{}, func(), erro
 // it is ended and old — this running version, moved aside for it — goes
 // back in its place.
 func startChecked(exe, old string, args, env []string) error {
-	marker := markerPath("magpie-started-"+strconv.Itoa(os.Getpid()), exe)
+	marker := markerPath("pigeon-started-"+strconv.Itoa(os.Getpid()), exe)
 	defer os.Remove(marker)
 	exited, kill, err := launch(exe, args, append(env, startedEnv+"="+marker))
 	if err == nil {
@@ -272,7 +273,7 @@ func Respawn(extra ...string) error {
 	if err != nil {
 		return err
 	}
-	env := append(os.Environ(), "MAGPIE_REPLACES="+strconv.Itoa(os.Getpid()))
+	env := append(os.Environ(), replacesEnv+"="+strconv.Itoa(os.Getpid()))
 	_, _, err = launch(exe, os.Args[1:], append(env, extra...))
 	return err
 }

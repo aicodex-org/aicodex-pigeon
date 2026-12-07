@@ -109,7 +109,7 @@ func codexKeysCodexDoesntKnow(t *testing.T, root map[string]any, file string) []
 // Every key magpie writes into Codex's config is one Codex knows: none it
 // has removed (disable_response_storage went in Codex 0.30, #6828), and
 // none it never had. Checked against Codex's own schema, for the config
-// magpie connects in place and for the magpie.config.toml profile, with a
+// magpie connects in place and for the pigeon.config.toml profile, with a
 // model, an effort, subagents, memories and a sync. A key the user wrote
 // stays theirs: magpie neither adds one nor takes it out.
 func TestCodexConfigHoldsOnlyKeysCodexKnows(t *testing.T) {

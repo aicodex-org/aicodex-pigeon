@@ -5549,7 +5549,7 @@ magpie.plugin("library", (ctx) => {
       case "home": return [t("won't start in home"), more(t("It exits when started in your home folder, where magpie runs it for the agents given it, and works in a project folder. Turn off Through the MCP router in its editor, so each agent starts it in its own project"))];
       // Chrome DevTools' or Playwright's server in magpie's container: its
       // tools are listed, and each fails for want of a Chrome
-      case "nobrowser": return [t("no Chrome here"), t("It lists its {n} tools, but they drive a Chrome it starts itself, and there is none where magpie runs. Magpie Browser, in the Library, uses your own Chrome instead; or start it with {opt} at a Chrome it can reach", { n: h.tools, opt: h.detail })];
+      case "nobrowser": return [t("no Chrome here"), t("It lists its {n} tools, but they drive a Chrome it starts itself, and there is none where Pigeon runs. Pigeon Browser, in the Library, uses your own Chrome instead; or start it with {opt} at a Chrome it can reach", { n: h.tools, opt: h.detail })];
       case "notfound": return [t("can't start: {cmd} not found", { cmd: h.detail }), t("Can't start it: there is no {cmd} on the PATH magpie has", { cmd: h.detail })];
       case "start": return [t("can't start"), more(t("Can't start it"))];
       case "exited": return [h.code ? t("exited ({code})", { code: h.code }) : t("exited"), more(h.code ? t("It exited with code {code} before listing its tools", { code: h.code }) : t("It exited before listing its tools"))];
@@ -13051,7 +13051,7 @@ magpie.plugin("library", (ctx) => {
       const url = URL.createObjectURL(await r.blob());
       const a = el("a");
       a.href = url;
-      a.download = "Magpie Browser Extension.zip";
+      a.download = "Pigeon Browser Extension.zip";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       steps.hidden = false;
@@ -13066,15 +13066,15 @@ magpie.plugin("library", (ctx) => {
         : b.written ? t("Not connected: load the folder below in your browser, and keep that browser open") : t("Not set up: set up the extension in Chrome, Edge, Arc, Brave or another Chromium browser")));
       update.hidden = !(b.connected && b.outdated);
       update.textContent = update.hidden ? "" : away
-        ? t("Magpie Browser {v} is ready: download the extension again, unzip it over the old folder, and reload Magpie Browser on chrome://extensions (edge://extensions in Edge).", { v: b.version })
-        : t("Magpie Browser {v} is ready: reload Magpie Browser on chrome://extensions (edge://extensions in Edge).", { v: b.version });
+        ? t("Pigeon Browser {v} is ready: download the extension again, unzip it over the old folder, and reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).", { v: b.version })
+        : t("Pigeon Browser {v} is ready: reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).", { v: b.version });
       go.textContent = away ? t("Download the extension") : b.written ? t("Show the extension folder") : t("Set up the extension…");
       if (away) {
         steps.replaceChildren(
           el("li", "", t("Unzip the download.")),
           el("li", "", t("Open chrome://extensions (edge://extensions in Edge) in the browser you use every day.")),
           el("li", "", t("Turn on Developer mode.")),
-          el("li", "", t("Click Load unpacked and choose the unzipped Magpie Browser Extension folder.")),
+          el("li", "", t("Click Load unpacked and choose the unzipped Pigeon Browser Extension folder.")),
         );
         folder.hidden = true;
         if (b.connected) steps.hidden = true;
@@ -13096,7 +13096,7 @@ magpie.plugin("library", (ctx) => {
     // the folder itself, dragged out of the window as Finder drags it: the
     // mouse that goes down on it and moves hands it to the system's drag
     const folder = el("div", "mk-browser-folder");
-    folder.append(svg(GLYPH.folder, 22, 1.2), el("span", "mk-browser-folder-name", "Magpie Browser Extension"), el("span", "mk-browser-folder-path mono"));
+    folder.append(svg(GLYPH.folder, 22, 1.2), el("span", "mk-browser-folder-name", "Pigeon Browser Extension"), el("span", "mk-browser-folder-path mono"));
     let from = null;
     folder.addEventListener("pointerdown", (e) => { if (e.button === 0) { from = [e.clientX, e.clientY]; e.preventDefault(); } });
     folder.addEventListener("pointermove", (e) => {

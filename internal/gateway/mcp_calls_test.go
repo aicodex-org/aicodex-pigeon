@@ -57,7 +57,7 @@ func mcpRows(t *testing.T) []usage.Record {
 // counts.
 func TestMCPToolCallIsARequestRow(t *testing.T) {
 	s, _ := easeled(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	h := lanGuard(s.Handler())
 	const prompt = "a magpie on a secret-plum-branch"
@@ -96,7 +96,7 @@ func TestMCPToolCallIsARequestRow(t *testing.T) {
 // a row too, failed.
 func TestMCPToolCallFailureIsKept(t *testing.T) {
 	s, _ := easeled(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	h := lanGuard(s.Handler())
 	readImageReply(t, imagePost(h, "127.0.0.1:5000", imageToolCall(GenerationResultTool, map[string]any{"id": "img_nothing"})))
@@ -114,7 +114,7 @@ func TestMCPToolCallFailureIsKept(t *testing.T) {
 // generation_result is of the model that started the job it waits on.
 func TestMCPGenerationResultNamesTheJobsModel(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	gate := make(chan struct{})
 	e := &easel{}
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

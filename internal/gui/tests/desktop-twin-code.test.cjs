@@ -1,12 +1,12 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
-// After Use Claude Magpie (xMopf7RF on X, 0.1.4111: "点击启用 Claude Magpie
-// 还是会先把 Claude Desktop 接入，反而留下一个 Claude Magpie 显示未接入"):
-// - the row the switch wires is Claude Magpie's, named so by the state
-//   (api.go names claude-desktop "Claude Magpie" while it is on), so no
+// After Use Claude Pigeon (xMopf7RF on X, 0.1.4111: "点击启用 Claude Pigeon
+// 还是会先把 Claude Desktop 接入，反而留下一个 Claude Pigeon 显示未接入"):
+// - the row the switch wires is Claude Pigeon's, named so by the state
+//   (api.go names claude-desktop "Claude Pigeon" while it is on), so no
 //   row named Claude Desktop turns on;
-// - "Claude Code · Claude Magpie", the folder Claude Magpie's Code tab
+// - "Claude Code · Claude Pigeon", the folder Claude Pigeon's Code tab
 //   runs on, no longer reads "not connected, on its own settings": the
-//   tab is on magpie through Claude Magpie (twinCode), and its line says
+//   tab is on magpie through Claude Pigeon (twinCode), and its line says
 //   so, lit. Before the click it still reads not connected.
 // Every language, wide and narrow, both engines. No backend: faked here,
 // as api.go answers.
@@ -20,16 +20,16 @@ const assets = path.resolve(__dirname, "../assets");
 
 function fixture(lang) {
   const settings = { lang, theme: "light" };
-  const iso = { on: false, claude: false, claudeDir: "/test/.claude-magpie-desktop" };
+  const iso = { on: false, claude: false, claudeDir: "/test/.claude-pigeon-desktop" };
   let wired = false;
   const state = () => ({
     agents: [{
-      id: "claude-desktop", name: iso.on ? "Claude Magpie" : "Claude Desktop", path: "/test/claude_desktop_config.json", icon: "claude-color", wired,
+      id: "claude-desktop", name: iso.on ? "Claude Pigeon" : "Claude Desktop", path: "/test/claude_desktop_config.json", icon: "claude-color", wired,
       fields: [{ key: "provider", label: "provider", value: wired ? "magpie" : "", options: [{ value: "magpie", label: "magpie", icon: "magpie" }] }],
       models: { shown: 2, listed: 2, by: [{ name: "OpenCode Go", icon: "opencode", n: 2 }], names: ["DeepSeek V4 Pro", "Exo Free"] },
       isolated: { ...iso },
     }, {
-      id: "claude#magpie-desktop", name: "Claude Code · Claude Magpie", path: "/test/.claude-magpie-desktop/settings.json", icon: "claudecode-color", wired: false,
+      id: "claude#pigeon-desktop", name: "Claude Code · Claude Pigeon", path: "/test/.claude-pigeon-desktop/settings.json", icon: "claudecode-color", wired: false,
       fields: [{ key: "provider", label: "provider", value: "", options: [{ value: "magpie", label: "magpie", icon: "magpie" }] }],
       ...(wired && iso.on && iso.claude ? { twinCode: true } : {}),
     }],
@@ -44,7 +44,7 @@ function fixture(lang) {
     if (url.pathname === "/api/settings/desktop-isolated") {
       iso.on = req.postDataJSON().on;
       iso.claude = iso.on;
-      iso.launcher = "/test/Applications/Claude Magpie.app";
+      iso.launcher = "/test/Applications/Claude Pigeon.app";
       return json(state());
     }
     if (url.pathname === "/api/agents/connect/claude-desktop") {
@@ -65,19 +65,19 @@ function fixture(lang) {
 }
 
 const W = {
-  en: { before: "Not connected · Claude Code · Claude Magpie uses its own settings", after: "On magpie through Claude Magpie" },
-  zh: { before: "未接入 · 用 Claude Code · Claude Magpie 自己的设置", after: "经 Claude Magpie 接入 magpie" },
-  "zh-TW": { after: "經 Claude Magpie 接入 magpie" },
-  ja: { after: "Claude Magpie 経由で magpie に接続" },
-  de: { after: "Über Claude Magpie auf magpie" },
+  en: { before: "Not connected · Claude Code · Claude Pigeon uses its own settings", after: "On Pigeon through Claude Pigeon" },
+  zh: { before: "未接入 · 用 Claude Code · Claude Pigeon 自己的设置", after: "经 Claude Pigeon 接入 联软信鸽" },
+  "zh-TW": { after: "經 Claude Pigeon 接入 聯軟信鴿" },
+  ja: { after: "Claude Pigeon 経由で Pigeon に接続" },
+  de: { after: "Über Claude Pigeon auf Pigeon" },
 };
 const cd = '.row.agent[data-id="claude-desktop"]';
-const code = '.row.agent[data-id="claude#magpie-desktop"]';
+const code = '.row.agent[data-id="claude#pigeon-desktop"]';
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const lang of Object.keys(W)) {
     for (const width of [1100, 640]) {
-      test(`${engine} ${lang} ${width}px: after Use Claude Magpie the lit row is Claude Magpie, and its Code tab's row says it is on magpie`, async (t) => {
+      test(`${engine} ${lang} ${width}px: after Use Claude Pigeon the lit row is Claude Pigeon, and its Code tab's row says it is on magpie`, async (t) => {
         const w = W[lang];
         const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
         t.after(() => browser.close());
@@ -96,17 +96,17 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(await page.locator(`${cd} .name`).textContent(), "Claude Desktop");
         const line = page.locator(`${code} .ag-st`);
         if (w.before) assert.equal((await line.locator(".ag-st-t").textContent()).trim(), w.before);
-        assert.equal(await line.evaluate((n) => n.classList.contains("on")), false, "lit before Claude Magpie is on magpie");
+        assert.equal(await line.evaluate((n) => n.classList.contains("on")), false, "lit before Claude Pigeon is on magpie");
 
         const y = await page.evaluate(() => scrollY);
         await page.locator(`${cd} .ag-twin`).click();
         await page.locator(`${cd} .ag-conn.on`).waitFor();
-        // the lit row is Claude Magpie's; none named Claude Desktop is on
-        assert.equal(await page.locator(`${cd} .name`).textContent(), "Claude Magpie");
+        // the lit row is Claude Pigeon's; none named Claude Desktop is on
+        assert.equal(await page.locator(`${cd} .name`).textContent(), "Claude Pigeon");
         assert.equal(await page.evaluate(() => scrollY), y, "a click scrolled the page");
         const lit = await page.locator(".row.agent").evaluateAll((rs) => rs.filter((r) => r.querySelector(".ag-conn.on")).map((r) => r.querySelector(".name").textContent));
         assert.ok(!lit.includes("Claude Desktop"), `on: ${lit}`);
-        // the Code tab's row: on magpie through Claude Magpie, not "not connected"
+        // the Code tab's row: on magpie through Claude Pigeon, not "not connected"
         await page.locator(code).scrollIntoViewIfNeeded();
         assert.equal((await line.locator(".ag-st-t").textContent()).trim(), w.after);
         assert.equal(await line.evaluate((n) => n.classList.contains("on")), true, "its line isn't lit");

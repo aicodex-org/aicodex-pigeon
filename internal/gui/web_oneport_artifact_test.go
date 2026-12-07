@@ -46,7 +46,7 @@ func TestWebOnePortOpensAnArtifact(t *testing.T) {
 		t.Fatalf("off the network, its files: %d, page reached %v: %s", w.Code, reached, w.Body)
 	}
 
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425") // the Docker image's
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425") // the Docker image's
 	w = onePortCall(t, h, "GET", page, lo, proxy, onePortWebKey, browser...)
 	body := w.Body.String()
 	tok, _ := artifact.PageToken(a.ID)

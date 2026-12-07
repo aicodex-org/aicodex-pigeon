@@ -138,8 +138,8 @@ func TestVisionMCPWithNoSeer(t *testing.T) {
 // a shared magpie's files aren't its callers'.
 func TestVisionMCPGuarded(t *testing.T) {
 	s, u := eyed(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	h := lanGuard(s.Handler())
 	file, _ := pngFile(t)
 	const there = "192.0.2.7:4000"

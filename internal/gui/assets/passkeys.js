@@ -26,7 +26,7 @@
   // context (localhost is one); the docs' routes to https in a line
   function cant() {
     const h = location.hostname;
-    if (/^[0-9.]+$/.test(h) || h.includes(":") || h.startsWith("[") || !window.isSecureContext) return t("Passkeys need https at a name: open this page through tailscale serve, a proxy with TLS, or MAGPIE_TLS_CERT");
+    if (/^[0-9.]+$/.test(h) || h.includes(":") || h.startsWith("[") || !window.isSecureContext) return t("Passkeys need https at a name: open this page through tailscale serve, a proxy with TLS, or PIGEON_TLS_CERT");
     if (!window.PublicKeyCredential || !navigator.credentials?.create) return t("This browser has no passkeys");
     return "";
   }
@@ -79,7 +79,7 @@
       add.disabled = busy;
       add.onclick = () => addPasskey(name.value.trim() || guess());
       name.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") add.onclick(); };
-      const sub = state.runKey ? t("Lasts until magpie web restarts: set MAGPIE_WEB_KEY to keep passkeys") : t("Sign in without pasting the key");
+      const sub = state.runKey ? t("Lasts until magpie web restarts: set PIGEON_WEB_KEY to keep passkeys") : t("Sign in without pasting the key");
       rows.push(row(t("Passkeys"), sub, name, add));
     }
     for (const p of state.passkeys || []) {

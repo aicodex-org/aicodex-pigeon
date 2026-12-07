@@ -186,8 +186,8 @@ func TestBrowserMCPSaysWhenNoBrowser(t *testing.T) {
 // web page on this one.
 func TestBrowserMCPGuarded(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	h := lanGuard(New().Handler())
 	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
 	const there = "192.0.2.7:4000"
@@ -227,7 +227,7 @@ func TestBrowserMCPGuarded(t *testing.T) {
 // call, and could answer them.
 func TestBrowserExtensionOnlyFromItsOrigin(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	h := lanGuard(New().Handler())
 	_, secrets := newCaller(t, "Laptop")
 	for _, c := range []struct{ addr, host, origin, key string }{
@@ -357,8 +357,8 @@ func TestBrowserName(t *testing.T) {
 // names.
 func TestBrowserIsItsKeys(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	s := New()
 	// a request carrying testPeer comes from that address, as the host's
@@ -474,8 +474,8 @@ func TestBrowserOwner(t *testing.T) {
 // MCP itself: it connects the extension and nothing else.
 func TestOwnBrowserKeyIsThisComputers(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	if OwnBrowserKey() != "" {
 		t.Fatal("an own browser key with none recorded")

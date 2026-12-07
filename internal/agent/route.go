@@ -482,7 +482,7 @@ func buildModels(agent string) []catalog.Model {
 		}
 		// the service tiers Codex is offered on it, as the gateway's own
 		// lists offer them: Fast in the Codex CLI magpie writes
-		// magpie-models.json for (#1530)
+		// pigeon-models.json for (#1530)
 		provider.CodexTiersWith(&m, e, members, ultra)
 		if agent == "codex" {
 			provider.CodexSeals(&m, e, members)

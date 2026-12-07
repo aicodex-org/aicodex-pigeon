@@ -158,7 +158,7 @@ func TestClaudeDesktopFresh(t *testing.T) {
 		t.Errorf("profile mode %v", st.Mode())
 	}
 	meta := desktopJSON(t, p.meta)
-	if meta["appliedId"] != desktopProfileID || !reflect.DeepEqual(meta["entries"], []any{map[string]any{"id": desktopProfileID, "name": "magpie"}}) {
+	if meta["appliedId"] != desktopProfileID || !reflect.DeepEqual(meta["entries"], []any{map[string]any{"id": desktopProfileID, "name": "Pigeon"}}) {
 		t.Errorf("meta: %v", meta)
 	}
 	if f.Get() != "magpie" || a.Check() != "" {

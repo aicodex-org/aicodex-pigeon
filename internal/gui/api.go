@@ -52,6 +52,7 @@ import (
 	"github.com/yetone/magpie/internal/netproxy"
 	"github.com/yetone/magpie/internal/notices"
 	"github.com/yetone/magpie/internal/plugin"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/profile"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/redact"
@@ -430,7 +431,7 @@ type stateJSON struct {
 	// couldn't listen on it, as far as it could be read (gateway.PortHeld)
 	GatewayHeld *gateway.PortHeld `json:"gatewayHeld,omitempty"`
 	// Gateway is where the gateway listens (gateway.URL()): the sidebar's
-	// line, read once, reads it again when MAGPIE_ADDR or settings.json's
+	// line, read once, reads it again when PIGEON_ADDR or settings.json's
 	// port moved it while the page was open (#8856)
 	Gateway string `json:"gateway,omitempty"`
 	// Fetching: a plugin's account offers the models from before its
@@ -545,8 +546,8 @@ type settingsJSON struct {
 	// PanelKeys is whether the quick panel's shortcut can be set here
 	// (panelkey.go)
 	PanelKeys panelKeysJSON `json:"panelKeys"`
-	// PublicURL is MAGPIE_PUBLIC_URL while other machines are let in
-	// (shared, or MAGPIE_ADDR on the network): where they reach the
+	// PublicURL is PIGEON_PUBLIC_URL while other machines are let in
+	// (shared, or PIGEON_ADDR on the network): where they reach the
 	// gateway, shown beside the local address agents here are pointed at
 	// (#1551)
 	PublicURL string `json:"publicURL,omitempty"`
@@ -554,18 +555,18 @@ type settingsJSON struct {
 	// network's address), "internet", or "" for a name; the page names
 	// it by that, not as public whatever it is
 	PublicKind string `json:"publicKind,omitempty"`
-	// MAGPIE_ADDR, when it sets the gateway's address over Settings' port
+	// PIGEON_ADDR, when it sets the gateway's address over Settings' port
 	AddrEnv string `json:"addrEnv,omitempty"`
-	// NameEnv is MAGPIE_NAME: what this magpie is called while Settings'
+	// NameEnv is PIGEON_NAME: what this magpie is called while Settings'
 	// Name is empty (settings.InstanceName)
 	NameEnv string `json:"nameEnv,omitempty"`
-	// MAGPIE_ALLOW_IPS, when it sets the allow list over Settings', and
-	// the list it sets; OnNetwork: MAGPIE_ADDR listens on the network, so
+	// PIGEON_ALLOW_IPS, when it sets the allow list over Settings', and
+	// the list it sets; OnNetwork: PIGEON_ADDR listens on the network, so
 	// the list is shown even while sharing is off
 	AllowIPsEnv     string   `json:"allowIPsEnv,omitempty"`
 	AllowIPsFromEnv []string `json:"allowIPsFromEnv,omitempty"`
 	OnNetwork       bool     `json:"onNetwork,omitempty"`
-	// InContainer: magpie runs in a container, where MAGPIE_ADDR on the
+	// InContainer: magpie runs in a container, where PIGEON_ADDR on the
 	// network is how its port is published at all
 	InContainer bool `json:"inContainer,omitempty"`
 	// the client certificates issued and still good (mtls.go), while
@@ -750,6 +751,7 @@ type settingsJSON struct {
 	UpdateHookTokenSet bool   `json:"updateHookTokenSet,omitempty"`
 	UpdateHookEnv      bool   `json:"updateHookEnv,omitempty"`
 	UpdateHookShow     bool   `json:"updateHookShow,omitempty"`
+	ManualAppUpdates   bool   `json:"manualAppUpdates,omitempty"`
 	// where other machines reach the gateway while it is shared
 	LANURLs []string `json:"lanURLs,omitempty"`
 	// LANURLs are a container's own addresses, not the host's: the page
@@ -1046,7 +1048,8 @@ func codexWindowUnder(st settings.Settings, model string) *codexRunWindow {
 
 func settingsState() settingsJSON {
 	s := settingsJSON{Settings: settings.Load(), Version: Version, Dir: tilde(settings.Dir()), Portable: settings.Portable() != "", Gateway: gateway.URL()}
-	s.AddrEnv = os.Getenv("MAGPIE_ADDR")
+	s.ManualAppUpdates = update.ManualDistribution()
+	s.AddrEnv = os.Getenv(product.GatewayAddrEnv)
 	s.NameEnv = settings.EnvName()
 	s.Log = tilde(applog.Current())
 	s.Builtins = builtinsState()
@@ -1495,7 +1498,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		if f := navFolded(s); len(f) > 0 {
 			boot["navFolded"] = f
 		}
-		// and what this magpie is called (Settings' Name, else MAGPIE_NAME),
+		// and what this magpie is called (Settings' Name, else PIGEON_NAME),
 		// which a browser tab's title names from the first paint (starballl
 		// on X: several deployed, one title)
 		if n := settings.InstanceName(s); n != "" {
@@ -1540,7 +1543,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		// for one served by another magpie is the providers' read to find
 		if served.Load() != nil {
 			side := map[string]any{"url": gateway.URL(), "running": true, "boot": true}
-			// and MAGPIE_PUBLIC_URL while other machines are let in, which
+			// and PIGEON_PUBLIC_URL while other machines are let in, which
 			// a page they open (magpie web) shows instead (noahhrreion on
 			// Discord: in Docker the line said the container's loopback)
 			// and, shared, the addresses other machines use, which the
@@ -1584,9 +1587,9 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		out := append(append([]byte("window.bootPrefs = "), b...), ";\n"...)
 		// a browser tab's title says the name from the first paint, set
 		// here so app.js's core carries no code for it (applyPrefs keeps
-		// it current); the app's windows keep "magpie"
+		// it current); the app's windows keep the product name
 		if n, ok := boot["name"].(string); ok && isWeb(w) {
-			t, _ := json.Marshal(n + " · magpie")
+			t, _ := json.Marshal(n + " · " + product.DisplayName)
 			out = append(append(append(out, "document.title = "...), t...), ";\n"...)
 		}
 		// and the icons and window colours in the accent (webappmark.go)
@@ -3393,7 +3396,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 	// the allow list (lc on Discord): the addresses other computers may
 	// reach magpie from, as IPs and CIDR ranges; none lets every address in.
 	// One that would shut out the page saving it (magpie web, opened from
-	// another computer) is refused, and so is any while MAGPIE_ALLOW_IPS
+	// another computer) is refused, and so is any while PIGEON_ALLOW_IPS
 	// sets the list.
 	mux.HandleFunc("POST /api/settings/allowips", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct{ IPs []string }

@@ -222,11 +222,19 @@ func updateDue(s settings.Settings, last, now time.Time) bool {
 }
 
 func (u *updater) start() {
+	gateway.SetUpdater(u.updateAsked)
+	if update.ManualDistribution() {
+		if update.GUI && runtime.GOOS == "windows" {
+			if exe, err := update.Executable(); err == nil {
+				_ = update.EnsureCompanion(exe)
+			}
+		}
+		return
+	}
 	u.behind = update.ReadBehind(Version)
 	u.place(runtime.GOOS, update.GUI)
 	gateway.SetRestarter(u.restartBesideAsked) // magpie update in a terminal
 	gateway.SetForceRestarter(u.restartBesideNow)
-	gateway.SetUpdater(u.updateAsked) // a magpie using this one updated
 	// and this one's remotes (reaching.go)
 	keepReaching(func(ctx context.Context) { provider.KeepRemotesUpdated(ctx, Version) })
 	go u.followReplaced(backendCtx) // the app's or magpie web's update (visamzh on X)
@@ -597,6 +605,9 @@ func (u *updater) refreshLatest(s settings.Settings) {
 // already downloaded checks too: a newer one out since takes its place,
 // so the restart goes straight to the latest.
 func (u *updater) begin() bool {
+	if update.ManualDistribution() {
+		return false
+	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.state == "checking" || u.state == "downloading" {
@@ -804,6 +815,9 @@ func (u *updater) run() {
 // and a folder that needs one waits for the next restart. A failure keeps
 // the staged version, so the restart can be tried again.
 func (u *updater) install(ask bool) bool {
+	if update.ManualDistribution() {
+		return false
+	}
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.replaced() {
@@ -888,6 +902,9 @@ func (u *updater) json() updateJSON { return u.jsonIn("") }
 // Notes held in another language are asked for again in lang, at most
 // once a minute; the page's next look has them.
 func (u *updater) jsonIn(lang string) updateJSON {
+	if update.ManualDistribution() {
+		return updateJSON{State: "manual", Current: Version, Run: runStarted}
+	}
 	busy, handover := restartBusy(), handsOver()
 	hook := update.UpdateHook() // settings.json is read outside u.mu
 	u.mu.Lock()
@@ -1073,7 +1090,7 @@ func updateRoutes(mux *http.ServeMux, w Windows) {
 		rw.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET /api/update", func(rw http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("fresh") == "1" { // the Version row
+		if !update.ManualDistribution() && r.URL.Query().Get("fresh") == "1" { // the Version row
 			updates.refreshLatest(settings.Load())
 		}
 		writeJSON(rw, updates.jsonIn(askedLang(r)))
@@ -1088,8 +1105,10 @@ func updateRoutes(mux *http.ServeMux, w Windows) {
 	// is the one the dialog names (latest) and starts downloading, and the
 	// restart waits for it, as one after a recheck does.
 	mux.HandleFunc("GET /api/update/notes", func(rw http.ResponseWriter, r *http.Request) {
-		updates.inLang(askedLang(r))
-		updates.freshen()
+		if !update.ManualDistribution() {
+			updates.inLang(askedLang(r))
+			updates.freshen()
+		}
 		j := updates.jsonIn(askedLang(r))
 		out := struct {
 			Latest   string        `json:"latest,omitempty"`
@@ -1117,8 +1136,10 @@ func updateRoutes(mux *http.ServeMux, w Windows) {
 	})
 	mux.HandleFunc("POST /api/update/check", func(rw http.ResponseWriter, r *http.Request) {
 		lang := askedLang(r)
-		updates.inLang(lang) // the check's notes are in the page's language
-		updates.check()
+		if !update.ManualDistribution() {
+			updates.inLang(lang) // the check's notes are in the page's language
+			updates.check()
+		}
 		writeJSON(rw, updates.jsonIn(lang))
 	})
 	// install restarts into the staged version; after a failed download it
@@ -1126,6 +1147,10 @@ func updateRoutes(mux *http.ServeMux, w Windows) {
 	// that can't replace itself is sent to the release page.
 	// The window's page names the tab it is on, to come back to it.
 	mux.HandleFunc("POST /api/update/install", func(rw http.ResponseWriter, r *http.Request) {
+		if update.ManualDistribution() {
+			writeJSON(rw, updates.json())
+			return
+		}
 		var in struct {
 			View string `json:"view"`
 			// When: "now" restarts whatever is in flight, "cancel" stops

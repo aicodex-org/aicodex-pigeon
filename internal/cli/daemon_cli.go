@@ -98,7 +98,7 @@ func parseDaemon(args []string) (cmd string, w daemonWeb, err error) {
 
 // webOptions is what the service is to serve: what w asks, or what it
 // serves now (prevAddr, prevKey) when w says nothing. The page keeps its
-// key across installs, so a browser stays signed in: MAGPIE_WEB_KEY
+// key across installs, so a browser stays signed in: PIGEON_WEB_KEY
 // (envKey) when set, else the key the service has, else a new one.
 func webOptions(w daemonWeb, prevAddr, prevKey, envKey string) (daemon.Options, error) {
 	if !w.set {
@@ -124,7 +124,7 @@ func webOptions(w daemonWeb, prevAddr, prevKey, envKey string) (daemon.Options, 
 // boot or login and again when it stops (systemd --user, launchd).
 func daemonCmd(args []string) error {
 	// install takes the gateway's TLS files, written into the service as
-	// MAGPIE_TLS_CERT and MAGPIE_TLS_KEY (daemon.carried); a pair that
+	// PIGEON_TLS_CERT and PIGEON_TLS_KEY (daemon.carried); a pair that
 	// doesn't load is refused before anything is written. --no-tls takes
 	// the service's away.
 	noTLS := false
@@ -247,7 +247,7 @@ func keepTLS(noTLS bool) {
 // daemonInstall installs the service, serving the page as w says.
 func daemonInstall(w daemonWeb) error {
 	a, k := daemon.Web()
-	o, err := webOptions(w, a, k, os.Getenv("MAGPIE_WEB_KEY"))
+	o, err := webOptions(w, a, k, os.Getenv("PIGEON_WEB_KEY"))
 	if err != nil {
 		return err
 	}

@@ -191,7 +191,7 @@ export async function type(t, text, opts = {}) {
   for (let i = 0; i < chars.length; i++) {
     progress.done = i;
     // the user pressed Cancel on Chrome's bar: not one key more
-    if (t.stoppedByUser) throw new Error("the user stopped Magpie Browser in this tab (Cancel on Chrome's bar)");
+    if (t.stoppedByUser) throw new Error("the user stopped Pigeon Browser in this tab (Cancel on Chrome's bar)");
     const ch = chars[i];
     if (ch === "\r") continue;
     if (ch === "\n") {

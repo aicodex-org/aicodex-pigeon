@@ -6,9 +6,9 @@
 // user's own Claude Desktop left as it is (xMopf7RF on X, #6459), like a
 // phone's app twin: its own app, its own folder
 window.desktopTwinBtn = function (a) {
-  const b = el("button", "ag-add ag-twin", t("Use Claude Magpie"));
+  const b = el("button", "ag-add ag-twin", t("Use Claude Pigeon"));
   b.type = "button";
-  b.title = t("A second Claude Desktop, on magpie, in Applications. Your own Claude Desktop isn't changed. macOS only.");
+  b.title = t("A second Claude Desktop, on Pigeon, in Applications. Your own Claude Desktop isn't changed. macOS only.");
   b.onclick = async (e) => {
     e.stopPropagation();
     if (b.disabled) return;
@@ -17,7 +17,7 @@ window.desktopTwinBtn = function (a) {
       state = await api("settings/desktop-isolated", { on: true });
       state = await api("agents/connect/" + a.id, {});
       renderAgents();
-      status(t("Open Claude Magpie from Applications"), "ok");
+      status(t("Open Claude Pigeon from Applications"), "ok");
     } catch (err) {
       renderAgents();
       status(t(err.message), "err");
@@ -32,9 +32,9 @@ window.desktopTwinBtn = function (a) {
 let desktopIsoMoreOpen = false;
 window.desktopIsolatedMore = function (iso) {
   const [d] = advFold({ cls: "ag-iso-more", open: desktopIsoMoreOpen || !!iso.claude, keep: (o) => { desktopIsoMoreOpen = o; }, inner: false });
-  d.append(agSwitchLine("ag-iso-claude", !!iso.claude, t("Its own Claude Code folder"), t("Its Code tab uses {path}, without your CLAUDE.md, skills, plugins or history. Quit and reopen Claude Magpie after a change.", { path: iso.claudeDir || "~/.claude-magpie-desktop" }), async (on) => {
+  d.append(agSwitchLine("ag-iso-claude", !!iso.claude, t("Its own Claude Code folder"), t("Its Code tab uses {path}, without your CLAUDE.md, skills, plugins or history. Quit and reopen Claude Pigeon after a change.", { path: iso.claudeDir || "~/.claude-pigeon-desktop" }), async (on) => {
     state = await api("settings/desktop-isolated-claude", { on });
-    status(t("Saved — quit and reopen Claude Magpie to use it"), "ok");
+    status(t("Saved — quit and reopen Claude Pigeon to use it"), "ok");
   }));
   return d;
 };

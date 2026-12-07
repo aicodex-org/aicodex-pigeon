@@ -1,3 +1,16 @@
+<img src="internal/gui/icon-256.png" width="112" alt="联软信鸽">
+
+# 联软信鸽（aicodex-pigeon）
+
+联软信鸽将 Agent 的模型和服务商接入统一的本地网关。应用身份、端口和配置路径独立，可以与 Magpie 同机运行。
+
+在仓库根目录运行 `make package-macos` 生成 DMG。Windows Setup EXE 和 Debian 安装包分别使用 `make package-windows` 和 `make package-linux`。Make 默认读取 [release/version.yaml](release/version.yaml) 中的版本号。
+
+[打包与手动安装](docs/pigeon-install.md) · [English](README.md) · [MIT 许可证](LICENSE)
+
+<details>
+<summary>Magpie 上游文档</summary>
+
 <div align="center">
 
 <a href="https://usemagpie.ai/zh/"><img src="site/public/img/icon-256.png" width="112" alt="magpie"></a>
@@ -318,3 +331,5 @@ magpie plugin options model-map '{"mapping": {"fast": "deepseek/deepseek-chat"}}
 [MIT](LICENSE)
 
 magpie 与 [Apache Magpie](https://magpie.apache.org) 及 [Apache 软件基金会](https://apache.org)没有隶属关系。
+
+</details>

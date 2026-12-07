@@ -194,8 +194,8 @@ func TestMemoryMCPSaysWhatItCantKnow(t *testing.T) {
 // reads, saves or forgets a memory.
 func TestMemoryMCPGuarded(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	h := lanGuard(New().Handler())
 	if said, isErr := memPost(t, h, memorySaveTool, `{"text":"The user's bank PIN hint is the cat's name","kind":"profile","scope":"global"}`); isErr {
 		t.Fatal(said)
@@ -255,8 +255,8 @@ func TestMemoryMCPGuarded(t *testing.T) {
 // (an Origin, Sec-Fetch-Site, a browser's User-Agent).
 func TestMemoryMCPToAKeyGivenIt(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	h := lanGuard(New().Handler())
 	if said, isErr := memPost(t, h, memorySaveTool, `{"text":"The user writes Go with any, never interface{}","kind":"preference","scope":"global"}`); isErr {
 		t.Fatal(said)
@@ -339,8 +339,8 @@ func TestMemoryMCPToAKeyGivenIt(t *testing.T) {
 // project and agent memories under it.
 func TestMemoryMCPRemoteProjectHeaders(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	h := lanGuard(New().Handler())
 	keys, secrets := newCaller(t, "Remote memory")
 	if _, err := access.Update("memory-key", access.Change{Key: keys[0].ID, Memory: true}); err != nil {

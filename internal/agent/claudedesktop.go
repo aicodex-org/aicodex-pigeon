@@ -48,12 +48,16 @@ import (
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 )
 
-// desktopProfileID is magpie's profile in Desktop's configLibrary: a
-// UUID like the ones Desktop makes, its last part "magpie" in hex.
-const desktopProfileID = "00000000-0000-4000-8000-6d6167706965"
+// desktopProfileID is Pigeon's profile ID in Desktop's configLibrary.
+const desktopProfileID = "00000000-0000-4000-8000-706967656f6e"
+
+const magpieDesktopProfileID = "00000000-0000-4000-8000-6d6167706965"
+
+var errDesktopManagedByMagpie = errors.New("Claude Desktop has a profile managed by Magpie. Use Claude Pigeon or disconnect Claude Desktop in Magpie first")
 
 // desktopPaths are the files and folders magpie writes for Claude Desktop.
 type desktopPaths struct {
@@ -68,7 +72,7 @@ type desktopPaths struct {
 	app, app3p string
 	// mcpFrom is the claude_desktop_config.json whose MCP servers the 3p
 	// mode is given (desktopCarryMCP): config, but for the isolated
-	// Desktop, whose own file is Claude-Magpie-3p's, Claude's
+	// Desktop, whose own file is Claude-Pigeon-3p's, Claude's
 	mcpFrom string
 }
 
@@ -121,7 +125,7 @@ func desktopUsualSets(goos, home string, getenv func(string) string) []desktopPa
 // reads in its 3p mode: there its whole userData is Claude-3p, its MCP
 // servers too (%LOCALAPPDATA%\Claude-3p on Windows, and the MSIX package's;
 // Claude-3p beside Claude elsewhere). The isolated Desktop's
-// Claude-Magpie-3p is not one of them: the library gives it servers of
+// Claude-Pigeon-3p is not one of them: the library gives it servers of
 // its own (DesktopTwinApp).
 func DesktopConfigs3p(home string) []string {
 	var out []string
@@ -132,7 +136,7 @@ func DesktopConfigs3p(home string) []string {
 }
 
 // DesktopProfiles are the profiles of magpie's that Claude Desktop applies
-// on magpie's gateway, the isolated Desktop's (Claude Magpie) for twin and
+// on magpie's gateway, the isolated Desktop's (Claude Pigeon) for twin and
 // the user's own Desktop's sets otherwise: a set on magpie whose
 // _meta.json applies magpie's profile. A remote MCP server goes to Desktop
 // in 3p mode only as one of the profile's managedMcpServers (the library's
@@ -171,6 +175,7 @@ func claudeDesktop(home string) *Agent {
 	return &Agent{
 		ID: "claude-desktop", Name: "Claude Desktop", Icon: "claude-color", Aliases: []string{"claude-app"},
 		Dir: p.dir, Path: p.config,
+		magpieConflict: func() bool { return desktopManagedByMagpie(ps) },
 		detect: func() bool {
 			// on Windows Desktop's uninstall leaves %APPDATA%\Claude
 			// behind, its claude_desktop_config.json in it (alien_jambob on
@@ -297,7 +302,12 @@ func desktopInstalled(home string) bool {
 // (desktopInstalled), as the folder its uninstall leaves behind is no sign
 // of it; elsewhere by that folder, as any agent is.
 func DesktopApp(home, dir, path string) *Agent {
-	a := &Agent{ID: "claude-desktop", Name: "Claude Desktop", Icon: "claude-color", Dir: dir, Path: path}
+	a := &Agent{
+		ID: "claude-desktop", Name: "Claude Desktop", Icon: "claude-color", Dir: dir, Path: path,
+		magpieConflict: func() bool {
+			return desktopManagedByMagpie(desktopUsualSets(desktopdir.OS, home, os.Getenv))
+		},
+	}
 	if desktopdir.OS == "windows" {
 		a.detect = func() bool { return desktopInstalled(home) }
 	}
@@ -445,6 +455,16 @@ func desktopApply(home string, ps []desktopPaths, v string) error {
 	on := desktopOn
 	if v == "" {
 		on = desktopOff
+	} else {
+		for _, p := range ps {
+			entries, _, err := desktopEntries(p.meta)
+			if err != nil {
+				return err
+			}
+			if err := desktopRefuseMagpie(p, entries); err != nil {
+				return err
+			}
+		}
 	}
 	desktopAdoptStash(ps)
 	src := desktopLocaleFrom(ps)
@@ -584,7 +604,7 @@ func desktopSubagentEffortField(ps []desktopPaths) Field {
 // desktopWired: _meta.json lists magpie's profile.
 func desktopWired(p desktopPaths) bool {
 	entries, _, err := desktopEntries(p.meta)
-	return err == nil && slices.ContainsFunc(entries, desktopOurs)
+	return err == nil && !desktopHasMagpieProfile(entries) && slices.ContainsFunc(entries, desktopOurs)
 }
 
 // desktopCodeOwn says Claude Desktop's Code tab may run on this
@@ -630,6 +650,32 @@ func desktopEntryID(raw json.RawMessage) string {
 }
 
 func desktopOurs(raw json.RawMessage) bool { return desktopEntryID(raw) == desktopProfileID }
+
+func desktopHasMagpieProfile(entries []json.RawMessage) bool {
+	return slices.ContainsFunc(entries, func(entry json.RawMessage) bool {
+		return desktopEntryID(entry) == magpieDesktopProfileID
+	})
+}
+
+func desktopRefuseMagpie(p desktopPaths, entries []json.RawMessage) error {
+	if desktopHasMagpieProfile(entries) {
+		return errDesktopManagedByMagpie
+	}
+	if applied, _ := edit.GetJSON(p.meta, "appliedId"); applied == magpieDesktopProfileID {
+		return errDesktopManagedByMagpie
+	}
+	return nil
+}
+
+func desktopManagedByMagpie(ps []desktopPaths) bool {
+	for _, p := range ps {
+		entries, _, err := desktopEntries(p.meta)
+		if err == nil && desktopRefuseMagpie(p, entries) != nil {
+			return true
+		}
+	}
+	return false
+}
 
 // desktopObject: the file is missing, empty or a JSON object — one magpie
 // can edit without losing anything.
@@ -709,6 +755,9 @@ func desktopOn(p desktopPaths) error {
 	}
 	entries, _, err := desktopEntries(p.meta)
 	if err != nil {
+		return err
+	}
+	if err := desktopRefuseMagpie(p, entries); err != nil {
 		return err
 	}
 	wired := slices.ContainsFunc(entries, desktopOurs)
@@ -792,7 +841,7 @@ func desktopOn(p desktopPaths) error {
 
 	// _meta.json: magpie's entry (where it was, if it was), applied
 	if !wired {
-		entry, _ := json.Marshal(map[string]string{"id": desktopProfileID, "name": "magpie"})
+		entry, _ := json.Marshal(map[string]string{"id": desktopProfileID, "name": product.Name})
 		entries = append(entries, entry)
 		if err := edit.SetJSON(p.meta, edit.KV{Path: "entries", Value: entries}); err != nil {
 			return err
@@ -1082,6 +1131,9 @@ func desktopOff(p desktopPaths) error {
 	if !stashed && !slices.ContainsFunc(entries, desktopOurs) {
 		return nil
 	}
+	if err := desktopRefuseMagpie(p, entries); err != nil {
+		return err
+	}
 
 	for f, was := range map[string]string{p.config: mode, p.config3p: mode3p} {
 		if cur, _ := edit.GetJSON(f, "deploymentMode"); cur != "3p" {
@@ -1258,6 +1310,6 @@ var (
 	noticeClaudedesktop5 = newNotice("To go on with them on magpie, open Settings → Import in Desktop: it can copy in your Claude.ai chats and projects and this computer's earlier sessions, and leaves the originals as they are.")
 	// the isolated Desktop (#5671): magpie's is its own app, and the
 	// user's Claude.app stays signed in with Anthropic
-	noticeClaudedesktopIsolated    = newNotice("Open Claude Magpie from Applications to use Claude Desktop on magpie. Your own Claude Desktop stays signed in with Anthropic.")
-	noticeClaudedesktopIsolatedOff = newNotice("Quit Claude Magpie if it is open: it no longer runs on magpie.")
+	noticeClaudedesktopIsolated    = newNotice("Open Claude Pigeon from Applications to use Claude Desktop on Pigeon. Your own Claude Desktop stays signed in with Anthropic.")
+	noticeClaudedesktopIsolatedOff = newNotice("Quit Claude Pigeon if it is open: it no longer runs on Pigeon.")
 )

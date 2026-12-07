@@ -750,7 +750,7 @@ func TestBrowserLetsATabGoAfterItsCalls(t *testing.T) {
 func TestBrowserOlderExtensionsFolderWritten(t *testing.T) {
 	var man string
 	realBrowserFrom(t, func(srv *httptest.Server) string {
-		t.Setenv("MAGPIE_ADDR", srv.Listener.Addr().String())
+		t.Setenv("PIGEON_ADDR", srv.Listener.Addr().String())
 		dir := browserext.Dir()
 		if err := browserext.Write(dir, srv.URL); err != nil {
 			t.Fatal(err)

@@ -1,5 +1,5 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
-// Magpie Browser in the Library's MCP list, connected and given to no
+// Pigeon Browser in the Library's MCP list, connected and given to no
 // agent: it is added opt-in, so the router offers it to none until one is
 // ticked, and an agent asked to use the browser reached for AppleScript
 // instead. Its row asks which agents may use it, once the extension has
@@ -53,7 +53,7 @@ function fixture(lang, st) {
     if (url.pathname === "/api/plugins") return json({ plugins: [] });
     if (url.pathname === "/api/library") return json(library());
     if (url.pathname === "/api/library/browser") {
-      return json({ dir: `${HOME}/Magpie Browser Extension`, written: true, version: "0.1.0", connected: st.connected, ...(st.connected ? { extension: "0.1.0", browser: "Chrome/156" } : {}) });
+      return json({ dir: `${HOME}/Pigeon Browser Extension`, written: true, version: "0.1.0", connected: st.connected, ...(st.connected ? { extension: "0.1.0", browser: "Chrome/156" } : {}) });
     }
     if (url.pathname === "/api/library/servers/agents" && req.method() === "POST") {
       const body = req.postDataJSON();
@@ -76,7 +76,7 @@ function fixture(lang, st) {
 const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  test(engine + ": a connected Magpie Browser given to no agent asks which agents may use it", async (t) => {
+  test(engine + ": a connected Pigeon Browser given to no agent asks which agents may use it", async (t) => {
     assert(["chromium", "webkit"].includes(engine), "BROWSER must be chromium or webkit");
     const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
     const shots = [];

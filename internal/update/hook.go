@@ -38,6 +38,9 @@ func UpdateHook() Hook { return HookOf(settings.Shared()) }
 
 // HookOf is UpdateHook with s as the settings.
 func HookOf(s settings.Settings) Hook {
+	if ManualDistribution() {
+		return Hook{}
+	}
 	if u := strings.TrimSpace(s.UpdateHook); u != "" {
 		return Hook{URL: u, Token: strings.TrimSpace(s.UpdateHookToken)}
 	}

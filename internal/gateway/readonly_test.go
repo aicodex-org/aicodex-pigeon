@@ -114,7 +114,7 @@ func requestsFor(pattern string) [][2]string {
 // account's quotas, and none of it is a key's secret.
 func TestReadOnlyKeyEveryRoute(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	var reached atomic.Int32
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reached.Add(1)

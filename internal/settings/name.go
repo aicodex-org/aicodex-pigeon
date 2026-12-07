@@ -7,7 +7,7 @@ import (
 
 // NameEnv names this magpie where Settings doesn't (Name): a Docker or
 // `magpie web` deployment's name, set where it is deployed.
-const NameEnv = "MAGPIE_NAME"
+const NameEnv = "PIGEON_NAME"
 
 // NameMost is how many characters Name keeps: enough for a tab's title.
 const NameMost = 60
@@ -22,11 +22,11 @@ func CleanName(name string) string {
 	return name
 }
 
-// EnvName is MAGPIE_NAME, cleaned as Name is.
+// EnvName is PIGEON_NAME, cleaned as Name is.
 func EnvName() string { return CleanName(os.Getenv(NameEnv)) }
 
 // InstanceName is what this magpie is called: the Name set in Settings,
-// which MAGPIE_NAME never overrides, else MAGPIE_NAME, else "".
+// which PIGEON_NAME never overrides, else PIGEON_NAME, else "".
 func InstanceName(s Settings) string {
 	if n := CleanName(s.Name); n != "" {
 		return n

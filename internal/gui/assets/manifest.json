@@ -1,6 +1,7 @@
 {
-  "name": "magpie",
-  "short_name": "magpie",
+  "id": "./pigeon",
+  "name": "联软信鸽",
+  "short_name": "Pigeon",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

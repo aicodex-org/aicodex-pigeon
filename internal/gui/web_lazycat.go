@@ -26,7 +26,7 @@ import (
 // (network_mode: host), which reaches the app's port as the box does.
 //
 // So magpie web in a LazyCat app can take the box's sign-in for its key
-// (MAGPIE_WEB_SIGN_IN=lazycat): the box's administrators open the page
+// (PIGEON_WEB_SIGN_IN=lazycat): the box's administrators open the page
 // from the box's app list with no key to paste. It sets no cookie of the
 // page's own, so a browser that came in that way is signed out of the page
 // when it signs out of the box. The key's link still signs a browser in,
@@ -46,7 +46,7 @@ import (
 // r in, and a few words of it for the log; "" when it does.
 type boxSignIn func(r *http.Request) (why, short string)
 
-// webBoxSignIn is the sign-in MAGPIE_WEB_SIGN_IN names besides the key:
+// webBoxSignIn is the sign-in PIGEON_WEB_SIGN_IN names besides the key:
 // none when it is unset, lazyCatSignIn for lazycat. Any other value is an
 // error, and so is lazycat without LAZYCAT_APP_DOMAIN, which LazyCat sets
 // in each of an app's containers: where it isn't set, no box's ingress is
@@ -54,16 +54,16 @@ type boxSignIn func(r *http.Request) (why, short string)
 // reads. Its being set proves no ingress either; that is the package's to
 // see to.
 func webBoxSignIn() (boxSignIn, error) {
-	switch v := os.Getenv("MAGPIE_WEB_SIGN_IN"); v {
+	switch v := os.Getenv("PIGEON_WEB_SIGN_IN"); v {
 	case "":
 		return nil, nil
 	case "lazycat":
 		if gateway.LazyCatURL() == "" {
-			return nil, errors.New("MAGPIE_WEB_SIGN_IN=lazycat is for magpie web behind a LazyCat box's ingress, and LAZYCAT_APP_DOMAIN, which LazyCat sets in an app's containers, isn't set to the app's domain: without the ingress, anyone could send the headers it reads")
+			return nil, errors.New("PIGEON_WEB_SIGN_IN=lazycat is for magpie web behind a LazyCat box's ingress, and LAZYCAT_APP_DOMAIN, which LazyCat sets in an app's containers, isn't set to the app's domain: without the ingress, anyone could send the headers it reads")
 		}
 		return lazyCatSignIn, nil
 	default:
-		return nil, fmt.Errorf("MAGPIE_WEB_SIGN_IN is %q; it takes lazycat, or nothing for the key alone", v)
+		return nil, fmt.Errorf("PIGEON_WEB_SIGN_IN is %q; it takes lazycat, or nothing for the key alone", v)
 	}
 }
 

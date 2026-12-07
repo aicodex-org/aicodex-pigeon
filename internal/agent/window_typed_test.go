@@ -47,7 +47,7 @@ func TestTypedWindowReachesCodexAndClaudeCode(t *testing.T) {
 				Compact int    `json:"auto_compact_token_limit"`
 			} `json:"models"`
 		}
-		raw := readFile(filepath.Join(home, ".codex", "magpie-models.json"))
+		raw := readFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 		if err := json.Unmarshal([]byte(raw), &got); err != nil {
 			t.Fatalf("%v: %s", err, raw)
 		}
@@ -200,7 +200,7 @@ func TestLargestMemberTypedWindow(t *testing.T) {
 			Compact int    `json:"auto_compact_token_limit"`
 		} `json:"models"`
 	}
-	raw := readFile(filepath.Join(home, ".codex", "magpie-models.json"))
+	raw := readFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 	must(json.Unmarshal([]byte(raw), &disk))
 	for _, m := range disk.Models {
 		want := map[string][2]int{"group/ultra": {872000, 0}, "group/loose": {1000000, 272000}}

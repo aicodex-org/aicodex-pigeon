@@ -3,7 +3,7 @@
 // arranged. Everything else magpie knows is derived from the agents' own
 // files.
 //
-// The file is ~/.config/magpie/settings.json; a missing file means "follow
+// The file is ~/.config/pigeon/settings.json; a missing file means "follow
 // the system" for both.
 package settings
 
@@ -33,6 +33,7 @@ import (
 	"github.com/yetone/magpie/internal/fonts"
 	"github.com/yetone/magpie/internal/lastgood"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/redact"
 	"github.com/yetone/magpie/internal/steady"
 )
@@ -380,7 +381,7 @@ type Settings struct {
 	// AllowIPs are the addresses (IPs and CIDR ranges) other computers may
 	// reach the gateway from at all (lc on Discord); any other is refused
 	// 403 even with a gateway key. None: every address, as before. This
-	// computer is always let in. MAGPIE_ALLOW_IPS, where set, is used in
+	// computer is always let in. PIGEON_ALLOW_IPS, where set, is used in
 	// its place (gateway.AllowIPs). This computer's own (KeepOwn), as LAN
 	// is: the addresses are of the network this computer is on.
 	AllowIPs []string `json:"allowIPs,omitempty"`
@@ -432,11 +433,11 @@ type Settings struct {
 	MCPTelemetry bool `json:"mcpTelemetry,omitempty"`
 	// Name is what this magpie is called, said in its web page's browser
 	// tab as "<name> · magpie", to tell several deployed ones apart
-	// (starballl on X). "" is MAGPIE_NAME, else none (InstanceName). This
+	// (starballl on X). "" is PIGEON_NAME, else none (InstanceName). This
 	// computer's own (KeepOwn): each magpie is named on its own.
 	Name string `json:"name,omitempty"`
 	// Port is the gateway's port on this computer, 0 for DefaultPort.
-	// MAGPIE_ADDR, where it is set, comes first (GatewayAddr).
+	// PIGEON_ADDR, where it is set, comes first (GatewayAddr).
 	Port int `json:"port,omitempty"`
 	// LANKeyID remembers the default named key created when sharing is enabled.
 	LANKeyID string `json:"lanKeyId,omitempty"`
@@ -2471,7 +2472,7 @@ func renameInMap(m reflect.Value, from, to string) bool {
 func Path() string { return appdir.Join(Dir(), "settings.json") }
 
 // Dir is the folder every magpie file lives in: the data folder beside a
-// portable magpie (appdir.Portable), else ~/.config/magpie.
+// portable magpie (appdir.Portable), else ~/.config/pigeon.
 func Dir() string { return appdir.Config() }
 
 // Portable is the data folder of a portable magpie, or "" when installed.
@@ -2763,9 +2764,9 @@ func CheckProxy(p string) error {
 	return nil
 }
 
-// DefaultPort is the gateway's port unless Settings or MAGPIE_ADDR say
+// DefaultPort is the gateway's port unless Settings or PIGEON_ADDR say
 // another.
-const DefaultPort = 3425
+const DefaultPort = product.DefaultGatewayPort
 
 // CheckPort says what is wrong with a port for the gateway: one from 1024
 // to 65535 (below that a system wants an administrator to listen on it),
@@ -2777,17 +2778,17 @@ func CheckPort(p int) error {
 	return nil
 }
 
-// GatewayAddr is where the gateway listens: MAGPIE_ADDR when it is set,
-// else the port Settings has, on loopback (Magic_zero on Discord: 3425 was
+// GatewayAddr is where the gateway listens: PIGEON_ADDR when it is set,
+// else the port Settings has, on loopback (Magic_zero on Discord: the original port was
 // taken, and a port of one's own is easier to tell apart).
 func GatewayAddr() string {
-	if a := os.Getenv("MAGPIE_ADDR"); a != "" {
+	if a := os.Getenv(product.GatewayAddrEnv); a != "" {
 		return a
 	}
 	return SavedAddr()
 }
 
-// SavedAddr is GatewayAddr with MAGPIE_ADDR left aside: the address of the
+// SavedAddr is GatewayAddr with PIGEON_ADDR left aside: the address of the
 // magpie whose settings these are, which one the variable moves (magpie-dev,
 // a sandbox) runs beside.
 func SavedAddr() string { return SavedAddrOf(Shared()) }

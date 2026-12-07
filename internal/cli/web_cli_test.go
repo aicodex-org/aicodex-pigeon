@@ -4,12 +4,12 @@ import "testing"
 
 // magpie web on loopback behind a reverse proxy (#1479) prints the proxy's
 // link with the key when told the proxy's address, so nobody joins
-// "/?k=…" onto it by hand: MAGPIE_WEB_URL, else MAGPIE_PUBLIC_URL with no
+// "/?k=…" onto it by hand: PIGEON_WEB_URL, else PIGEON_PUBLIC_URL with no
 // port, or https on a port while magpie serves http (#8014); one with a
 // port otherwise names a published Docker port. None without either.
 func TestWebProxyLink(t *testing.T) {
 	key := "/?k=0123456789abcdef"
-	t.Setenv("MAGPIE_WEB_URL", "")
+	t.Setenv("PIGEON_WEB_URL", "")
 	for _, c := range []struct{ env, want string }{
 		{"https://magpie.example.com", "https://magpie.example.com/?k=0123456789abcdef"},
 		{"https://magpie.example.com/", "https://magpie.example.com/?k=0123456789abcdef"},
@@ -19,22 +19,22 @@ func TestWebProxyLink(t *testing.T) {
 		{"https://magpie.example.com:666", "https://magpie.example.com:666/?k=0123456789abcdef"}, // #8014
 		{"", ""},
 	} {
-		t.Setenv("MAGPIE_PUBLIC_URL", c.env)
+		t.Setenv("PIGEON_PUBLIC_URL", c.env)
 		if got := proxyLink(key); got != c.want {
-			t.Errorf("MAGPIE_PUBLIC_URL=%q: %q, want %q", c.env, got, c.want)
+			t.Errorf("PIGEON_PUBLIC_URL=%q: %q, want %q", c.env, got, c.want)
 		}
 	}
 	// the page's own proxy address, when the gateway's is elsewhere
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://api.example.com")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://api.example.com")
 	for _, c := range []struct{ env, want string }{
 		{"https://magpie.example.com/", "https://magpie.example.com/?k=0123456789abcdef"},
 		{"magpie.example.com:8443", "https://magpie.example.com:8443/?k=0123456789abcdef"},
 		{"https://magpie.example.com/?x=1", ""},
 		{"ftp://magpie.example.com", ""},
 	} {
-		t.Setenv("MAGPIE_WEB_URL", c.env)
+		t.Setenv("PIGEON_WEB_URL", c.env)
 		if got := proxyLink(key); got != c.want {
-			t.Errorf("MAGPIE_WEB_URL=%q: %q, want %q", c.env, got, c.want)
+			t.Errorf("PIGEON_WEB_URL=%q: %q, want %q", c.env, got, c.want)
 		}
 	}
 }

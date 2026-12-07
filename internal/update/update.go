@@ -48,6 +48,9 @@ const Site = "https://usemagpie.ai"
 // Feed is where the newest release is described. MAGPIE_UPDATE_FEED points
 // it elsewhere, for testing an update against a local server.
 func Feed() string {
+	if ManualDistribution() {
+		return ""
+	}
 	if f := os.Getenv("MAGPIE_UPDATE_FEED"); f != "" {
 		return f
 	}
@@ -164,6 +167,9 @@ func LatestStable(ctx context.Context) (*Release, error) {
 // latestAt is channel's release ("" every version) from feed, which asks
 // for it, or from GitHub as Settings' update source says (fallback.go).
 func latestAt(ctx context.Context, feed, lang, channel string) (*Release, error) {
+	if ManualDistribution() {
+		return nil, ErrManualDistribution
+	}
 	if githubOnly() {
 		return githubLatest(ctx, lang, channel)
 	}
@@ -411,6 +417,9 @@ func Writable(dir string) bool {
 // bundle, ready for Install. It returns the unpacked app, a bundle whose
 // folder is named stagedName.
 func Stage(ctx context.Context, rel *Release, bundle string) (string, error) {
+	if ManualDistribution() {
+		return "", ErrManualDistribution
+	}
 	a, ok := rel.Assets[AppAsset()]
 	if !ok {
 		return "", fmt.Errorf("release %s has no %s", rel.Version, AppAsset())
@@ -507,6 +516,9 @@ func stageDir(dir string) string {
 // two, as a shutdown that won't wait does. Where the volume can't swap,
 // it is the two renames.
 func Install(staged, bundle string) error {
+	if ManualDistribution() {
+		return ErrManualDistribution
+	}
 	// the copies nothing runs from go first, so this one takes the
 	// lowest free place (retiredPath)
 	RemoveRetired(bundle)
@@ -550,6 +562,9 @@ func Install(staged, bundle string) error {
 // delete. The old copies nothing runs from any more go in the same
 // script, since magpie can't remove what the administrator moved.
 func InstallAsAdmin(staged, bundle string) error {
+	if ManualDistribution() {
+		return ErrManualDistribution
+	}
 	old := retiredPath(bundle)
 	script := swapScript(staged, bundle, old)
 	if stale := unusedRetired(bundle); len(stale) > 0 {
@@ -777,6 +792,9 @@ func ReplaceBinary(ctx context.Context, rel *Release) error {
 // StageBinary downloads the release's build for this binary out of sight
 // (binaryStage), ready for InstallBinary.
 func StageBinary(ctx context.Context, rel *Release) (string, error) {
+	if ManualDistribution() {
+		return "", ErrManualDistribution
+	}
 	a, ok := rel.Assets[BinaryAsset()]
 	if !ok {
 		return "", fmt.Errorf("release %s has no %s", rel.Version, BinaryAsset())
@@ -938,6 +956,9 @@ func InstallBinary(staged, exe string) error {
 // (Smart App Control, #894) isn't put in: a *BlockedError, and the
 // download removed.
 func InstallBinaryAside(staged, exe string) (string, error) {
+	if ManualDistribution() {
+		return "", ErrManualDistribution
+	}
 	var old string
 	var linked bool
 	if runtime.GOOS == "windows" {
@@ -1300,6 +1321,9 @@ func fileHash(path string) string {
 // renamed over it: a mv from another volume is a copy onto exe, which a
 // magpie ended part way left half there.
 func InstallBinaryAsAdmin(staged, exe string) error {
+	if ManualDistribution() {
+		return ErrManualDistribution
+	}
 	err := asAdmin(adminSwapScript(staged, exe))
 	if !errors.Is(err, ErrCanceled) {
 		os.Remove(staged)
@@ -1323,7 +1347,7 @@ func adminSwapScript(staged, exe string) string {
 // one then runs on rather than quitting.
 func RelaunchBinary(exe, old string, window bool, view string) error {
 	args := RelaunchArgs(window, view)
-	env := append(os.Environ(), "MAGPIE_REPLACES="+strconv.Itoa(os.Getpid()))
+	env := append(os.Environ(), replacesEnv+"="+strconv.Itoa(os.Getpid()))
 	if old != "" {
 		return startChecked(exe, old, args, env)
 	}
@@ -1347,8 +1371,8 @@ func RelaunchArgs(window bool, view string) []string {
 // relaunched this one has exited; on Windows its WebView2 too (awaitGone).
 func AwaitPredecessor() {
 	reportStarted() // first: the one that started this waits for it
-	pid, err := strconv.Atoi(os.Getenv("MAGPIE_REPLACES"))
-	os.Unsetenv("MAGPIE_REPLACES")
+	pid, err := strconv.Atoi(os.Getenv(replacesEnv))
+	os.Unsetenv(replacesEnv)
 	if err != nil || pid <= 0 {
 		return
 	}
@@ -1410,6 +1434,9 @@ var retryWaits = []time.Duration{2 * time.Second, 4 * time.Second, 8 * time.Seco
 // asking with Range for what is still missing; the hash is checked over the whole file, the bytes kept
 // from the tries before included.
 func download(ctx context.Context, a Asset, path string) error {
+	if ManualDistribution() {
+		return ErrManualDistribution
+	}
 	if a.SHA256 == "" {
 		return errors.New("the release lists no checksum for " + filepath.Base(path))
 	}

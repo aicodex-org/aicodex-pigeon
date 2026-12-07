@@ -45,8 +45,11 @@ func Host() string {
 	return "https://us.i.posthog.com"
 }
 
-// Off reports whether the user said not to send it.
+// Off reports whether the running build permits sending usage reports.
 func Off() bool {
+	if update.ManualDistribution() {
+		return true
+	}
 	for _, k := range []string{"DO_NOT_TRACK", "MAGPIE_NO_STATS"} {
 		if v := os.Getenv(k); v != "" && v != "0" && v != "false" {
 			return true
@@ -59,7 +62,7 @@ func Off() bool {
 // start, and then whenever a new day (UTC) has begun. Only releases send
 // it, unless MAGPIE_STATS_HOST is set.
 func Run(version, what string) {
-	if !update.Released(version) && os.Getenv("MAGPIE_STATS_HOST") == "" {
+	if update.ManualDistribution() || (!update.Released(version) && os.Getenv("MAGPIE_STATS_HOST") == "") {
 		return
 	}
 	for {

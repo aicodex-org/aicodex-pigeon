@@ -27,9 +27,11 @@ import (
 	"github.com/yetone/magpie/internal/gui"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/plugin"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
 	"github.com/yetone/magpie/internal/stats"
+	"github.com/yetone/magpie/internal/update"
 )
 
 var amber = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#F2B544"})
@@ -2199,16 +2201,17 @@ func serve() error {
 	// (serve_follow.go)
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
-	follow := newServeFollow(s, stop)
-	if follow != nil {
-		gateway.SetRestarter(follow.answer)
-		gateway.SetForceRestarter(follow.answerNow)
-		go follow.run(ctx)
+	var follow *serveFollow
+	if !update.ManualDistribution() {
+		follow = newServeFollow(s, stop)
+		if follow != nil {
+			gateway.SetRestarter(follow.answer)
+			gateway.SetForceRestarter(follow.answerNow)
+			go follow.run(ctx)
+		}
+		go provider.KeepRemotesUpdated(ctx, version)
 	}
-	// another magpie using this one updated (serve_update.go), and this
-	// one's own Remote magpies follow it
 	gateway.SetUpdater(serveUpdateAsked(follow))
-	go provider.KeepRemotesUpdated(ctx, version)
 	// the models a Remote magpie's agents are on, as the app follows them
 	go agent.KeepFollowingRemote(ctx, 30*time.Second)
 	// and the skills and prompts of a Remote magpie whose Library is
@@ -2257,11 +2260,11 @@ func importCmd(args []string) error {
 		}
 	}
 	if link == "" {
-		return errors.New("magpie import [-y] 'magpie://import?…'")
+		return errors.New("pigeon import [-y] 'pigeon://import?…'")
 	}
 	// a routing group shared on usemagpie.ai is added as a group, a copy
 	// the user can change or remove like any of theirs
-	if u, err := url.Parse(link); err == nil && strings.EqualFold(u.Scheme, provider.Scheme) && strings.EqualFold(u.Host, "group") {
+	if u, err := url.Parse(link); err == nil && product.SharedLinkScheme(u.Scheme) && strings.EqualFold(u.Host, "group") {
 		return groupImportCmd([]string{link})
 	}
 	// a plugin link installs nothing by itself, here too: it says how
@@ -2271,7 +2274,7 @@ func importCmd(args []string) error {
 			return err
 		}
 		fmt.Println("The link names the plugin " + name + ". Read what it does, then install it with:")
-		fmt.Println("  magpie plugin add " + name)
+		fmt.Println("  pigeon plugin add " + name)
 		return nil
 	}
 	p, err := provider.ParseImport(link)

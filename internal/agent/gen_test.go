@@ -137,7 +137,7 @@ func TestGenerateIsTheAdapters(t *testing.T) {
 				if id == "codex" {
 					// Codex's catalog: beside config.toml, written
 					// relative to it for another computer's HOME
-					content = strings.ReplaceAll(content, `"`+filepath.ToSlash(filepath.Join(home2, ".codex", "magpie-models.json"))+`"`, `"magpie-models.json"`)
+					content = strings.ReplaceAll(content, `"`+filepath.ToSlash(filepath.Join(home2, ".codex", "pigeon-models.json"))+`"`, `"pigeon-models.json"`)
 				}
 				local[filepath.ToSlash(rel)] = mode + "\n" + content
 			}

@@ -67,7 +67,7 @@ func TestAgy(t *testing.T) {
 	if agyJSON(read()) != agyJSON(was) {
 		t.Fatalf("settings.json written:\n%s", agyRead(t, path))
 	}
-	over := filepath.Join(filepath.Dir(path), "magpie-settings.json")
+	over := filepath.Join(filepath.Dir(path), "pigeon-settings.json")
 	var m map[string]any
 	if err := json.Unmarshal([]byte(agyRead(t, over)), &m); err != nil {
 		t.Fatal(err)

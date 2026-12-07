@@ -31,11 +31,20 @@ func TestWebAppAddsToHomeScreen(t *testing.T) {
 	do := func(method, path string, signedIn bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, path, nil)
 		if signedIn {
-			r.AddCookie(&http.Cookie{Name: "magpie_web_3430", Value: key})
+			r.AddCookie(&http.Cookie{Name: "pigeon_web_3430", Value: key})
 		}
 		rec := httptest.NewRecorder()
 		srv.ServeHTTP(rec, r)
 		return rec
+	}
+
+	signIn := httptest.NewRecorder()
+	signInReq := httptest.NewRequest("GET", "/", nil)
+	signInReq.Header.Set("Accept", "text/html")
+	srv.ServeHTTP(signIn, signInReq)
+	if signIn.Code != http.StatusUnauthorized || !strings.Contains(signIn.Body.String(), "<title>联软信鸽</title>") ||
+		!strings.Contains(signIn.Body.String(), `src="data:image/png;base64,`) {
+		t.Fatalf("sign-in does not show the product name and embedded icon, status %d", signIn.Code)
 	}
 
 	page := do("GET", "/", true)
@@ -99,8 +108,8 @@ func TestWebAppAddsToHomeScreen(t *testing.T) {
 	}
 	var raw map[string]any
 	json.Unmarshal(rec.Body.Bytes(), &raw)
-	if raw["name"] != "magpie" || raw["display"] != "standalone" || m.StartURL == "" {
-		t.Errorf("manifest: name %v, display %v, start_url %q", raw["name"], raw["display"], m.StartURL)
+	if raw["name"] != "联软信鸽" || raw["id"] != "./pigeon" || raw["display"] != "standalone" || m.StartURL == "" {
+		t.Errorf("manifest: name %v, id %v, display %v, start_url %q", raw["name"], raw["id"], raw["display"], m.StartURL)
 	}
 	big := false
 	for _, ic := range m.Icons {
@@ -121,7 +130,7 @@ func TestWebAppAddsToHomeScreen(t *testing.T) {
 		{"GET", "/index.html"},
 		{"GET", "/app.js"},
 		{"GET", "/boot.js"},
-		{"GET", "/icons/favicon.svg"},
+		{"GET", "/icons/pigeon-favicon.png"},
 		{"GET", "/icons/magpie.svg"},
 		{"GET", "/api/state"},
 		{"GET", "/api/providers"},

@@ -3,6 +3,7 @@ package update
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -53,8 +54,8 @@ var (
 
 var fnMu sync.Mutex
 
-func fnOpen(name string) string  { return "# >>> magpie " + name + " >>>" }
-func fnClose(name string) string { return "# <<< magpie " + name + " <<<" }
+func fnOpen(name string) string  { return "# >>> pigeon " + name + " >>>" }
+func fnClose(name string) string { return "# <<< pigeon " + name + " <<<" }
 
 // ShellFunction puts the function name, as body gives it for each shell,
 // in the profile of every shell the user has, or brings one there up to
@@ -74,6 +75,24 @@ func DropShellFunction(name string) error { return DropShellFunctionAt(homeProfi
 
 // ShellFunctionIn says the profiles that hold the function name.
 func ShellFunctionIn(name string) []string { return ShellFunctionInAt(homeProfiles(), name) }
+
+// MagpieOwnsShellFunction reports whether Magpie has already installed a
+// function with the same name in one of this user's profiles.
+func MagpieOwnsShellFunction(name string) bool {
+	return MagpieOwnsShellFunctionAt(homeProfiles(), name)
+}
+
+// MagpieOwnsShellFunctionAt checks the same ownership in profiles named
+// by the caller, for example in a WSL distro.
+func MagpieOwnsShellFunctionAt(ps []ShellProfile, name string) bool {
+	for _, p := range ps {
+		b, err := os.ReadFile(p.Path)
+		if err == nil && magpieFn(string(edit.TrimBOM(b)), name) {
+			return true
+		}
+	}
+	return false
+}
 
 // homeProfiles are this machine's shells' profiles inside the user's home.
 func homeProfiles() []ShellProfile {
@@ -161,6 +180,9 @@ func setFnBlock(p ShellProfile, name, body string) (bool, error) {
 		return false, err
 	}
 	text := string(edit.TrimBOM(b))
+	if body != "" && magpieFn(text, name) {
+		return false, fmt.Errorf("Magpie already configures %s in %s", name, p.Path)
+	}
 	out := withFnBlock(text, name, body, p.Kind == "powershell")
 	if out == text {
 		return body != "", nil
@@ -183,6 +205,16 @@ func setFnBlock(p ShellProfile, name, body string) (bool, error) {
 }
 
 func lines(text string) []string { return strings.Split(text, "\n") }
+
+func magpieFn(text, name string) bool {
+	mark := "# >>> magpie " + name + " >>>"
+	for _, line := range lines(text) {
+		if strings.TrimSuffix(line, "\r") == mark {
+			return true
+		}
+	}
+	return false
+}
 
 // fnFind is the line the function name's block opens on, -1 none.
 func fnFind(ls []string, name string) int {

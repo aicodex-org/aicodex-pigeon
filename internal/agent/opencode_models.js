@@ -1,4 +1,4 @@
-// magpie: written by magpie; it is rewritten as magpie's models change and removed with magpie's provider
+// pigeon: written by Pigeon; it is rewritten as Pigeon's models change and removed with its provider
 //
 // Fills the models of magpie's provider from magpie itself as OpenCode
 // starts: OpenCode 1 through its config hook, OpenCode 2 through a model
@@ -37,7 +37,7 @@ const fetchList = async (baseURL, apiKey, format) => {
 }
 
 export default {
-  id: "magpie.models",
+  id: "pigeon.models",
 
   // OpenCode 1: the config hook runs before OpenCode reads its providers
   server: async () => ({

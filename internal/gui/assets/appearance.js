@@ -39,9 +39,9 @@ window.drawLook = function (s, keep) {
   $("#contrastSegs").replaceChildren(segsOO(s.contrast === "more" || (!s.contrast && matchMedia("(prefers-contrast: more)").matches), (v) => savePrefs({ ...keep, contrast: v ? "more" : "normal" })));
   $("#colorblindSegs").title = t("Colorblind-safe chart colors, and each allowance window's line in a dash of its own");
   $("#colorblindSegs").replaceChildren(segsOO(s.colorblind, (v) => savePrefs({ ...keep, colorblind: v })));
-  $("#reduceMotionSegs").title = t("Animations stand still, as with the system's Reduce Motion, so magpie keeps the computer less busy");
+  $("#reduceMotionSegs").title = t("Animations stand still, as with the system's Reduce Motion, so Pigeon keeps the computer less busy");
   $("#reduceMotionSegs").replaceChildren(segsOO(s.reduceMotion, (v) => savePrefs({ ...keep, reduceMotion: v })));
-  $("#birdSegs").title = t("magpie's bird hops on what is still loading; Off keeps it away, and magpie stops looking for it");
+  $("#birdSegs").title = t("Pigeon's bird hops on what is still loading; Off keeps it away, and Pigeon stops looking for it");
   $("#birdSegs").replaceChildren(segsOO(!s.noBird, (v) => savePrefs({ ...keep, noBird: !v })));
   $("#savingsSegs")?.replaceChildren(segsOO(!s.noSavings, (v) => savePrefs({ ...keep, noSavings: !v }).then(() => window.routingSavedShown?.())));
   drawAccent(s, keep);

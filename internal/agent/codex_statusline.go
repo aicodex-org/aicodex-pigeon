@@ -32,6 +32,7 @@ import (
 
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/filememo"
+	"github.com/yetone/magpie/internal/product"
 )
 
 const (
@@ -126,7 +127,7 @@ func codexStatusParse(raw []byte) codexStatusState {
 			v, _ := a.(string)
 			as = append(as, v)
 		}
-		s.serverOurs = magpieProgram(cmd) && slices.Equal(as, codexStatusArgs)
+		s.serverOurs = pigeonProgram(cmd) && slices.Equal(as, codexStatusArgs)
 	}
 	switch v := doc.Tui.Provider.(type) {
 	case nil:
@@ -141,11 +142,11 @@ func codexStatusParse(raw []byte) codexStatusState {
 	return s
 }
 
-// magpieProgram says whether a command path is a magpie binary.
-func magpieProgram(cmd string) bool {
+// pigeonProgram says whether a command path is a Pigeon binary.
+func pigeonProgram(cmd string) bool {
 	base := strings.ToLower(filepath.Base(strings.ReplaceAll(cmd, `\`, "/")))
 	base = strings.TrimSuffix(base, ".exe")
-	return base == "magpie" || strings.HasPrefix(base, "magpie-")
+	return base == product.ID || strings.HasPrefix(base, product.ID+"-")
 }
 
 // codexStatusDraws says whether a Codex CLI here draws a provider's
@@ -175,6 +176,9 @@ func codexStatusField(at place, path string, here bool) Field {
 			s := codexStatusRead(path)
 			switch v {
 			case "", "off":
+				if s.server && !s.serverOurs {
+					return nil
+				}
 				if s.picked {
 					if err := edit.DelTOMLKey(path, "tui", "status_line_provider"); err != nil {
 						return err
@@ -240,9 +244,9 @@ func codexStatusField(at place, path string, here bool) Field {
 					edit.KV{Path: "command", Value: claudeStatusExe()},
 					edit.KV{Path: "args", Value: edit.Raw(tomlStrings(codexStatusArgs))},
 					// Codex hands a server only a few of its variables: a
-					// MAGPIE_ADDR the user runs Codex with is the gateway
+					// PIGEON_ADDR the user runs Codex with is the gateway
 					// the footer asks
-					edit.KV{Path: "env_vars", Value: edit.Raw(tomlStrings([]string{"MAGPIE_ADDR"}))},
+					edit.KV{Path: "env_vars", Value: edit.Raw(tomlStrings([]string{product.GatewayAddrEnv}))},
 				); err != nil {
 					return undo(err)
 				}

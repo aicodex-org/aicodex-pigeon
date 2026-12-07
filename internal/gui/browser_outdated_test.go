@@ -26,7 +26,7 @@ func TestBrowserStateOutdated(t *testing.T) {
 		json.NewEncoder(w).Encode(st)
 	}))
 	t.Cleanup(srv.Close)
-	t.Setenv("MAGPIE_ADDR", strings.TrimPrefix(srv.URL, "http://"))
+	t.Setenv("PIGEON_ADDR", strings.TrimPrefix(srv.URL, "http://"))
 	if gateway.URL() != srv.URL {
 		t.Fatalf("the gateway is at %s, not %s", gateway.URL(), srv.URL)
 	}

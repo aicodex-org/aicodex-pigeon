@@ -21,8 +21,8 @@ import (
 // is listed, and neither runs when called by name.
 func TestHubKeepsThisComputersOwnServersHere(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{
 		{Name: "magpie-browser", HereOnly: true, Program: true},
@@ -99,8 +99,8 @@ func TestHubKeepsThisComputersOwnServersHere(t *testing.T) {
 // caller names; never to one from elsewhere with no key, nor to a page.
 func TestHubGivesAKeyItsBrowser(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{{Name: "magpie-browser", HereOnly: true, Program: true, Keyed: true}}
 	f := &fakeHub{on: true, tools: map[string][]HubTool{"": {{Server: "magpie-browser", Tool: "do", Spec: hubSpec("do")}}}, servers: map[string][]HubServer{"": servers}}
@@ -156,8 +156,8 @@ func TestHubGivesAKeyItsBrowser(t *testing.T) {
 // key.
 func TestHubGivesAlmaItsHereOnlyServersNotAPage(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{{Name: "magpie-image", HereOnly: true, Program: true}, {Name: "magpie-vision"}}
 	var tools []HubTool
@@ -237,8 +237,8 @@ func TestHubGivesAlmaItsHereOnlyServersNotAPage(t *testing.T) {
 // it, and it never runs for them.
 func TestHubGivesMemoryToAKeyLetUseIt(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{
 		{Name: "magpie-memory", HereOnly: true, Program: true, Memory: true},
@@ -314,8 +314,8 @@ func TestHubGivesMemoryToAKeyLetUseIt(t *testing.T) {
 // server is told nothing.
 func TestHubSaysWhatItHoldsBack(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{
 		{Name: "magpie-browser", HereOnly: true, Program: true, Keyed: true},
@@ -398,8 +398,8 @@ func TestHubSaysWhatItHoldsBack(t *testing.T) {
 func TestHubGivesAKeyMagpiesOwnServersAtTheirRoutes(t *testing.T) {
 	s, e := easeled(t)
 	t.Cleanup(s.imageStore.running.Wait)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{
 		{Name: "magpie-image", HereOnly: true, Program: true, Own: ImageMCPPath},
@@ -516,8 +516,8 @@ func TestHubGivesAKeyMagpiesOwnServersAtTheirRoutes(t *testing.T) {
 // or with any Origin a browser can send, it is a page's and isn't.
 func TestHubGivesPIDesktopItsHereOnlyServersByTheHubKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	servers := []HubServer{
 		{Name: "magpie-memory", HereOnly: true, Program: true, Memory: true},

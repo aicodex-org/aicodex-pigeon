@@ -34,7 +34,7 @@ func TestCodexCustomProviderModelHasEfforts(t *testing.T) {
 	if cfg := read(); !strings.Contains(cfg, `model_reasoning_effort = "low"`) {
 		t.Fatalf("effort not settled on the nearest level:\n%s", cfg)
 	}
-	b, _ := os.ReadFile(filepath.Join(home, ".codex", "magpie-models.json"))
+	b, _ := os.ReadFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 	var cat struct {
 		Models []struct {
 			Slug    string  `json:"slug"`
@@ -103,7 +103,7 @@ func TestCodexCustomProviderModelHasEfforts(t *testing.T) {
 	if cfg := read(); !strings.Contains(cfg, `model_reasoning_effort = "ultra"`) {
 		t.Errorf("sync took Ultra away:\n%s", cfg)
 	}
-	b, _ = os.ReadFile(filepath.Join(home, ".codex", "magpie-models.json"))
+	b, _ = os.ReadFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 	if !strings.Contains(string(b), `"default_reasoning_level": "ultra"`) {
 		t.Errorf("the catalog doesn't start the model at Ultra:\n%s", b)
 	}

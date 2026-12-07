@@ -31,17 +31,17 @@ func TestCodexOtherHomesCatalogSync(t *testing.T) {
 	for i, rel := range []string{".codex-work", ".codex-managed-agent/accounts/work"} {
 		dir := filepath.Join(home, filepath.FromSlash(rel))
 		native := fmt.Sprintf("account-%d-only", i)
-		config := fmt.Sprintf("# this account\nmodel = \"fake/m1\"\nmodel_reasoning_effort = \"high\"\nopenai_base_url = %q\nmodel_catalog_json = %q\n[desktop]\ntheme = \"dark\"\n", gateway.URL()+gateway.CodexPath, filepath.Join(dir, "magpie-desktop-models.json"))
+		config := fmt.Sprintf("# this account\nmodel = \"fake/m1\"\nmodel_reasoning_effort = \"high\"\nopenai_base_url = %q\nmodel_catalog_json = %q\n[desktop]\ntheme = \"dark\"\n", gateway.URL()+gateway.CodexPath, filepath.Join(dir, "pigeon-desktop-models.json"))
 		catalog := fmt.Sprintf(`{"account_note":"keep me","models":[{"slug":%q,"base_instructions":"this account","context_window":123456,"priority":1},{"slug":"fake/m1","my_label":"mine"},{"slug":"retired/m0","description":"Old via magpie"}]}`, native)
 		auth := fmt.Sprintf("{\"account-marker\":%q}", native)
 		writeFile(t, filepath.Join(dir, "config.toml"), config)
-		writeFile(t, filepath.Join(dir, "magpie-desktop-models.json"), catalog)
+		writeFile(t, filepath.Join(dir, "pigeon-desktop-models.json"), catalog)
 		writeFile(t, filepath.Join(dir, "auth.json"), auth)
 		accounts = append(accounts, account{dir, config, catalog, auth, native})
 	}
 	SyncCatalog()
 	for _, a := range accounts {
-		path := filepath.Join(a.dir, "magpie-desktop-models.json")
+		path := filepath.Join(a.dir, "pigeon-desktop-models.json")
 		got := readFile(path)
 		if !strings.Contains(got, `"fake/m1"`) || strings.Contains(got, `"retired/m0"`) {
 			t.Errorf("%s: catalog did not follow magpie's models: %s", a.dir, got)
@@ -87,8 +87,8 @@ func TestCodexOtherHomesCatalogSync(t *testing.T) {
 func TestCodexOtherHomesProviderCatalog(t *testing.T) {
 	home, _ := codexHome(t, "", "")
 	dir := filepath.Join(home, ".codex-provider")
-	path := filepath.Join(dir, "magpie-models.json")
-	config := fmt.Sprintf("model = \"fake/m1\"\nmodel_reasoning_effort = \"low\"\nmodel_provider = \"magpie\"\nmodel_catalog_json = \"magpie-models.json\"\n[model_providers.magpie]\nbase_url = %q\nexperimental_bearer_token = \"magpie\"\n", gateway.URL()+"/v1")
+	path := filepath.Join(dir, "pigeon-models.json")
+	config := fmt.Sprintf("model = \"fake/m1\"\nmodel_reasoning_effort = \"low\"\nmodel_provider = \"magpie\"\nmodel_catalog_json = \"pigeon-models.json\"\n[model_providers.magpie]\nbase_url = %q\nexperimental_bearer_token = \"magpie\"\n", gateway.URL()+"/v1")
 	writeFile(t, filepath.Join(dir, "config.toml"), config)
 	writeFile(t, filepath.Join(dir, "auth.json"), "{\"leave\":true}")
 	writeFile(t, path, `{"models":[{"slug":"fake/m1","supports_reasoning_summaries":true},{"slug":"retired/m0"}]}`)
@@ -115,7 +115,7 @@ func TestCodexOtherHomesKeepUnmanagedCatalogs(t *testing.T) {
 	old := `{"models":[{"slug":"retired/m0","description":"Old via magpie"}]}`
 	for _, kind := range []string{"custom", "disconnected", "remote", "broken-config", "broken-catalog", "missing", "other-home"} {
 		dir := filepath.Join(home, ".codex-profiles", kind)
-		catalog := filepath.Join(dir, "magpie-desktop-models.json")
+		catalog := filepath.Join(dir, "pigeon-desktop-models.json")
 		ref, base, content := catalog, gateway.URL()+gateway.CodexPath, old
 		switch kind {
 		case "custom":
@@ -127,7 +127,7 @@ func TestCodexOtherHomesKeepUnmanagedCatalogs(t *testing.T) {
 		case "broken-catalog":
 			content = "{"
 		case "other-home":
-			ref = filepath.Join(home, ".codex", "magpie-desktop-models.json")
+			ref = filepath.Join(home, ".codex", "pigeon-desktop-models.json")
 		}
 		config := fmt.Sprintf("openai_base_url = %q\nmodel_catalog_json = %q\n", base, ref)
 		if kind == "broken-config" {

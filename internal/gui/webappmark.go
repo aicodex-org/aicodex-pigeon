@@ -50,7 +50,7 @@ type appMark struct {
 }
 
 // defaultMark is index.html's own.
-var defaultMark = appMark{Icon: "icons/favicon.svg", Touch: "icons/apple-touch-icon.png", Light: "#f4f4f6", Dark: "#1a1a1e"}
+var defaultMark = appMark{Icon: "icons/pigeon-favicon.png", Touch: "icons/apple-touch-icon.png", Light: "#f4f4f6", Dark: "#1a1a1e"}
 
 // markOf is s's appMark. The icons' addresses name the colour, so a
 // browser that kept the old picture asks for the new one; the files
@@ -86,24 +86,8 @@ func markBoot(m appMark) string {
 // darkened as on the light theme until it reads there.
 func markInk(c rgb) rgb { return accentOn(c, false) }
 
-// markSVG is the favicon with its bird in c: the light theme's ink on a
-// light tab strip, the dark theme's on a dark one. ok is false when the
-// file no longer has the fills it is drawn from.
-func markSVG(src []byte, c rgb) ([]byte, bool) {
-	const light, dark = "path{fill:#1c1c1e}", "path{fill:#f2f2f2}"
-	s := string(src)
-	if !strings.Contains(s, light) || !strings.Contains(s, dark) {
-		return nil, false
-	}
-	s = strings.Replace(s, light, "path{fill:"+markInk(c).hex()+"}", 1)
-	s = strings.Replace(s, dark, "path{fill:"+accentOn(c, true).hex()+"}", 1)
-	return []byte(s), true
-}
-
-// markPNG is the icon with its ink in c. The icon is a black bird on a
-// near-white ground: each pixel's grey says how much of the ground it is,
-// so it is drawn as the ink mixed that far toward white, the edges' blend
-// kept and the white of the bird left white.
+// markPNG maps the artwork's tones from the chosen accent to white, with
+// the original alpha for the edges of the browser and home screen marks.
 func markPNG(src []byte, c rgb) ([]byte, error) {
 	img, err := png.Decode(bytes.NewReader(src))
 	if err != nil {
@@ -111,13 +95,13 @@ func markPNG(src []byte, c rgb) ([]byte, error) {
 	}
 	ink := markInk(c)
 	b := img.Bounds()
-	out := image.NewRGBA(b)
+	out := image.NewNRGBA(b)
 	for y := b.Min.Y; y < b.Max.Y; y++ {
 		for x := b.Min.X; x < b.Max.X; x++ {
-			p := color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)
+			p := color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA)
 			g := (float64(p.R) + float64(p.G) + float64(p.B)) / 3 / 255
 			m := ink.mix(white, g)
-			out.SetRGBA(x, y, color.RGBA{uint8(m[0] + 0.5), uint8(m[1] + 0.5), uint8(m[2] + 0.5), p.A})
+			out.SetNRGBA(x, y, color.NRGBA{uint8(m[0] + 0.5), uint8(m[1] + 0.5), uint8(m[2] + 0.5), p.A})
 		}
 	}
 	var w bytes.Buffer
@@ -147,13 +131,8 @@ func markedFile(name string, c rgb) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
-	ok := true
-	if strings.HasSuffix(name, ".svg") {
-		b, ok = markSVG(src, c)
-	} else if b, err = markPNG(src, c); err != nil {
-		ok = false
-	}
-	if !ok {
+	b, err = markPNG(src, c)
+	if err != nil {
 		return nil, false
 	}
 	if !staticFixed {
@@ -197,7 +176,7 @@ func markedManifest(m appMark) ([]byte, bool) {
 // in the saved accent, and page's own files without one.
 func markRoutes(mux *http.ServeMux, page http.Handler) {
 	files := map[string]string{
-		"/icons/favicon.svg":          "image/svg+xml",
+		"/" + defaultMark.Icon:        "image/png",
 		"/icons/apple-touch-icon.png": "image/png",
 		"/icons/icon-512.png":         "image/png",
 		"/manifest.json":              "application/json",

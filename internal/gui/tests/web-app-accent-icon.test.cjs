@@ -17,7 +17,7 @@ const assets = path.resolve(__dirname, "../assets");
 // the light block first, the dark one third; --bg is the window's ground
 const LOOK = require("./fixtures/look-accents.json");
 const bgOf = (a, dark) => LOOK[a].split("\n")[dark ? 2 : 0].match(/--bg:([^;}]+)/)[1];
-const OWN = { icon: "icons/favicon.svg", touch: "icons/apple-touch-icon.png", light: "#f4f4f6", dark: "#1a1a1e" };
+const OWN = { icon: "icons/pigeon-favicon.png", touch: "icons/apple-touch-icon.png", light: "#f4f4f6", dark: "#1a1a1e" };
 // webappmark.go's markOf
 const markOf = (a) => a ? { icon: OWN.icon + "?accent=" + a.slice(1), touch: OWN.touch + "?accent=" + a.slice(1), light: bgOf(a, false), dark: bgOf(a, true) } : OWN;
 

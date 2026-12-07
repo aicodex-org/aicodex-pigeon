@@ -14,9 +14,9 @@ import (
 )
 
 func TestPublicURL(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3499")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
-	if err := os.Unsetenv("MAGPIE_PUBLIC_URL"); err != nil {
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3499")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
+	if err := os.Unsetenv("PIGEON_PUBLIC_URL"); err != nil {
 		t.Fatal(err)
 	}
 	if got := PublicURL(); got != "" {
@@ -48,7 +48,7 @@ func TestPublicURL(t *testing.T) {
 		{"https://user:pass@magpie.example.com", ""},
 	} {
 		t.Run(c.public, func(t *testing.T) {
-			t.Setenv("MAGPIE_PUBLIC_URL", c.public)
+			t.Setenv("PIGEON_PUBLIC_URL", c.public)
 			if got := PublicURL(); got != c.want {
 				t.Errorf("%q, want %q", got, c.want)
 			}
@@ -95,27 +95,27 @@ func TestPublicURLWarningOnce(t *testing.T) {
 	writer := log.Writer()
 	log.SetOutput(&logs)
 	t.Cleanup(func() { log.SetOutput(writer) })
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3499")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3499")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	PublicURL()
 	if logs.Len() != 0 {
 		t.Fatalf("unset URL warned: %q", logs.String())
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "nas.lan:3425")
+	t.Setenv("PIGEON_PUBLIC_URL", "nas.lan:3425")
 	PublicURL()
 	if logs.Len() != 0 {
 		t.Fatalf("valid URL warned: %q", logs.String())
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "ftp://nas.lan")
+	t.Setenv("PIGEON_PUBLIC_URL", "ftp://nas.lan")
 	if got := PublicURL(); got != "" {
 		t.Fatalf("invalid URL: %q, want no public URL", got)
 	}
-	if got := strings.Count(logs.String(), "ignoring invalid MAGPIE_PUBLIC_URL"); got != 1 {
+	if got := strings.Count(logs.String(), "ignoring invalid PIGEON_PUBLIC_URL"); got != 1 {
 		t.Fatalf("first invalid URL: %q, want exactly one warning", logs.String())
 	}
 	logs.Reset()
 	for _, u := range []string{"ftp://nas.lan", "https:///magpie", "https://nas.lan:bad"} {
-		t.Setenv("MAGPIE_PUBLIC_URL", u)
+		t.Setenv("PIGEON_PUBLIC_URL", u)
 		for range 3 {
 			PublicURL()
 			PublicHost()
@@ -128,7 +128,7 @@ func TestPublicURLWarningOnce(t *testing.T) {
 	}
 }
 
-// OnNetwork: MAGPIE_ADDR puts the gateway beyond loopback, shared or not,
+// OnNetwork: PIGEON_ADDR puts the gateway beyond loopback, shared or not,
 // so callers from elsewhere need a gateway key — the console says so, as
 // keyNote does.
 func TestOnNetwork(t *testing.T) {
@@ -152,7 +152,7 @@ func TestOnNetwork(t *testing.T) {
 		{"10.0.0.5:3425", false, true},
 		{"10.0.0.5:3425", true, true},
 	} {
-		t.Setenv("MAGPIE_ADDR", c.addr)
+		t.Setenv("PIGEON_ADDR", c.addr)
 		if err := settings.Save(settings.Settings{LAN: c.lan}); err != nil {
 			t.Fatal(err)
 		}

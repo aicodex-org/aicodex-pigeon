@@ -1,4 +1,4 @@
-// magpie: written by magpie, and written again as its models change.
+// pigeon: written by Pigeon, and written again as its models change.
 // magpie's decision models (System One) and image models (Settings ›
 // Images), for codemode's models.classify() and models.generateImages().
 // Pi's models.json holds chat models only, so they are registered here,

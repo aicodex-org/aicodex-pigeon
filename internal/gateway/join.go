@@ -99,7 +99,7 @@ func (s *Server) joinOpen(w http.ResponseWriter, r *http.Request) {
 // joinRefusal: why a browser's join isn't one its own page sent, or "".
 // A browser's POST carries an Origin, which must be the page's own address
 // (the Host it called), at a name of this computer's (ownHost): an IP,
-// localhost, MAGPIE_PUBLIC_URL's or its own host name. So a page elsewhere
+// localhost, PIGEON_PUBLIC_URL's or its own host name. So a page elsewhere
 // can't make keys through a visitor's browser, neither by its own Origin,
 // by Origin "null" from a sandboxed frame, at a localhost subdomain WebKit
 // asks the DNS for, nor by a name of its own rebound to this computer. A
@@ -110,7 +110,7 @@ func joinRefusal(r *http.Request) string {
 		return ""
 	}
 	if !ownHost(r.Host) {
-		return "open the join page at this computer's address (an IP, or MAGPIE_PUBLIC_URL's name), not " + r.Host
+		return "open the join page at this computer's address (an IP, or PIGEON_PUBLIC_URL's name), not " + r.Host
 	}
 	origin := r.Header.Get("Origin")
 	if origin == "" || origin == "null" {

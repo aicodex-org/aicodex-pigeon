@@ -457,7 +457,7 @@ func TestArtifactsGuideTool(t *testing.T) {
 	}
 }
 
-// #7665: with magpie web at MAGPIE_PUBLIC_URL (SetArtifactsAt), what an
+// #7665: with magpie web at PIGEON_PUBLIC_URL (SetArtifactsAt), what an
 // agent is told and lists names the page there, where the user's browser
 // on another computer is signed in; open_artifact still opens this
 // computer's browser at this computer's address, and the gateway's own
@@ -510,11 +510,11 @@ func TestArtifactLinksAtWebAddress(t *testing.T) {
 
 	// on the network, the gateway opens the address without a key
 	// (artifactPageAsked), as the publish says
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
 	if said, _ := artifactsCall(t, h, artifactPublishTool, map[string]any{"id": id, "html": "<p>net"}); !strings.Contains(said, at) || !strings.Contains(said, "without a key") || strings.Contains(said, "signed in") {
 		t.Errorf("publish on the network: %s", said)
 	}
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 
 	// without it, this computer's address, as before
 	SetArtifactsAt("")

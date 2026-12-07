@@ -34,6 +34,7 @@ import (
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/pii"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/shortcut"
 	"github.com/yetone/magpie/internal/update"
@@ -180,7 +181,7 @@ func System(r *Report) {
 		{"background service", removeService},
 		{"open at login", autostartOff},
 		{"Start menu shortcut", func() error { return removeShortcut(exe) }},
-		{"magpie:// links", func() error { return removeScheme(exe) }},
+		{product.Scheme + ":// links", func() error { return removeScheme(exe) }},
 		{"privacy model's helper", endPII},
 		// Windows: the folder chosen to install in, so a download opened
 		// after this asks again

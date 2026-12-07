@@ -16,7 +16,7 @@ func TestGatewayURLOnSettingsPort(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	is := func(u string) bool { p, _ := url.Parse(u); return gatewayURL(p) }
 	if !is("http://127.0.0.1:3425/v1") || is("http://127.0.0.1:3591/v1") {
 		t.Fatal("the default port")
@@ -34,9 +34,9 @@ func TestGatewayURLOnSettingsPort(t *testing.T) {
 			t.Errorf("imported(%q) skip = %q, want magpie loop prevention", base, skip)
 		}
 	}
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3426")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3426")
 	if !is("http://127.0.0.1:3426") {
-		t.Fatal("MAGPIE_ADDR's port")
+		t.Fatal("PIGEON_ADDR's port")
 	}
 }
 

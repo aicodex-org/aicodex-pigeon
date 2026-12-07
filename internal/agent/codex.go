@@ -276,7 +276,7 @@ func codexIn(at place) *Agent {
 	}
 	dir := at.codexHome()
 	path := filepath.Join(dir, "config.toml")
-	catalogPath := filepath.Join(dir, "magpie-models.json")
+	catalogPath := filepath.Join(dir, "pigeon-models.json")
 	get := func(k string) string { v, _ := edit.GetTOMLTop(path, k); return v }
 	// this machine's Codex reaches the gateway at the address its config
 	// gives, when that is magpie's on another host: the Codex app on
@@ -452,7 +452,7 @@ func codexIn(at place) *Agent {
 	// magpie's catalog as a provider (catalogPath, ownCatalog): Codex is
 	// on its built-in provider, with its own models from the ChatGPT
 	// backend's list as the backend sent them (CodexDesktopList).
-	deskPath := filepath.Join(dir, "magpie-desktop-models.json")
+	deskPath := filepath.Join(dir, "pigeon-desktop-models.json")
 	deskRef := at.native(deskPath)
 	if at.spell == nil && runtime.GOOS == "windows" {
 		deskRef = filepath.Base(deskPath)
@@ -2209,7 +2209,7 @@ func codexIn(at place) *Agent {
 		Routed:      routed,
 		FailingOver: failingOver,
 		EndFailover: func() error {
-			if !failingOver() {
+			if !failingOver() || magpieConfig(path) {
 				return nil
 			}
 			return errors.Join(dropMirrorFailover(), dropBase())
@@ -2217,6 +2217,9 @@ func codexIn(at place) *Agent {
 		// what no Disconnect could name, marks gone: only what names magpie
 		// itself goes, by the same gates a Disconnect takes them by
 		TakeLeftovers: func() (bool, error) {
+			if magpieConfig(path) {
+				return false, nil
+			}
 			took := false
 			// a table an older magpie wrote for another app's provider
 			if err := tidyTables(); err != nil {
@@ -3370,7 +3373,7 @@ func EndCodexFailover() (ended bool, err error) {
 		return false, err
 	}
 	a := codex(home)
-	if !a.FailingOver() {
+	if a.ManagedByMagpie() || !a.FailingOver() {
 		return false, nil
 	}
 	if err := a.EndFailover(); err != nil {

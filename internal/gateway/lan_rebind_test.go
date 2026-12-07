@@ -15,8 +15,8 @@ import (
 // the host, and a call with an enabled gateway key go through as before.
 func TestReboundPageRefused(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	reached := false
 	h := lanGuard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true }))
 	call := func(method, host string, hdr ...string) int {
@@ -60,7 +60,7 @@ func TestReboundPageRefused(t *testing.T) {
 	if c := call("POST", evil, "Authorization", "Bearer magpie", "User-Agent", "claude-cli/2.1"); c != 200 || !reached {
 		t.Fatal("an agent:", c)
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://magpie.example.net")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://magpie.example.net")
 	if c := call("GET", "magpie.example.net", chrome...); c != 200 || !reached {
 		t.Fatal("the public URL's host:", c)
 	}

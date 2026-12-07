@@ -20,7 +20,7 @@ import (
 // and any token while magpie isn't shared get nothing.
 func TestOIDCTokenTradedForKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	budget.Forget()
 	limitedUpstream(t, 0)
 	resetAuthThrottle()

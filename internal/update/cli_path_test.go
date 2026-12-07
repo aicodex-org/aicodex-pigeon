@@ -11,7 +11,7 @@ import (
 	"github.com/yetone/magpie/internal/testenv"
 )
 
-// Settings' Command line (PAMI on Discord): which magpie each shell runs,
+// Settings' Command line (PAMI on Discord): which pigeon each shell runs,
 // and this app's put there — a link in the folder on PATH, over another
 // copy that ran first, or in ~/.local/bin with the one shell's profile the
 // user picked given that folder. Everything is in a temporary home; no
@@ -21,7 +21,7 @@ func TestCLIOnPath(t *testing.T) {
 	t.Setenv("HOME", h)
 	t.Setenv("ZDOTDIR", "")
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(h, ".config"))
-	exe := filepath.Join(h, "Applications", "magpie.app", "Contents", "MacOS", "magpie")
+	exe := filepath.Join(h, "Applications", "Pigeon.app", "Contents", "MacOS", "pigeon")
 	bin := filepath.Join(h, ".local", "bin")
 	other := filepath.Join(h, "other")
 	for _, d := range []string{filepath.Dir(exe), bin, other} {
@@ -30,6 +30,8 @@ func TestCLIOnPath(t *testing.T) {
 		}
 	}
 	testenv.Program(t, exe, "#!/bin/sh\n")
+	magpie := filepath.Join(bin, "magpie")
+	testenv.Program(t, magpie, "#!/bin/sh\nexit 42\n")
 	paths := map[string][]string{
 		"/bin/zsh":  {bin, "/usr/bin"},
 		"/bin/fish": {other, "/usr/bin"},
@@ -55,11 +57,14 @@ func TestCLIOnPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !v.Ours || v.Command != filepath.Join(bin, "magpie") || !v.Shells[0].Ours || v.Shells[1].Ours {
+	if !v.Ours || v.Command != filepath.Join(bin, "pigeon") || !v.Shells[0].Ours || v.Shells[1].Ours {
 		t.Fatalf("after Add: %+v", v)
 	}
-	if l, err := os.Readlink(filepath.Join(bin, "magpie")); err != nil || l != exe {
+	if l, err := os.Readlink(filepath.Join(bin, "pigeon")); err != nil || l != exe {
 		t.Fatalf("link = %q, %v", l, err)
+	}
+	if b, err := os.ReadFile(magpie); err != nil || string(b) != "#!/bin/sh\nexit 42\n" {
+		t.Fatalf("the Magpie command changed: %q, %v", b, err)
 	}
 	if _, err := os.Stat(filepath.Join(h, ".zshrc")); !os.IsNotExist(err) {
 		t.Fatal("a profile was written though the folder was on PATH")
@@ -80,7 +85,7 @@ func TestCLIOnPath(t *testing.T) {
 	}
 
 	// another copy that runs first is replaced by the link, as install.sh's ln -sf
-	copied := filepath.Join(other, "magpie")
+	copied := filepath.Join(other, "pigeon")
 	testenv.Program(t, copied, "#!/bin/sh\necho old\n")
 	paths["/bin/zsh"] = []string{other, bin}
 	if v = ReadCLI(); v.Ours || v.Command != copied || v.Dir != other {
@@ -95,7 +100,7 @@ func TestCLIOnPath(t *testing.T) {
 
 	// no folder on PATH: Add says so, and zsh picked gets its profile
 	os.Remove(copied)
-	os.Remove(filepath.Join(bin, "magpie"))
+	os.Remove(filepath.Join(bin, "pigeon"))
 	paths["/bin/zsh"] = []string{"/usr/bin"}
 	if v = ReadCLI(); v.Dir != "" {
 		t.Fatalf("no folder: %+v", v)
@@ -111,29 +116,29 @@ func TestCLIOnPath(t *testing.T) {
 	if !strings.HasPrefix(string(b), "alias ll='ls -l'\n") || !strings.Contains(string(b), "\n"+`export PATH="$HOME/.local/bin:$PATH"`+"\n") {
 		t.Fatalf(".zshrc:\n%s", b)
 	}
-	if l, _ := os.Readlink(filepath.Join(bin, "magpie")); l != exe {
+	if l, _ := os.Readlink(filepath.Join(bin, "pigeon")); l != exe {
 		t.Fatal("zsh picked didn't link the command in ~/.local/bin")
 	}
 	if _, err := AddCLI("nu"); err == nil {
 		t.Fatal("a shell that isn't offered was written")
 	}
 
-	// a magpie.app elsewhere says its version without being run
-	app := filepath.Join(h, "Old", "magpie.app", "Contents")
+	// a Pigeon.app elsewhere says its version without being run
+	app := filepath.Join(h, "Old", "Pigeon.app", "Contents")
 	os.MkdirAll(filepath.Join(app, "MacOS"), 0o755)
-	testenv.Program(t, filepath.Join(app, "MacOS", "magpie"), "#!/bin/sh\nexit 1\n")
+	testenv.Program(t, filepath.Join(app, "MacOS", "pigeon"), "#!/bin/sh\nexit 1\n")
 	os.WriteFile(filepath.Join(app, "Info.plist"), []byte("<dict><key>CFBundleShortVersionString</key>\n<string>0.1.500</string></dict>"), 0o644)
-	if got := otherVersion(filepath.Join(app, "MacOS", "magpie")); got != "0.1.500" {
+	if got := otherVersion(filepath.Join(app, "MacOS", "pigeon")); got != "0.1.500" {
 		t.Fatalf("version = %q", got)
 	}
 
 	// a translocated app is refused, nothing written
 	cliStuck = func() string { return "translocated" }
-	os.Remove(filepath.Join(bin, "magpie"))
+	os.Remove(filepath.Join(bin, "pigeon"))
 	if _, err := AddCLI(""); err == nil {
 		t.Fatal("a translocated app was linked")
 	}
-	if _, err := os.Lstat(filepath.Join(bin, "magpie")); !os.IsNotExist(err) {
+	if _, err := os.Lstat(filepath.Join(bin, "pigeon")); !os.IsNotExist(err) {
 		t.Fatal("a translocated app's link was made")
 	}
 }

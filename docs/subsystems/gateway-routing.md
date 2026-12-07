@@ -1,11 +1,18 @@
 # Gateway routing and fallback
 
-The gateway is magpie's local LLM endpoint (`127.0.0.1:3425` by default). It
+The gateway is Pigeon's local LLM endpoint (`127.0.0.1:9545` by default). It
 serves Chat Completions, Responses, Anthropic Messages and Gemini. It finds
 the provider, key or account and model for each request. When the upstream
 doesn't speak the agent's API, the gateway translates. When an upstream
 fails before any of the reply is sent, the gateway moves to the next
 candidate.
+
+`PIGEON_ADDR` overrides the listen address. The root response carries
+`product: "pigeon"` for local discovery, health checks and process takeover.
+It keeps the gateway's existing `name` and API paths for wire compatibility.
+An upstream Magpie answering on a port does not qualify as a Pigeon gateway.
+See [`ServedAt`](../../internal/gateway/gateway.go) and the settings address
+resolution in [`settings.go`](../../internal/settings/settings.go).
 
 This page covers how a request is routed. Plugins that change requests and
 replies are in [Gateway middleware](gateway-middleware.md). Subscriptions
@@ -1636,8 +1643,11 @@ when a route the router has is not in exactly one of `keyModelRoutes`,
 each method from loopback and the network and checks no upstream is
 reached, and judges every other route by the guard alone.
 
-A browser key (`access.Key.Browser`) connects the Magpie Browser extension
-and nothing else. The GUI writes one into the extension's zip
+A browser key (`access.Key.Browser`) connects the Pigeon Browser extension
+and nothing else. Pigeon exports the extension in its own folder and uses
+a Chromium extension identity and tab-group names distinct from Magpie's
+([`internal/browserext`](../../internal/browserext/browserext.go)).
+The GUI writes a key into the extension's zip
 (`browserKey` in [`internal/gui/browser.go`](../../internal/gui/browser.go),
 `add-key` with `Browser`), and the zip lands in Downloads, so a copy of it
 can turn up anywhere. `readOnlyGuard` looks at it first: the one route it

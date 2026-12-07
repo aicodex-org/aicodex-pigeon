@@ -49,12 +49,12 @@ var openCodePluginSource string
 
 // openCodePluginMark opens the plugin magpie writes; a file at its path
 // without it is the user's own, never written over or removed.
-const openCodePluginMark = "// magpie: written by magpie"
+const openCodePluginMark = "// pigeon: written by Pigeon"
 
 // openCodePluginPath is magpie's plugin beside the OpenCode config at
 // path.
 func openCodePluginPath(path string) string {
-	return filepath.Join(filepath.Dir(path), "plugins", "magpie-models.js")
+	return filepath.Join(filepath.Dir(path), "plugins", "pigeon-models.js")
 }
 
 // openCodeVersionAt is the version of the OpenCode at a place, "" when not

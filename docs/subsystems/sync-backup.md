@@ -532,13 +532,14 @@ clock.
   `~/Library/Mobile Documents/com~apple~CloudDocs` is a folder, the status
   has `icloud` and Change… opens the app's menu with iCloud Drive and
   Choose a folder…. iCloud Drive posts `set {icloud: true}` (`UseICloud`):
-  `Dir` becomes `iCloud Drive/magpie/<computer>`, made then, the computer
+  `Dir` becomes `iCloud Drive/pigeon/<computer>`, made then, the computer
   named as sync names it (`usage.Computer`, what a file name can't hold
   made `-`, else its id). Each Mac has its own folder, so one's schedule,
-  pruning and list never take another's backups for its own; the full path
+  pruning and list never take another's backups for its own. Magpie uses
+  its own `iCloud Drive/magpie` folder. The full path
   is saved, so renaming the Mac later doesn't move it. Restoring on a new
   Mac is Choose a folder… on the old one's. `icloudPath` (the folder's path
-  in iCloud Drive) names it "iCloud Drive › magpie › <computer>".
+  in iCloud Drive) names it "iCloud Drive › pigeon › <computer>".
   Optimize Mac Storage's evicted files are a backup not read yet
   (`unread`, counted beside the versions, never "None yet"): a dataless
   file (`SF_DATALESS`, macOS 14 on) is not read, since that waits on the

@@ -74,7 +74,7 @@ const artifactPageCSP = "sandbox allow-scripts allow-forms allow-modals allow-po
 
 // ArtifactURL is the address of artifact id's page that its links give,
 // version 0 being the newest: on this computer, or, while magpie web is
-// served at MAGPIE_PUBLIC_URL (SetArtifactsAt), there (#7665), where a
+// served at PIGEON_PUBLIC_URL (SetArtifactsAt), there (#7665), where a
 // browser signed in to the page opens it.
 func ArtifactURL(id string, version int) string {
 	if at := artifactsAt.Load(); at != nil {
@@ -421,7 +421,7 @@ func newArtifactCaller(r *http.Request, rawMeta json.RawMessage) *artifactCaller
 
 // artifactBase is s when it is an http(s) address with a host, and a
 // path at most (a proxy's https://example.com/magpie), without its
-// trailing slash; else "". The path is kept: MAGPIE_PUBLIC_URL behind a
+// trailing slash; else "". The path is kept: PIGEON_PUBLIC_URL behind a
 // proxy on a sub-path is where magpie is, and links at its host alone
 // would miss it.
 func artifactBase(s string) string {
@@ -439,7 +439,7 @@ func artifactBase(s string) string {
 func (c *artifactCaller) away() bool { return c.base != "" }
 
 // link is the address of artifact id's page (version 0: the newest) for
-// the caller: magpie web's when it is served at MAGPIE_PUBLIC_URL
+// the caller: magpie web's when it is served at PIGEON_PUBLIC_URL
 // (SetArtifactsAt), for a caller here or away (#7665); else, for one
 // away, at the address it reaches magpie at; else this computer's
 // (ArtifactURL).
@@ -742,7 +742,7 @@ func artifactPublish(c *artifactCaller, a artifactArgs) (string, error) {
 	case sh == nil && c.away():
 		b.WriteString("Give the user the address: a browser that reaches magpie there opens it, without a key.")
 		if c.base != publicURL() {
-			b.WriteString(" It is the address you called magpie at; if the user's browser reaches magpie at another, magpie's MAGPIE_PUBLIC_URL set to it gives links there.")
+			b.WriteString(" It is the address you called magpie at; if the user's browser reaches magpie at another, magpie's PIGEON_PUBLIC_URL set to it gives links there.")
 		}
 	case sh == nil:
 		b.WriteString("It is private to this computer: give the user the address.")

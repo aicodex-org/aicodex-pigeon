@@ -24,6 +24,8 @@ func TestClaudeCodeInMoreThanOneFolder(t *testing.T) {
 	writeFile(t, filepath.Join(home, ".claude.json"), `{}`)
 	writeFile(t, filepath.Join(home, ".claude.json.backup"), `{}`)
 	writeFile(t, filepath.Join(home, ".claude-launch", "settings.json"), `{}`)
+	// An existing Magpie installation keeps its own Desktop Code profile.
+	writeFile(t, filepath.Join(home, ".claude-magpie-desktop", "settings.json"), `{}`)
 	t.Setenv("PATH", t.TempDir())
 
 	got := map[string]*Agent{}

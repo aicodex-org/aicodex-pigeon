@@ -44,7 +44,7 @@ func TestWebArtifactsSignedIn(t *testing.T) {
 		h.ServeHTTP(w, r)
 		return w
 	}
-	signedIn := "magpie_web_3430=" + key
+	signedIn := "pigeon_web_3430=" + key
 	// a tab: on the gateway, this computer's gets the viewer shell; here
 	// the page itself is served, as to another computer's tab there
 	nav := []string{"Sec-Fetch-Mode", "navigate", "Sec-Fetch-Dest", "document", "Accept", "text/html"}
@@ -134,14 +134,14 @@ func TestWebArtifactsSignedIn(t *testing.T) {
 	}
 }
 
-// #7665: artifacts' links name magpie web's address when MAGPIE_PUBLIC_URL
+// #7665: artifacts' links name magpie web's address when PIGEON_PUBLIC_URL
 // says where it is, and this computer's otherwise. The Library's page
 // lists them at this computer's address either way, which artifacts.js
 // moves to the page's own for an away or explicitly matched Web origin.
 //
-// The address is MAGPIE_PUBLIC_URL whole, its scheme, port and path: a
+// The address is PIGEON_PUBLIC_URL whole, its scheme, port and path: a
 // proxy at https://123.abc:666 was given http://123.abc:3430, its host on
-// the page's own scheme and port (#8014). MAGPIE_WEB_URL, the page's own
+// the page's own scheme and port (#8014). PIGEON_WEB_URL, the page's own
 // address, comes first.
 func TestWebArtifactLinks(t *testing.T) {
 	for _, c := range []struct{ public, want string }{
@@ -153,8 +153,8 @@ func TestWebArtifactLinks(t *testing.T) {
 		{"http://nas.local:3425", "http://nas.local:3425"}, // the gateway, published on the host
 		{"", ""},
 	} {
-		t.Setenv("MAGPIE_PUBLIC_URL", c.public)
-		t.Setenv("MAGPIE_WEB_URL", "")
+		t.Setenv("PIGEON_PUBLIC_URL", c.public)
+		t.Setenv("PIGEON_WEB_URL", "")
 		t.Setenv("LAZYCAT_APP_DOMAIN", "")
 		got := ArtifactsAt()
 		if got != c.want {
@@ -170,18 +170,18 @@ func TestWebArtifactLinks(t *testing.T) {
 		}
 		gateway.SetArtifactsAt("")
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://123.abc:666")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://123.abc:666")
 	for web, want := range map[string]string{
 		"https://page.example:667/": "https://page.example:667",
 		"page.example":              "https://page.example",
-		"http://u:p@page.example":   "https://123.abc:666", // no plain address: MAGPIE_PUBLIC_URL's
+		"http://u:p@page.example":   "https://123.abc:666", // no plain address: PIGEON_PUBLIC_URL's
 	} {
-		t.Setenv("MAGPIE_WEB_URL", web)
+		t.Setenv("PIGEON_WEB_URL", web)
 		if got := ArtifactsAt(); got != want {
-			t.Errorf("MAGPIE_WEB_URL %q: %q, want %q", web, got, want)
+			t.Errorf("PIGEON_WEB_URL %q: %q, want %q", web, got, want)
 		}
 	}
-	t.Setenv("MAGPIE_WEB_URL", "")
+	t.Setenv("PIGEON_WEB_URL", "")
 
 	dir := t.TempDir()
 	was := artifact.Dir
@@ -218,8 +218,8 @@ func TestBootArtifactWebBase(t *testing.T) {
 		{"desktop", "http://localhost:4310", "", "", nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			t.Setenv("MAGPIE_WEB_URL", c.web)
-			t.Setenv("MAGPIE_PUBLIC_URL", c.public)
+			t.Setenv("PIGEON_WEB_URL", c.web)
+			t.Setenv("PIGEON_PUBLIC_URL", c.public)
 			rw := httptest.NewRecorder()
 			Handler(c.window, nil).ServeHTTP(rw, httptest.NewRequest("GET", "/boot.js", nil))
 			prefs, _, _ := strings.Cut(strings.TrimPrefix(rw.Body.String(), "window.bootPrefs = "), ";\n")

@@ -13,9 +13,9 @@ const olderPlist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>Label</key><string>com.yetone.magpie</string>
+	<key>Label</key><string>com.leagsoft.pigeon</string>
 	<key>ProgramArguments</key>
-	<array><string>/Applications/Tom &amp; Jerry/magpie.app/Contents/MacOS/magpie</string><string>tray</string></array>
+	<array><string>/Applications/Tom &amp; Jerry/Pigeon.app/Contents/MacOS/pigeon</string><string>tray</string></array>
 	<key>RunAtLoad</key><true/>
 	<key>LimitLoadToSessionType</key><string>Aqua</string>
 	<key>ProcessType</key><string>Interactive</string>
@@ -69,7 +69,7 @@ func TestRefreshOlderLaunchAgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(p)
-	want := plist("/Applications/Tom & Jerry/magpie.app/Contents/MacOS/magpie")
+	want := plist("/Applications/Tom & Jerry/Pigeon.app/Contents/MacOS/pigeon")
 	if string(b) != string(want) {
 		t.Fatalf("not rewritten as this version writes it:\n%s\nwant:\n%s", b, want)
 	}
@@ -89,7 +89,7 @@ func TestRefreshOlderLaunchAgent(t *testing.T) {
 // beside Contents/Info.plist carrying the bundle id.
 func fakeApp(t *testing.T, dir, id string) string {
 	t.Helper()
-	app := filepath.Join(dir, "Tom & Jerry", "magpie.app", "Contents")
+	app := filepath.Join(dir, "Tom & Jerry", "Pigeon.app", "Contents")
 	if err := os.MkdirAll(filepath.Join(app, "MacOS"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -97,16 +97,16 @@ func fakeApp(t *testing.T, dir, id string) string {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleName</key><string>magpie</string>
+	<key>CFBundleName</key><string>Pigeon</string>
 	<key>CFBundleIdentifier</key><string>` + id + `</string>
-	<key>CFBundleExecutable</key><string>magpie</string>
+	<key>CFBundleExecutable</key><string>pigeon</string>
 </dict>
 </plist>
 `
 	if err := os.WriteFile(filepath.Join(app, "Info.plist"), []byte(info), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	exe := filepath.Join(app, "MacOS", "magpie")
+	exe := filepath.Join(app, "MacOS", "pigeon")
 	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -122,16 +122,16 @@ func TestLaunchAgentNamesItsApp(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	exe := fakeApp(t, home, "com.yetone.magpie")
+	exe := fakeApp(t, home, "com.leagsoft.pigeon")
 
-	key := "<key>AssociatedBundleIdentifiers</key>\n\t<array><string>com.yetone.magpie</string></array>"
+	key := "<key>AssociatedBundleIdentifiers</key>\n\t<array><string>com.leagsoft.pigeon</string></array>"
 	if b := string(plist(exe)); !strings.Contains(b, key) {
 		t.Fatalf("the launch agent doesn't name magpie's app:\n%s", b)
 	}
 
 	p := record()
 	os.MkdirAll(filepath.Dir(p), 0o755)
-	older := strings.Replace(olderPlist, "/Applications/Tom &amp; Jerry/magpie.app/Contents/MacOS/magpie", strings.ReplaceAll(exe, "&", "&amp;"), 1)
+	older := strings.Replace(olderPlist, "/Applications/Tom &amp; Jerry/Pigeon.app/Contents/MacOS/pigeon", strings.ReplaceAll(exe, "&", "&amp;"), 1)
 	if err := os.WriteFile(p, []byte(older), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +146,7 @@ func TestLaunchAgentNamesItsApp(t *testing.T) {
 		t.Fatalf("not a valid plist: %s", out)
 	}
 	out, err := exec.Command("plutil", "-extract", "AssociatedBundleIdentifiers.0", "raw", p).CombinedOutput()
-	if err != nil || strings.TrimSpace(string(out)) != "com.yetone.magpie" {
+	if err != nil || strings.TrimSpace(string(out)) != "com.leagsoft.pigeon" {
 		t.Fatalf("plutil reads AssociatedBundleIdentifiers as %q (%v)", out, err)
 	}
 
@@ -253,7 +253,7 @@ func TestEnabledFollowsTheSystemsSwitch(t *testing.T) {
 }
 
 // The system's switch is kept by the launch agent's label, wherever its
-// plist is: a test's record under a sandbox home is com.yetone.magpie
+// plist is: a test's record under a sandbox home is com.leagsoft.pigeon
 // too, and the system would answer for the user's own. The tests ask a
 // stand-in that knows nothing; askSystem is the real question.
 var askSystem func(string) int
@@ -261,6 +261,22 @@ var askSystem func(string) int
 func keepToTheSandbox() {
 	askSystem = legacyStatus
 	legacyStatus = func(string) int { return smUnknown }
+}
+
+func TestPigeonLoginRecordLeavesMagpieAlone(t *testing.T) {
+	home, _ := macHome(t)
+	magpie := filepath.Join(home, "Library", "LaunchAgents", "com.yetone.magpie.plist")
+	const data = `<?xml version="1.0"?><plist version="1.0"><dict><key>Label</key><string>com.yetone.magpie</string></dict></plist>`
+	writeFile(t, magpie, []byte(data))
+	if record() == magpie {
+		t.Fatal("Pigeon's login record points to Magpie's file")
+	}
+	if err := Set(false); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(magpie); err != nil || string(got) != data {
+		t.Fatalf("Magpie launch agent changed: %q, %v", got, err)
+	}
 }
 
 // The real question reaches ServiceManagement: a launch agent under a
@@ -273,8 +289,8 @@ func TestLegacyStatusAsksTheSystem(t *testing.T) {
 		t.Skip("no sw_vers")
 	}
 	dir := t.TempDir()
-	p := filepath.Join(dir, "com.yetone.magpie-test.plist")
-	b := strings.Replace(string(plist("/usr/bin/true")), "<string>"+label+"</string>", "<string>com.yetone.magpie-test-"+filepath.Base(dir)+"</string>", 1)
+	p := filepath.Join(dir, "com.leagsoft.pigeon-test.plist")
+	b := strings.Replace(string(plist("/usr/bin/true")), "<string>"+label+"</string>", "<string>com.leagsoft.pigeon-test-"+filepath.Base(dir)+"</string>", 1)
 	if err := os.WriteFile(p, []byte(b), 0o644); err != nil {
 		t.Fatal(err)
 	}

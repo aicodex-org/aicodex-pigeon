@@ -35,7 +35,7 @@ func fakeOlderGateway(addr string) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case version == "":
-			io.WriteString(w, `{"name":"magpie","version":"0.1.550","models":3}`)
+			io.WriteString(w, `{"name":"magpie","product":"pigeon","version":"0.1.550","models":3}`)
 		case r.URL.Path == "/stream":
 			streams.Add(1)
 			defer streams.Add(-1)
@@ -47,7 +47,7 @@ func fakeOlderGateway(addr string) {
 		case r.URL.Path == "/v1/magpie/concurrency":
 			fmt.Fprintf(w, `{"object":"concurrency","data":{},"requests":%d,"waiting":0,"tools":0,"active":[]}`, streams.Load())
 		default:
-			fmt.Fprintf(w, `{"name":"magpie","version":%q,"models":3,"pid":%d,"serves":%q}`, version, os.Getpid(), serves)
+			fmt.Fprintf(w, `{"name":"magpie","product":"pigeon","version":%q,"models":3,"pid":%d,"serves":%q}`, version, os.Getpid(), serves)
 		}
 	}))
 }
@@ -67,7 +67,7 @@ func TestGatewayFixQuitsOnlyAMagpie(t *testing.T) {
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(h, ".cache"))
 	port := freePort(t)
 	addr := "127.0.0.1:" + strconv.Itoa(port)
-	t.Setenv("MAGPIE_ADDR", addr)
+	t.Setenv("PIGEON_ADDR", addr)
 	was := gateway.Version
 	gateway.Version = "0.1.630"
 	defer func() { gateway.Version = was }()

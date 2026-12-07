@@ -32,14 +32,14 @@ import (
 // ComEnv is set by magpie.com for the app it runs: the standard handles it
 // hands over are the terminal's console or a redirection, and its console
 // is the one to borrow (cli's console_windows.go).
-const ComEnv = "MAGPIE_COM"
+const ComEnv = "PIGEON_COM"
 
 // comName is the companion's file name; it runs as `magpie`.
-const comName = "magpie.com"
+const comName = "pigeon.com"
 
 // comMagic ends magpie.com; the app it runs is named just before it,
 // after a NUL (launcher's targetName).
-const comMagic = "\x00magpie-com-target"
+const comMagic = "\x00pigeon-com-target"
 
 // comLauncher is the launcher program, built for this system and put in
 // the Windows app by `make release-windows` (com_embed_windows_*.go); nil
@@ -92,10 +92,10 @@ func comRuns(cmd, exe string) bool {
 // should run: a magpie.exe there is what `magpie` ran before, so another
 // copy beside it (magpie-windows-amd64 (1).exe) leaves it be.
 func comOwner(exe string) bool {
-	if strings.EqualFold(filepath.Base(exe), "magpie.exe") {
+	if strings.EqualFold(filepath.Base(exe), exeName) {
 		return true
 	}
-	st, err := os.Stat(filepath.Join(filepath.Dir(exe), "magpie.exe"))
+	st, err := os.Stat(filepath.Join(filepath.Dir(exe), exeName))
 	return err != nil || st.IsDir()
 }
 
@@ -137,7 +137,7 @@ func writeCom(launcher []byte, exe string) (string, error) {
 	if b, err := os.ReadFile(p); err == nil && bytes.Equal(b, want) {
 		return p, nil
 	}
-	f, err := os.CreateTemp(filepath.Dir(p), ".magpie-com-*")
+	f, err := os.CreateTemp(filepath.Dir(p), ".pigeon-com-*")
 	if err != nil {
 		return "", fmt.Errorf("writing %s, which runs %s as magpie: %w", p, filepath.Base(exe), err)
 	}

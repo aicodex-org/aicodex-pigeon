@@ -3,6 +3,8 @@ package browserext
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"os"
@@ -69,6 +71,30 @@ func TestConfigHasEveryExport(t *testing.T) {
 	}
 }
 
+func TestManifestHasPigeonOrigin(t *testing.T) {
+	b, err := File("manifest.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct{ Key string }
+	if err := json.Unmarshal(b, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	key, err := base64.StdEncoding.DecodeString(manifest.Key)
+	if err != nil || len(key) == 0 {
+		t.Fatalf("invalid public key: %v", err)
+	}
+	sum := sha256.Sum256(key)
+	var id strings.Builder
+	for _, b := range sum[:16] {
+		id.WriteByte('a' + (b >> 4))
+		id.WriteByte('a' + (b & 15))
+	}
+	if got := id.String(); got != ID || got == "dmlhojidlfnkgamkekjhacgkpanbkeko" {
+		t.Fatalf("Chromium extension ID %q does not identify Pigeon", got)
+	}
+}
+
 // The zip a browser outside magpie's computer or container loads holds
 // the extension's folder, pointed at the address it was asked for and
 // carrying the key.
@@ -114,20 +140,33 @@ func TestOlder(t *testing.T) {
 	}
 }
 
-// Refresh writes over the folders an older magpie wrote, and no other.
+// Refresh writes over the folders an older Pigeon wrote, and no other.
 func TestRefreshWritesOnlyWrittenFolders(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	if Refresh("http://127.0.0.1:3425") {
-		t.Fatal("wrote a folder no one had")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	magpie := filepath.Join(home, "Magpie Browser Extension")
+	if err := os.MkdirAll(magpie, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const upstream = `{"name": "Magpie Browser", "version": "1.0.0"}`
+	upstreamPath := filepath.Join(magpie, "manifest.json")
+	if err := os.WriteFile(upstreamPath, []byte(upstream), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if Refresh("http://127.0.0.1:9545") {
+		t.Fatal("refreshed a non-Pigeon folder")
+	}
+	if b, err := os.ReadFile(upstreamPath); err != nil || string(b) != upstream {
+		t.Fatalf("Magpie manifest changed: %s, %v", b, err)
 	}
 	if _, err := os.Stat(Dir()); !os.IsNotExist(err) {
 		t.Fatalf("made %s: %v", Dir(), err)
 	}
 	os.MkdirAll(Dir(), 0o755)
 	os.WriteFile(filepath.Join(Dir(), "manifest.json"), []byte(`{"version": "0.1.0"}`), 0o644)
-	if !Refresh("http://127.0.0.1:3425") {
+	if !Refresh("http://127.0.0.1:9545") {
 		t.Fatal("didn't write the written folder")
 	}
 	b, _ := os.ReadFile(filepath.Join(Dir(), "manifest.json"))

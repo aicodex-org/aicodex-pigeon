@@ -14,12 +14,12 @@ window.askQuitSheet = async function () {
   if (agents && !agents.length) return api("window/quit?now=1", {});
   const ed = el("div", "editor quit-ask");
   const head = el("div", "ehead");
-  head.append(el("b", "", t("Quit magpie?")));
+  head.append(el("b", "", t("Quit Pigeon?")));
   ed.append(head);
   const one = agents?.length === 1;
   ed.append(el("p", "lib-confirm", one
-    ? t("{agent} goes through magpie, so it stops working while magpie is closed.", { agent: agents[0].name })
-    : t("These agents go through magpie, so they stop working while magpie is closed.")));
+    ? t("{agent} goes through Pigeon, so it stops working while Pigeon is closed.", { agent: agents[0].name })
+    : t("These agents go through Pigeon, so they stop working while Pigeon is closed.")));
   if (agents) {
     const list = el("ul", "quit-agents");
     for (const a of agents) {
@@ -30,8 +30,8 @@ window.askQuitSheet = async function () {
     ed.append(list);
   }
   const mac = document.body.classList.contains("mac");
-  ed.append(el("p", "ag-note", mac ? t("Closing the window keeps magpie running in the menu bar.")
-    : t("Closing the window keeps magpie running in the system tray.")));
+  ed.append(el("p", "ag-note", mac ? t("Closing the window keeps Pigeon running in the menu bar.")
+    : t("Closing the window keeps Pigeon running in the system tray.")));
   // Don't ask again goes with the Quit chosen (noAsk=1 saves it), not with a Cancel
   const [never, box] = tick(t("Don't ask again"), false);
   never.classList.add("quit-never");
@@ -41,7 +41,7 @@ window.askQuitSheet = async function () {
   const bar = el("div", "bar");
   const quit = el("button", "text primary", t("Quit"));
   const off = el("button", "text", t("Disconnect and quit"));
-  off.title = t("Puts back each agent's own settings first, so they work without magpie; magpie connects them again when it opens");
+  off.title = t("Puts back each agent's own settings first, so they work without Pigeon; Pigeon connects them again when it opens");
   const cancel = el("button", "text", t("Cancel"));
   const busy = (b, on) => {
     for (const x of [quit, off, cancel, box]) x.disabled = on;

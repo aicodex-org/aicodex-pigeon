@@ -273,7 +273,7 @@ func (s *Server) caFile(w http.ResponseWriter, r *http.Request) {
 	}
 	h := w.Header()
 	h.Set("Content-Type", "application/x-x509-ca-cert")
-	h.Set("Content-Disposition", `attachment; filename="magpie-ca.crt"`)
+	h.Set("Content-Disposition", `attachment; filename="pigeon-ca.crt"`)
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Cache-Control", "no-cache")
 	w.Write(b)

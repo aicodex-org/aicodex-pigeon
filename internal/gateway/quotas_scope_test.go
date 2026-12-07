@@ -26,7 +26,7 @@ import (
 // account's it may not use.
 func TestHeldKeyToldItsOwnQuotas(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	seedKeptBalances(t)
 
 	ref := func(id, user string) string {
@@ -258,7 +258,7 @@ func seedKeptBalances(t *testing.T) {
 // read on that magpie yet", which a refresh wouldn't change.
 func TestRemoteMagpieShowsHeldKeyItsQuotas(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	seedKeptBalances(t)
 	keys, secrets := newCaller(t, "AlphaTwo", "Nothing")
 	p, err := provider.Find("alpha")

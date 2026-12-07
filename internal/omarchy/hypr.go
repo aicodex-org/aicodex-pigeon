@@ -14,6 +14,7 @@ import (
 
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // Hyprland is whether magpie runs under Hyprland, Omarchy's compositor or
@@ -102,8 +103,8 @@ func panelRule(title, mon string, x, y int) string {
 	if mon != "" {
 		on = "monitor = " + strconv.Quote(mon) + ", "
 	}
-	return fmt.Sprintf(`hl.window_rule({ name = "magpie-panel", match = { title = %s }, tag = "-default-opacity", float = true, pin = true, border_size = 0, no_shadow = true, opacity = "1 1", no_anim = true, %smove = { %d, %d } })`,
-		strconv.Quote("^"+regexpQuote(title)+"$"), on, x, y)
+	return fmt.Sprintf(`hl.window_rule({ name = %q, match = { title = %s }, tag = "-default-opacity", float = true, pin = true, border_size = 0, no_shadow = true, opacity = "1 1", no_anim = true, %smove = { %d, %d } })`,
+		product.ID+"-panel", strconv.Quote("^"+regexpQuote(title)+"$"), on, x, y)
 }
 
 // Clicks are how the panel closes on a click outside it, as Omarchy's own
@@ -112,16 +113,19 @@ func panelRule(title, mon string, x, y int) string {
 // and Hyprland tells a program nothing of clicks on others. While the panel
 // is open, a left-click bind that lets the click through (non_consuming)
 // announces each one on Hyprland's event socket, and WatchClicks hears it.
-const clickEvent = "magpie-click"
+const (
+	clickEvent   = product.ID + "-click"
+	clickBinding = product.ID + "_click"
+)
 
 // ReportClicks has Hyprland announce every left click, until StopClicks.
 func ReportClicks() error {
-	return hyprctl("eval", `if magpie_click then magpie_click:remove() end magpie_click = hl.bind("mouse:272", function() hl.dispatch(hl.dsp.event("`+clickEvent+`")) end, { non_consuming = true })`)
+	return hyprctl("eval", `if `+clickBinding+` then `+clickBinding+`:remove() end `+clickBinding+` = hl.bind("mouse:272", function() hl.dispatch(hl.dsp.event("`+clickEvent+`")) end, { non_consuming = true })`)
 }
 
 // StopClicks takes the bind away again.
 func StopClicks() error {
-	return hyprctl("eval", `if magpie_click then magpie_click:remove() magpie_click = nil end`)
+	return hyprctl("eval", `if `+clickBinding+` then `+clickBinding+`:remove() `+clickBinding+` = nil end`)
 }
 
 // WatchClicks calls click on each click ReportClicks announces, for as long

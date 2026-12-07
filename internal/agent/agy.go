@@ -20,7 +20,7 @@ package agent
 // Google account, and remote control, which needs the sign-in, was gone;
 // a plain agy asked for GEMINI_API_KEY too). The model, the provider and
 // the custom models (the user's own and magpie's, since agy takes the key
-// whole) are in a file of magpie's beside it, magpie-settings.json, which
+// whole) are in a file of Pigeon's beside it, pigeon-settings.json, which
 // the launch hands agy as --settings for that one session. settings.json
 // stays the user's, and a plain agy, and `agy remote-control` or
 // --remote-control through the function, run on their Google sign-in.
@@ -76,7 +76,20 @@ func AgyLaunch(model string) string {
 }
 
 // agyOverride is the name of magpie's settings file in agy's folder.
-const agyOverride = "magpie-settings.json"
+const (
+	agyOverride       = "pigeon-settings.json"
+	agyMagpieOverride = "magpie-settings.json"
+)
+
+func agyMagpieConflict(at place, dir string) bool {
+	if isFile(filepath.Join(dir, agyMagpieOverride)) {
+		return true
+	}
+	if at.sys != nil {
+		return update.MagpieOwnsShellFunctionAt(agyDistroProfiles(at), "agy")
+	}
+	return update.MagpieOwnsShellFunction("agy")
+}
 
 // agySettingsFile is magpie's settings file for agy on this machine.
 func agySettingsFile() string {
@@ -391,7 +404,7 @@ func agyIn(at place) *Agent {
 	}
 	return &Agent{
 		ID: "agy", Name: "Antigravity CLI", Icon: "antigravity-color", Aliases: []string{"antigravity-cli"}, Spelled: prefixed, NoNames: true,
-		Bin: "agy", Dir: dir, Path: path,
+		Bin: "agy", Dir: dir, Path: path, magpieConflict: func() bool { return agyMagpieConflict(at, dir) },
 		ThroughApp: agyThroughApp(at),
 		Launch: func() string {
 			if v := get(); usesMagpie(v) {
@@ -414,6 +427,9 @@ func agyIn(at place) *Agent {
 			return s
 		},
 		Sync: func() error {
+			if agyMagpieConflict(at, dir) {
+				return nil
+			}
 			m, err := migrate()
 			if err != nil {
 				return err

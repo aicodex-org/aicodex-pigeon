@@ -13,6 +13,7 @@ import (
 	"github.com/yetone/magpie/internal/groupshare"
 	"github.com/yetone/magpie/internal/libshare"
 	"github.com/yetone/magpie/internal/plugin"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 )
 
@@ -135,7 +136,7 @@ func libView(link string, now time.Time) (view string, ok bool) {
 // magpie://instructions link, one that names an item or not.
 func isLibLink(link string) bool {
 	u, err := url.Parse(strings.TrimSpace(link))
-	if err != nil || !strings.EqualFold(u.Scheme, provider.Scheme) {
+	if err != nil || !product.SharedLinkScheme(u.Scheme) {
 		return false
 	}
 	host := strings.ToLower(u.Host + strings.Trim(u.Opaque+u.Path, "/"))
@@ -146,13 +147,13 @@ func isLibLink(link string) bool {
 // names a group or not.
 func isGroupLink(link string) bool {
 	u, err := url.Parse(strings.TrimSpace(link))
-	return err == nil && strings.EqualFold(u.Scheme, provider.Scheme) && strings.EqualFold(u.Host+strings.Trim(u.Opaque+u.Path, "/"), "group")
+	return err == nil && product.SharedLinkScheme(u.Scheme) && strings.EqualFold(u.Host+strings.Trim(u.Opaque+u.Path, "/"), "group")
 }
 
 // ImportLink is the link among a launch's arguments, if any.
 func ImportLink(args []string) string {
 	for _, a := range args {
-		if strings.HasPrefix(strings.ToLower(a), provider.Scheme+":") {
+		if strings.HasPrefix(strings.ToLower(a), product.Scheme+":") {
 			return a
 		}
 	}

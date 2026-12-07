@@ -82,7 +82,7 @@ type HubTool struct {
 // one `magpie mcp browser` for all of them.
 //
 // Base is the address a caller on another computer reaches the gateway
-// at (imageMCPBase: MAGPIE_PUBLIC_URL, else the Host it called), "" for
+// at (imageMCPBase: PIGEON_PUBLIC_URL, else the Host it called), "" for
 // one on this computer: Magpie Artifacts' links are made at it, as a
 // link to 127.0.0.1 opens nowhere but here (#7890). It names an address
 // in an answer and decides nothing.

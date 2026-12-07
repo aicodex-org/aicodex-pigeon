@@ -361,7 +361,7 @@ func TestCodexDriftReached(t *testing.T) {
 // an agent that one wired to its gateway is not drift here, while one wired
 // to neither still is.
 func TestDriftInstalledMagpie(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3426")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3426")
 	home, _ := codexHome(t, "", "")
 	cx := codex(home)
 	if err := cx.Apply("model", "fake/m1"); err != nil {
@@ -382,7 +382,7 @@ func TestDriftInstalledMagpie(t *testing.T) {
 // already read, not in a copy of the file and two strings of it: each
 // field's drift asked, 5 MB a poll of a Codex config.toml of 1.5 MB.
 func TestInstalledWiringReadsNoCopy(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3426")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3426")
 	home, _ := codexHome(t, "", "")
 	cx := codex(home)
 	var cfg strings.Builder

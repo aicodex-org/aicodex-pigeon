@@ -103,7 +103,7 @@ func Find() string {
 
 // InstallHint is what an error about a missing Claude Code adds: how to
 // have magpie download it.
-const InstallHint = "or run `magpie claude-code install` to download Anthropic's own build for magpie"
+const InstallHint = "or run `pigeon claude-code install` to download Anthropic's own build for Pigeon"
 
 // Platform is the name Anthropic's manifest gives the build for goos/goarch
 // (musl: a Linux whose C library is musl, as Alpine's).

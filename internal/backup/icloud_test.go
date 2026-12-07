@@ -61,7 +61,7 @@ func nameComputer(t *testing.T, name string) {
 }
 
 // iTialx on X (配置备份能支持 iCloud 吗): on a Mac with iCloud Drive on, it
-// is offered, and picked it is a folder for this computer in a magpie
+// is offered, and picked it is a folder for this computer in a pigeon
 // folder there, made then, where the backups go. Without iCloud Drive, or
 // off a Mac, it isn't offered and can't be picked.
 func TestAutoBackupToICloud(t *testing.T) {
@@ -82,15 +82,19 @@ func TestAutoBackupToICloud(t *testing.T) {
 	if v := AutoStatus(); !v.ICloud || v.ICloudPath != "" {
 		t.Fatalf("iCloud Drive on: %+v", v)
 	}
+	magpie := filepath.Join(root, "magpie", "Studio")
+	if err := os.MkdirAll(magpie, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	if err := UseICloud(); err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(root, "magpie", "Studio")
+	want := filepath.Join(root, "pigeon", "Studio")
 	if fi, err := os.Stat(want); err != nil || !fi.IsDir() {
 		t.Fatalf("the folder in iCloud Drive: %v", err)
 	}
 	v := AutoStatus()
-	if v.Dir != want || !v.Custom || v.ICloudPath != "magpie/Studio" || v.Inside {
+	if v.Dir != want || !v.Custom || v.ICloudPath != "pigeon/Studio" || v.Inside {
 		t.Fatalf("in iCloud Drive: %+v", v)
 	}
 	b, err := AutoTick(t0, "test")
@@ -99,6 +103,9 @@ func TestAutoBackupToICloud(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(want, b.Name)); err != nil {
 		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(magpie); err != nil || len(entries) != 0 {
+		t.Fatalf("Pigeon wrote into Magpie's backup folder: %v, %v", entries, err)
 	}
 	if l := autoList(t); len(l) != 1 || l[0].Name != b.Name {
 		t.Fatalf("listed %+v", l)
@@ -124,7 +131,7 @@ func TestAutoICloudEachMacItsOwn(t *testing.T) {
 	if err := UseICloud(); err != nil {
 		t.Fatal(err)
 	}
-	if v := AutoStatus(); v.ICloudPath != "magpie/Work- Mac-2" {
+	if v := AutoStatus(); v.ICloudPath != "pigeon/Work- Mac-2" {
 		t.Fatalf("folder %q", v.ICloudPath)
 	}
 	if err := SaveAuto(AutoConfig{Dir: AutoStatus().Dir, Keep: 3, Hours: 24}); err != nil {
@@ -139,7 +146,7 @@ func TestAutoICloudEachMacItsOwn(t *testing.T) {
 		t.Fatal(err)
 	}
 	// the other Mac backs up every hour after this one's first
-	other := filepath.Join(root, "magpie", "Home")
+	other := filepath.Join(root, "pigeon", "Home")
 	if err := os.MkdirAll(other, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -333,7 +340,7 @@ func TestAutoICloudSignedOut(t *testing.T) {
 		t.Fatal(err)
 	}
 	v := AutoStatus()
-	if v.Error != errNoICloud.Error() || v.ICloud || v.ICloudPath != "magpie/Studio" {
+	if v.Error != errNoICloud.Error() || v.ICloud || v.ICloudPath != "pigeon/Studio" {
 		t.Fatalf("signed out: %+v", v)
 	}
 	if b, err := AutoTick(t0, "test"); !errors.Is(err, errNoICloud) {

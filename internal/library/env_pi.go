@@ -28,7 +28,7 @@ import (
 
 // piEnvMark opens the file magpie writes (the mark pi_extension.go's
 // magpie.ts opens with too).
-const piEnvMark = "// magpie: written by magpie"
+const piEnvMark = "// pigeon: written by Pigeon"
 
 // piEnvLine holds the variables, one JSON object on one line.
 const piEnvLine = "const MAGPIE_ENV = "
@@ -52,7 +52,7 @@ export default function () {
 
 // piEnvPath is magpie's variables extension in Pi's agent folder dir.
 func piEnvPath(dir string) string {
-	return filepath.Join(dir, "extensions", "magpie-env.ts")
+	return filepath.Join(dir, "extensions", "pigeon-env.ts")
 }
 
 // readPiEnv is the variables magpie's extension at path sets: none when

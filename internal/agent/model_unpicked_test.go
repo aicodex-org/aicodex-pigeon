@@ -14,7 +14,7 @@ import (
 // kept the model the user had since unchecked. It goes on to the
 // provider's first pick, in each way magpie wires Codex: as its provider,
 // beside a ChatGPT sign-in (the CLI and the app read the same config) and
-// by its profile alone (codex -p magpie).
+// by its profile alone (codex -p pigeon).
 func TestCodexLeavesAModelUncheckedInItsProvider(t *testing.T) {
 	signedIn := `{"tokens":{"access_token":"x","id_token":"x.e30.x"}}`
 	for _, c := range []struct {
@@ -62,7 +62,7 @@ func TestCodexLeavesAModelUncheckedInItsProvider(t *testing.T) {
 			if got := model(); got != "sub/new" {
 				t.Fatalf("model = %q after sub/old was unchecked, want the provider's first pick sub/new:\n%s", got, readFile(path))
 			}
-			if l := readFile(filepath.Join(home, ".codex", "magpie-models.json")); c.auth == "" && (!strings.Contains(l, `"sub/new"`) || strings.Contains(l, `"sub/old"`)) {
+			if l := readFile(filepath.Join(home, ".codex", "pigeon-models.json")); c.auth == "" && (!strings.Contains(l, `"sub/new"`) || strings.Contains(l, `"sub/old"`)) {
 				t.Errorf("Codex's list is not the provider's picks:\n%s", l)
 			}
 		})

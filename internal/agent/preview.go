@@ -91,6 +91,9 @@ type LineDiff struct {
 // agent's files outside home, a WSL agent): the dialog then says it in
 // words.
 func DisconnectPreview(a *Agent, exe string) ([]FileChange, error) {
+	if a.ManagedByMagpie() {
+		return nil, nil
+	}
 	if a.Native != nil {
 		plan, err := a.Native.Disconnect()
 		if err != nil {

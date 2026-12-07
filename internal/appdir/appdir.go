@@ -1,10 +1,10 @@
 // Package appdir decides where magpie keeps its own files: the one place
 // every other package asks (#508).
 //
-// Installed, that is ~/.config/magpie ($XDG_CONFIG_HOME/magpie) for what
-// magpie keeps and ~/.cache/magpie ($XDG_CACHE_HOME/magpie) for what it
-// can fetch again, as it always was. Portable, when a folder named "data"
-// (or a file named ".portable") sits beside magpie, everything magpie
+// Installed, that is ~/.config/pigeon ($XDG_CONFIG_HOME/pigeon) for what
+// magpie keeps and ~/.cache/pigeon ($XDG_CACHE_HOME/pigeon) for what it
+// can fetch again, as it always was. Portable, when a folder named "pigeon-data"
+// (or a file named ".pigeon-portable") sits beside magpie, everything magpie
 // keeps goes into that data folder, its caches into data/cache and the
 // Windows webview's profile into data/webview2 (no Start-menu shortcut or
 // App Paths entry is made either), and
@@ -28,7 +28,7 @@
 // A data folder in a folder every app or download shares (/Applications on
 // a Mac; the home folder, Downloads, Desktop and Documents everywhere) is
 // taken for magpie's own only when it already holds magpie's files and the
-// installed folder doesn't, or with a ".portable" marker: a "data" folder
+// installed folder doesn't, or with a ".pigeon-portable" marker: a "pigeon-data" folder
 // there is as likely another app's or the user's own. Taking one showed a
 // user who had never asked for portable an empty magpie (#989), and wrote
 // magpie's files into a Downloads\data folder a Windows user's archiver
@@ -53,15 +53,17 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 const (
 	// DataName is the folder beside magpie that makes it portable and
 	// holds its files.
-	DataName = "data"
+	DataName = "pigeon-data"
 	// MarkerName is a file beside magpie that makes it portable too, its
 	// files then going into a data folder made beside it.
-	MarkerName = ".portable"
+	MarkerName = ".pigeon-portable"
 )
 
 var (
@@ -80,7 +82,7 @@ func Portable() string {
 		portable = Resolve(exe)
 		if portable == "" {
 			if data := Passed(exe); data != "" {
-				log.Printf("appdir: %s is beside magpie but not taken for its portable data: it is in a shared folder and %s has magpie's files too; a .portable file beside magpie makes it portable", data, installed())
+				log.Printf("appdir: %s is in a shared folder and %s already contains Pigeon data. To use the portable folder, place a .pigeon-portable marker beside Pigeon", data, installed())
 			}
 		}
 	})
@@ -135,7 +137,7 @@ func Passed(exe string) string {
 // is as likely another app's or the user's own, and either data holds none
 // of magpie's files or the installed folder holds them too. One who keeps
 // magpie portable there has its files in data and never ran it installed,
-// and keeps it portable; a ".portable" marker beside it makes it portable
+// and keeps it portable; a ".pigeon-portable" marker beside it makes it portable
 // whatever is there.
 //
 // A data folder in the place the system keeps a user folder moved off home
@@ -217,13 +219,13 @@ func sameAny(dir string, dirs []string) bool {
 // with no home folder.
 func installed() string {
 	if x := os.Getenv("XDG_CONFIG_HOME"); rooted(x) {
-		return filepath.Join(x, "magpie")
+		return filepath.Join(x, product.ID)
 	}
 	h, err := Home()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(h, ".config", "magpie")
+	return filepath.Join(h, ".config", product.ID)
 }
 
 // Beside is the folder a portable magpie run from exe keeps its data folder
@@ -237,7 +239,7 @@ func Beside(exe string) string {
 		return filepath.Dir(img)
 	}
 	dir := filepath.Dir(exe)
-	// …/Magpie.app/Contents/MacOS/magpie
+	// …/Pigeon.app/Contents/MacOS/pigeon
 	if filepath.Base(dir) == "MacOS" && filepath.Base(filepath.Dir(dir)) == "Contents" {
 		if app := filepath.Dir(filepath.Dir(dir)); strings.EqualFold(filepath.Ext(app), ".app") {
 			return filepath.Dir(app)
@@ -269,13 +271,13 @@ func Config() string {
 		return p
 	}
 	if x := os.Getenv("XDG_CONFIG_HOME"); rooted(x) {
-		return Join(x, "magpie")
+		return Join(x, product.ID)
 	}
-	return Join(Join(mustHome(), ".config"), "magpie")
+	return Join(Join(mustHome(), ".config"), product.ID)
 }
 
 // Redirected is the folder magpie keeps its files in when it is opened
-// from the Dock, the Start menu or a desktop launcher (~/.config/magpie),
+// from the Dock, the Start menu or a desktop launcher (~/.config/pigeon),
 // while this magpie reads them from another that XDG_CONFIG_HOME, set in
 // the shell it was run from, names; "" when they are the same, or magpie
 // is portable. A magpie run in such a shell sees none of what the app's
@@ -288,7 +290,7 @@ func Redirected() string {
 	if err != nil {
 		return ""
 	}
-	if def := filepath.Join(h, ".config", "magpie"); filepath.Clean(def) != filepath.Clean(Config()) {
+	if def := filepath.Join(h, ".config", product.ID); filepath.Clean(def) != filepath.Clean(Config()) {
 		return def
 	}
 	return ""
@@ -301,15 +303,15 @@ func Cache() string {
 		return Join(p, "cache")
 	}
 	if x := os.Getenv("XDG_CACHE_HOME"); rooted(x) {
-		return Join(x, "magpie")
+		return Join(x, product.ID)
 	}
-	return Join(Join(mustHome(), ".cache"), "magpie")
+	return Join(Join(mustHome(), ".cache"), product.ID)
 }
 
 // Logs is the folder the desktop app writes its log in, where each system
-// keeps an app's logs: ~/Library/Logs/magpie on a Mac (beside the launch
+// keeps an app's logs: ~/Library/Logs/pigeon on a Mac (beside the launch
 // agent's serve.log, `magpie daemon install`), %LOCALAPPDATA%\magpie\logs
-// on Windows, and $XDG_STATE_HOME/magpie (~/.local/state/magpie) elsewhere;
+// on Windows, and $XDG_STATE_HOME/pigeon (~/.local/state/pigeon) elsewhere;
 // portable, data/logs. A user asked for magpie's log finds it there
 // (rayem1w on X: the app opened from the Finder had written none).
 func Logs() string {
@@ -323,28 +325,22 @@ func logsOn(goos string) string {
 	}
 	switch goos {
 	case "darwin":
-		return filepath.Join(mustHome(), "Library", "Logs", "magpie")
+		return filepath.Join(mustHome(), "Library", "Logs", product.ID)
 	case "windows":
 		local := os.Getenv("LOCALAPPDATA")
 		if !rooted(local) {
 			local = filepath.Join(mustHome(), "AppData", "Local")
 		}
-		return filepath.Join(local, "magpie", "logs")
+		return filepath.Join(local, product.ID, "logs")
 	}
 	if x := os.Getenv("XDG_STATE_HOME"); rooted(x) {
-		return filepath.Join(x, "magpie")
+		return filepath.Join(x, product.ID)
 	}
-	return filepath.Join(mustHome(), ".local", "state", "magpie")
+	return filepath.Join(mustHome(), ".local", "state", product.ID)
 }
 
-// WebView is the folder the Windows webview (WebView2) keeps its profile
-// in — its cache, cookies and the pages' storage — or "" for its own
-// default. Installed, that default is %APPDATA%\<exe name>, as it always
-// was, so nothing kept there is lost; portable, it is data\webview2, so a
-// portable magpie leaves no magpie.exe folder in the user's AppData (#508).
-// A Windows magpie installed from a download under another name
-// (update.Settle) keeps the profile it had there: the WebViewNote beside
-// it names that folder.
+// WebView keeps the Windows webview profile under Pigeon's config so it
+// is shared by its download and installed copy, regardless of filename.
 func WebView() string {
 	if p := Portable(); p != "" {
 		return filepath.Join(p, "webview2")
@@ -352,32 +348,11 @@ func WebView() string {
 	if runtime.GOOS != "windows" {
 		return ""
 	}
-	exe, err := os.Executable()
-	if err != nil {
-		return ""
-	}
-	return noted(filepath.Join(filepath.Dir(exe), WebViewNote))
-}
-
-// WebViewNote is the file beside an installed Windows magpie naming the
-// webview profile it keeps, the one it had where it was downloaded.
-const WebViewNote = "webview-profile"
-
-// noted is the absolute folder the note at path names, "" when there is
-// no such note.
-func noted(path string) string {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	if p := strings.TrimSpace(string(b)); filepath.IsAbs(p) {
-		return p
-	}
-	return ""
+	return filepath.Join(Config(), "webview2")
 }
 
 // SystemCache is the cache folder the OS names for magpie
-// (~/Library/Caches/magpie on a Mac, %LocalAppData%\magpie on Windows),
+// (~/Library/Caches/pigeon on a Mac, %LocalAppData%\magpie on Windows),
 // which a few caches have always used; portable, it is Cache.
 func SystemCache() (string, error) {
 	if p := Portable(); p != "" {
@@ -387,5 +362,5 @@ func SystemCache() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(d, "magpie"), nil
+	return filepath.Join(d, product.ID), nil
 }

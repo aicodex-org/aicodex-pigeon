@@ -30,7 +30,7 @@ func TestSkillsFolderReadOnceForOldCopies(t *testing.T) {
 	}
 	// what a swap couldn't remove, of two skills, and one not magpie's
 	left := []string{oldPrefix("skill-03"), oldPrefix("skill-03") + "-2", oldPrefix("skill-17") + "-1"}
-	for _, o := range append(left, ".mine.magpie-older") {
+	for _, o := range append(left, ".mine.pigeon-older") {
 		skill(t, filepath.Join(dir, o), "old", "Old")
 	}
 
@@ -53,7 +53,7 @@ func TestSkillsFolderReadOnceForOldCopies(t *testing.T) {
 			t.Errorf("%s is still there after a sync: %v", o, err)
 		}
 	}
-	if _, err := os.Lstat(filepath.Join(dir, ".mine.magpie-older")); err != nil {
+	if _, err := os.Lstat(filepath.Join(dir, ".mine.pigeon-older")); err != nil {
 		t.Errorf("an entry that is no old copy was removed: %v", err)
 	}
 
@@ -70,19 +70,19 @@ func TestSkillsFolderReadOnceForOldCopies(t *testing.T) {
 
 func TestOldOf(t *testing.T) {
 	for n, want := range map[string]string{
-		".pdf.magpie-old":                "pdf",
-		".pdf.magpie-old-12":             "pdf",
-		".a.magpie-old.magpie-old":       "a.magpie-old",
-		".a.magpie-old.magpie-old-3":     "a.magpie-old",
-		".pdf.magpie-old-":               "",
-		".pdf.magpie-old-x":              "",
-		".pdf.magpie-older":              "",
-		"pdf.magpie-old":                 "",
-		"..magpie-old":                   "",
-		".pdf.magpie-next":               "",
-		".中文.magpie-old-1":               "中文",
-		".skill-03.magpie-old-2":         "skill-03",
-		".skill-03.magpie-old-2.magpie-": "",
+		".pdf.pigeon-old":                "pdf",
+		".pdf.pigeon-old-12":             "pdf",
+		".a.pigeon-old.pigeon-old":       "a.pigeon-old",
+		".a.pigeon-old.pigeon-old-3":     "a.pigeon-old",
+		".pdf.pigeon-old-":               "",
+		".pdf.pigeon-old-x":              "",
+		".pdf.pigeon-older":              "",
+		"pdf.pigeon-old":                 "",
+		"..pigeon-old":                   "",
+		".pdf.pigeon-next":               "",
+		".中文.pigeon-old-1":               "中文",
+		".skill-03.pigeon-old-2":         "skill-03",
+		".skill-03.pigeon-old-2.magpie-": "",
 	} {
 		got, ok := oldOf(n)
 		if got != want || ok != (want != "") {

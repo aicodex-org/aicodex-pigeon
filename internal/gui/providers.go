@@ -939,7 +939,7 @@ type gatewayJSON struct {
 	URL     string   `json:"url"`
 	LAN     bool     `json:"lan"`
 	LANURLs []string `json:"lanURLs,omitempty"`
-	// PublicURL is MAGPIE_PUBLIC_URL when it is among LANURLs: Connect
+	// PublicURL is PIGEON_PUBLIC_URL when it is among LANURLs: Connect
 	// starts there until the user picks an address (#1551)
 	PublicURL string `json:"publicURL,omitempty"`
 	// PublicKind is gateway.URLKind's of PublicURL, which Connect and

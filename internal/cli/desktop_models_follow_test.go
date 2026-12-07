@@ -44,7 +44,7 @@ func TestDesktopProfileFollowsModelsAddedInTheApp(t *testing.T) {
 			t.Fatalf("%s: %d %s", path, rec.Code, rec.Body)
 		}
 	}
-	prof := filepath.Join(desktopdir.Find(runtime.GOOS, home, os.Getenv).ThreeP, "configLibrary", "00000000-0000-4000-8000-6d6167706965.json")
+	prof := filepath.Join(desktopdir.Find(runtime.GOOS, home, os.Getenv).ThreeP, "configLibrary", "00000000-0000-4000-8000-706967656f6e.json")
 	names := func() string {
 		raw, _ := edit.GetJSONRaw(prof, "inferenceModels")
 		var list []struct{ Name, LabelOverride string }

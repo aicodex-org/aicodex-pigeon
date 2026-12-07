@@ -1,12 +1,12 @@
 package uninstall
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/yetone/magpie/internal/appdir"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // dataHome is where the app's desktop entry, icon and WebKitGTK's data
@@ -19,15 +19,14 @@ func dataHome() string {
 	return filepath.Join(h, ".local", "share")
 }
 
-// unregisterScheme takes out the desktop entry the app made for magpie://
+// unregisterScheme takes out the desktop entry the app made for pigeon://
 // links while it runs exe, or an exe that is gone, and its icon with it.
 func unregisterScheme(exe string) error {
-	_, err := removeEntry("magpie-ccswitch.desktop", exe)
-	gone, err2 := removeEntry("magpie.desktop", exe)
+	gone, err := removeEntry(product.ID+".desktop", exe)
 	if gone {
-		_ = os.Remove(filepath.Join(dataHome(), "icons", "hicolor", "256x256", "apps", "magpie.png"))
+		_ = os.Remove(filepath.Join(dataHome(), "icons", "hicolor", "256x256", "apps", product.ID+".png"))
 	}
-	return errors.Join(err, err2)
+	return err
 }
 
 // removeEntry takes out one of the app's desktop entries while it runs exe,
@@ -57,5 +56,5 @@ func webData() []string {
 	if appdir.Portable() != "" {
 		return nil
 	}
-	return []string{filepath.Join(dataHome(), "magpie")}
+	return []string{filepath.Join(dataHome(), product.ID)}
 }

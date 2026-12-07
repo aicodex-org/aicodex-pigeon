@@ -150,7 +150,7 @@ func restartWebViewOld(mode, id string, report func(string, ...any)) {
 			time.Sleep(time.Second)
 			self, _ := os.Executable()
 			cmd := proc.Command(self, "-test.run=^$")
-			cmd.Env = append(os.Environ(), "MAGPIE_REPLACES="+strconv.Itoa(os.Getpid()),
+			cmd.Env = append(os.Environ(), "PIGEON_REPLACES="+strconv.Itoa(os.Getpid()),
 				testRestartWebViewEnv+"=new,"+strings.SplitN(os.Getenv(testRestartWebViewEnv), ",", 2)[1])
 			if cmd.SysProcAttr == nil {
 				cmd.SysProcAttr = &syscall.SysProcAttr{}
@@ -177,7 +177,7 @@ func restartWebViewOld(mode, id string, report func(string, ...any)) {
 func restartWebViewNew(id string, report func(string, ...any), end func(bool)) {
 	dir := webView2Dir()
 	// what happens to the old one, for the record
-	if pid, err := strconv.Atoi(os.Getenv("MAGPIE_REPLACES")); err == nil {
+	if pid, err := strconv.Atoi(os.Getenv("PIGEON_REPLACES")); err == nil {
 		go func() {
 			if h, err := windows.OpenProcess(windows.SYNCHRONIZE, false, uint32(pid)); err == nil {
 				windows.WaitForSingleObject(h, windows.INFINITE)

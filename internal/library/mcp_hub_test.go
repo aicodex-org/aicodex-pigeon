@@ -949,7 +949,7 @@ func TestKeepsSession(t *testing.T) {
 		s    Server
 		want bool
 	}{
-		{Server{Transport: "stdio", Command: "/Applications/Magpie.app/Contents/MacOS/magpie", Args: []string{"mcp", "browser"}}, true},
+		{Server{Transport: "stdio", Command: "/Applications/Pigeon.app/Contents/MacOS/pigeon", Args: []string{"mcp", "browser"}}, true},
 		{Server{Transport: "stdio", Command: "magpie", Args: []string{"mcp", "image"}}, false},
 		{Server{Transport: "http", URL: "http://10.0.0.2:3425/mcp/magpie/hub"}, true},
 		{Server{Transport: "http", URL: "http://10.0.0.2:3425/mcp/magpie/hub/claude"}, true},
@@ -1091,7 +1091,7 @@ func TestHubRunsNoOwnServerForAKeyFromElsewhere(t *testing.T) {
 		{[]string{"mcp", "browser"}, ""},
 		{[]string{"-y", "mcp", "image"}, ""},
 	} {
-		s := Server{Name: "x", Transport: "stdio", Command: "/Applications/Magpie.app/Contents/MacOS/magpie", Args: c.args, DisabledTools: []string{"t"}}
+		s := Server{Name: "x", Transport: "stdio", Command: "/Applications/Pigeon.app/Contents/MacOS/pigeon", Args: c.args, DisabledTools: []string{"t"}}
 		if got := hubServerOf(&s); got.Own != c.own || !slices.Equal(got.Off, []string{"t"}) {
 			t.Errorf("%v: own %q off %v, want %q", c.args, got.Own, got.Off, c.own)
 		}

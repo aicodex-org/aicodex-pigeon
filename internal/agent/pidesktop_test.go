@@ -270,7 +270,7 @@ func TestPIDesktopProvider(t *testing.T) {
 	}
 
 	// a new gateway address moves the row and its key
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3999")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:3999")
 	if err := a.Sync(); err != nil {
 		t.Fatal(err)
 	}
@@ -550,7 +550,7 @@ func TestPIDesktopRestart(t *testing.T) {
 // row to the new port behind the same prefix, and "" puts it on the
 // gateway again.
 func TestPIDesktopThrough(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	home := syncHome(t)
 	t.Setenv("PI_DESKTOP_DATA_DIR", "")
 	piDesktopOS = "linux"

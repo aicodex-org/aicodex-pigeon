@@ -42,9 +42,9 @@ window.askUninstallNow = function (a) {
   head.append(icon(a.icon), el("b", "", t("Uninstall {agent}?", { agent: a.name })));
   const cmd = el("code", "ag-code un-cmd", c.uninstall);
   const notes = [el("p", "ag-note", t("{agent}'s own folder, settings and sign-in stay.", { agent: a.name }))];
-  if (a.wired) notes.push(el("p", "ag-note", t("magpie is taken out of its config, as Disconnect does.")));
+  if (a.wired) notes.push(el("p", "ag-note", t("Pigeon is taken out of its config, as Disconnect does.")));
   if (c.admin) notes.push(el("p", "ag-note", t("Windows asks for an administrator first.")));
-  const [keep, box] = tick(t("Also remove {agent}'s sessions from magpie", { agent: a.name }), false);
+  const [keep, box] = tick(t("Also remove {agent}'s sessions from Pigeon", { agent: a.name }), false);
   keep.classList.add("un-sessions");
   const err = el("p", "un-err");
   const out = el("pre", "un-out");
@@ -60,9 +60,9 @@ window.askUninstallNow = function (a) {
     try {
       const r = await api("agents/uninstall/" + encodeURIComponent(a.id), { sessions: box.checked });
       closeConfirmAsk();
-      if (r.still) status(t("{agent} is still found at {path}: another copy, installed some other way. magpie left it as it is.", { agent: a.name, path: r.still }), "warn", 12000);
-      else if (r.disconnectError) status(t("{agent} was uninstalled, but magpie couldn't be taken out of its config: {why}", { agent: a.name, why: r.disconnectError }), "warn", 12000);
-      else saidOk(r.trashed?.deleted.length ? t("{agent} was uninstalled, and {n} of its sessions moved to magpie's trash", { agent: a.name, n: r.trashed.deleted.length }) : t("{agent} was uninstalled", { agent: a.name }));
+      if (r.still) status(t("{agent} is still found at {path}: another copy, installed some other way. Pigeon left it as it is.", { agent: a.name, path: r.still }), "warn", 12000);
+      else if (r.disconnectError) status(t("{agent} was uninstalled, but Pigeon couldn't be taken out of its config: {why}", { agent: a.name, why: r.disconnectError }), "warn", 12000);
+      else saidOk(r.trashed?.deleted.length ? t("{agent} was uninstalled, and {n} of its sessions moved to Pigeon's trash", { agent: a.name, n: r.trashed.deleted.length }) : t("{agent} was uninstalled", { agent: a.name }));
       try { state = await api("state"); } catch {}
       renderAgents();
       loadCLIs();

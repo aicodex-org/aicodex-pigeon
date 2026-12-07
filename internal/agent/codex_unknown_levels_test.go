@@ -11,7 +11,7 @@ import (
 
 // ccdcn on X: in the Codex app, the models of a provider the user added
 // (XJAI's model-code, model-work, model-test), which nothing magpie reads
-// knows, had no reasoning effort to pick. magpie-models.json, which Codex
+// knows, had no reasoning effort to pick. pigeon-models.json, which Codex
 // reads them from, now offers them low, medium and high, as GET
 // /v1/codex/models does (provider.CodexEfforts).
 func TestCodexCatalogOffersUnknownModelsLevels(t *testing.T) {
@@ -32,7 +32,7 @@ func TestCodexCatalogOffersUnknownModelsLevels(t *testing.T) {
 			} `json:"supported_reasoning_levels"`
 		} `json:"models"`
 	}
-	raw := readFile(filepath.Join(home, ".codex", "magpie-models.json"))
+	raw := readFile(filepath.Join(home, ".codex", "pigeon-models.json"))
 	if err := json.Unmarshal([]byte(raw), &got); err != nil {
 		t.Fatalf("%v: %s", err, raw)
 	}
@@ -52,7 +52,7 @@ func TestCodexCatalogOffersUnknownModelsLevels(t *testing.T) {
 		}
 	}
 	if seen != 3 {
-		t.Errorf("%d of XJAI's models in magpie-models.json: %s", seen, raw)
+		t.Errorf("%d of XJAI's models in pigeon-models.json: %s", seen, raw)
 	}
 	// and magpie's own effort control for Codex offers the same, Ultra
 	// included (EDwinpzy on Discord)

@@ -107,7 +107,7 @@ func TestClaudeLaunchFileTakesTheSharedKey(t *testing.T) {
 	if _, err := ClaudeLaunch(home); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MAGPIE_ADDR", "172.23.80.1:3425")
+	t.Setenv("PIGEON_ADDR", "172.23.80.1:3425")
 	if err := access.ConfigureLAN(true, false); err != nil {
 		t.Fatal(err)
 	}

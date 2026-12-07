@@ -37,7 +37,7 @@ var linuxAnchors = func() (dir, rebuild string) {
 	return "", ""
 }
 
-const linuxAnchorName = "magpie-local-ca.crt"
+const linuxAnchorName = "pigeon-local-ca.crt"
 
 // linuxBundles are the files the system's roots are read from, as Go
 // reads them; read again at each ask, as a process's own roots are read
@@ -54,7 +54,7 @@ var linuxBundles = []string{
 // trustAsAdmin runs a script as root behind polkit's prompt; a test
 // stands in for it.
 var trustAsAdmin = func(script string) error {
-	return update.AsAdmin("magpie is adding its local CA to this computer's trusted certificates.", script)
+	return update.AsAdmin("Pigeon is adding its local CA to this computer's trusted certificates.", script)
 }
 
 // hasPkexec: polkit can ask for the password. A var for the tests.
@@ -95,7 +95,7 @@ func untrustCommand() string {
 	return ""
 }
 
-var errNoAnchors = errors.New("magpie doesn't know where this system keeps its trusted certificates: add the local CA's file to them by hand")
+var errNoAnchors = errors.New("Pigeon doesn't know where this system keeps its trusted certificates: add the local CA's file to them by hand")
 
 func asRoot(script string) error {
 	if script == "" {

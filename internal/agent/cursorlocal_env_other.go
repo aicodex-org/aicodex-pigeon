@@ -20,7 +20,7 @@ func cursorLocalEnvD() string {
 		home, _ := os.UserHomeDir()
 		cfg = filepath.Join(home, ".config")
 	}
-	return filepath.Join(cfg, "environment.d", "magpie-cursor-local.conf")
+	return filepath.Join(cfg, "environment.d", "pigeon-cursor-local.conf")
 }
 
 // setUserEnv writes the variables to environment.d, for the sessions from

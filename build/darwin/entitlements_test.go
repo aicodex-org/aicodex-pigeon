@@ -58,51 +58,56 @@ func plistDict(t *testing.T, name string) map[string]string {
 	}
 }
 
-// An MCP server, agent or tool magpie starts is magpie's child, so macOS
-// asks about its Apple Events on magpie's behalf. Under the hardened
+// An MCP server, agent or tool Pigeon starts is its child, so macOS
+// asks about its Apple Events on Pigeon's behalf. Under the hardened
 // runtime a signed app sends them only with the apple-events entitlement
 // and an NSAppleEventsUsageDescription; without either, every event fails
-// with -1743 (errAEEventNotPermitted) and no prompt is shown (ppt-mcp
-// driving PowerPoint on v0.1.5326). yetone/magpie-releases signs
-// magpie.app with magpie.entitlements.
+// with -1743 (errAEEventNotPermitted) and no prompt is shown.
 func TestAppSendsAppleEvents(t *testing.T) {
-	ent := plistDict(t, "magpie.entitlements")
+	ent := plistDict(t, "pigeon.entitlements")
 	if ent["com.apple.security.automation.apple-events"] != "true" {
-		t.Errorf("magpie.entitlements: com.apple.security.automation.apple-events = %q, want true (%v)", ent["com.apple.security.automation.apple-events"], ent)
+		t.Errorf("pigeon.entitlements: com.apple.security.automation.apple-events = %q, want true (%v)", ent["com.apple.security.automation.apple-events"], ent)
 	}
 	info := plistDict(t, "Info.plist")
-	if info["CFBundleIdentifier"] != "com.yetone.magpie" {
-		t.Fatalf("Info.plist read wrong: CFBundleIdentifier = %q (%v)", info["CFBundleIdentifier"], info)
-	}
 	if strings.TrimSpace(info["NSAppleEventsUsageDescription"]) == "" {
 		t.Errorf("Info.plist has no NSAppleEventsUsageDescription (%v)", info)
 	}
 }
 
-// macOS asks to let magpie find devices on the local network when it, or
-// a program it starts, first reaches one: a Remote magpie, a model served
-// on the network. The ask says why only with an
-// NSLocalNetworkUsageDescription (Apple's TN3179), which magpie didn't
-// have (dannisun0412, #8280).
+// macOS needs NSLocalNetworkUsageDescription to explain why the app
+// requests access to network devices (Apple's TN3179).
 func TestAppSaysWhyItUsesTheLocalNetwork(t *testing.T) {
 	info := plistDict(t, "Info.plist")
-	if info["CFBundleIdentifier"] != "com.yetone.magpie" {
-		t.Fatalf("Info.plist read wrong: CFBundleIdentifier = %q (%v)", info["CFBundleIdentifier"], info)
-	}
 	if strings.TrimSpace(info["NSLocalNetworkUsageDescription"]) == "" {
 		t.Errorf("Info.plist has no NSLocalNetworkUsageDescription (%v)", info)
 	}
 }
 
+func TestBundleHasPigeonIdentity(t *testing.T) {
+	want := map[string]string{
+		"CFBundleIdentifier":  "com.leagsoft.pigeon",
+		"CFBundleName":        "aicodex-pigeon",
+		"CFBundleDisplayName": "联软信鸽",
+		"CFBundleExecutable":  "pigeon",
+		"CFBundleIconFile":    "pigeon.icns",
+	}
+	info := plistDict(t, "Info.plist")
+	for key, value := range want {
+		if got := info[key]; got != value {
+			t.Errorf("%s = %q, want %q", key, got, value)
+		}
+	}
+}
+
 // Each entitlement was added on purpose: a new key changes what macOS
-// lets magpie, and everything it starts, do.
+// lets Pigeon, and everything it starts, do.
 func TestEntitlementsKnown(t *testing.T) {
 	known := map[string]bool{
 		"com.apple.security.automation.apple-events": true,
 	}
-	for k := range plistDict(t, "magpie.entitlements") {
+	for k := range plistDict(t, "pigeon.entitlements") {
 		if !known[k] {
-			t.Errorf("magpie.entitlements has %s: add it to known here, with why", k)
+			t.Errorf("pigeon.entitlements has %s: add it to known here, with why", k)
 		}
 	}
 }

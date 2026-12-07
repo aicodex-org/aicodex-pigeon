@@ -182,7 +182,7 @@ func TestHelpOnEveryCommandDoesNothing(t *testing.T) {
 				if err != nil {
 					t.Errorf("magpie %s: %v", strings.Join(args, " "), err)
 				}
-				if !strings.Contains(out, "magpie") && !strings.Contains(out, "usage") {
+				if !strings.Contains(strings.ToLower(out), "pigeon") && !strings.Contains(out, "magpie") && !strings.Contains(out, "usage") {
 					t.Errorf("magpie %s printed no usage: %q", strings.Join(args, " "), out)
 				}
 				if got := tree(t, root); !reflect.DeepEqual(got, before) {
@@ -230,7 +230,7 @@ func TestAgentHelpLeavesSnowWired(t *testing.T) {
 		{"snow", "--help"}, {"snow", "-h"}, {"snow", "help"}, {"snow", "model", "--help"}, {"snow-cli", "--help"},
 	} {
 		out, err := runOut(t, args...)
-		if err != nil || !strings.Contains(out, "magpie snow <model>") {
+		if err != nil || !strings.Contains(out, "pigeon snow <model>") {
 			t.Errorf("magpie %s: %v %q", strings.Join(args, " "), err, out)
 		}
 		if got := tree(t, dir); !reflect.DeepEqual(got, before) {

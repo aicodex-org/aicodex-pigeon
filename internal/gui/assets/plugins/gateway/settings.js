@@ -21,10 +21,10 @@ renderReplies = function (s, keep) {
 };
 
 // renderPort: the gateway's address on this computer (Magic_zero on Discord:
-// 3425 taken by another program, or one easier to tell apart). Only its
+// 9545 taken by another program, or one easier to tell apart). Only its
 // port, 1024 up, is typed here; magpie moves its gateway there and every
 // agent it connected with it, or says why it can't (another program has
-// it). MAGPIE_ADDR, a whole host:port, comes first and the field shows it,
+// it). PIGEON_ADDR, a whole host:port, comes first and the field shows it,
 // off, the row titled an address then (Chicring on Discord: the row was
 // titled a port while it showed one).
 let portDraft = { value: null, err: "" };
@@ -42,15 +42,15 @@ function renderPort(s) {
   const box = $("#portList");
   const r = el("div", "row pref port-row");
   const who = el("div", "who");
-  // a port is all that is typed here, so it is called one; MAGPIE_ADDR's
+  // a port is all that is typed here, so it is called one; PIGEON_ADDR's
   // whole host:port is an address (the owner, 11-12: the row titled an
-  // address over a field that takes 3425)
+  // address over a field that takes 9545)
   const title = t(s.addrEnv ? "Gateway address" : "Gateway port");
   who.append(el("div", "name", title));
   const sub = el("div", "sub");
   const d = portDraft;
-  const now = s.addrEnv ? "" : String(s.port || 3425);
-  const field = input(d.value ?? now, "3425");
+  const now = s.addrEnv ? "" : String(s.port || 9545);
+  const field = input(d.value ?? now, "9545");
   field.className = "words gateway-port";
   field.inputMode = "numeric";
   field.setAttribute("aria-label", title);
@@ -58,11 +58,11 @@ function renderPort(s) {
   if (s.addrEnv) {
     field.value = s.addrEnv;
     field.disabled = save.disabled = true;
-    sub.textContent = t("MAGPIE_ADDR={addr} sets the gateway’s whole address, host:port: unset it to set the port here", { addr: s.addrEnv });
+    sub.textContent = t("PIGEON_ADDR={addr} sets the gateway’s whole address, host:port: unset it to set the port here", { addr: s.addrEnv });
   } else if (d.err) {
     sub.textContent = d.err;
     sub.classList.add("err");
-  } else sub.textContent = t("Only the port is set here, 1024 to 65535; MAGPIE_ADDR=host:port sets the whole address instead. Agents magpie connected move with it. Now {url}", { url: s.gateway || "" });
+  } else sub.textContent = t("Only the port is set here, 1024 to 65535; PIGEON_ADDR=host:port sets the whole address instead. Agents magpie connected move with it. Now {url}", { url: s.gateway || "" });
   who.append(sub);
   save.onclick = () => {
     const p = Number(field.value.trim());
@@ -70,7 +70,7 @@ function renderPort(s) {
       d.value = field.value; d.err = t("A port is a number from 1024 to 65535");
       return renderPort(s);
     }
-    if (p === (s.port || 3425)) { d.value = null; d.err = ""; return renderPort(s); }
+    if (p === (s.port || 9545)) { d.value = null; d.err = ""; return renderPort(s); }
     save.disabled = true;
     writingPrefs(api("settings/port", { port: p }).then((res) => res.settings && (prefs = res.settings, res)))
       .then((res) => {
@@ -268,7 +268,7 @@ function renderCORS(s) {
 // all (lc on Discord: magpie in Docker on a public host), as IPs and CIDR
 // ranges, under Share on local network — a row to add one, and one row
 // each to take it away. None listed lets every address in, with a gateway
-// key, as before; this computer is always let in. MAGPIE_ALLOW_IPS, where
+// key, as before; this computer is always let in. PIGEON_ALLOW_IPS, where
 // set, is the list, shown and not edited here.
 // A list that would shut out the page saving it names the address magpie
 // sees the page from (Mathresearcher on Discord: which address?), and
@@ -279,7 +279,7 @@ function allowSays(m) {
   if (/is not an IP address/.test(m)) return t("Write an address as 203.0.113.7, or a range as 10.0.0.0/8 or 2001:db8::/32");
   const out = /shut out (\S+), the address/.exec(m);
   if (out) return t("That list leaves out {addr}, the address magpie sees this page open from: add it first, or this page can’t reach magpie", { addr: out[1] });
-  if (/MAGPIE_ALLOW_IPS/.test(m)) return t("MAGPIE_ALLOW_IPS sets this list; change it there");
+  if (/PIGEON_ALLOW_IPS/.test(m)) return t("PIGEON_ALLOW_IPS sets this list; change it there");
   return t(m);
 }
 function renderAllow(s) {
@@ -299,7 +299,7 @@ function renderAllow(s) {
     });
   const r = el("div", "row pref rule-row");
   const who = el("div", "who");
-  const sub = d.err || (env ? t("Set by MAGPIE_ALLOW_IPS. Other computers reach magpie only from these addresses, even with a gateway key; this computer always can")
+  const sub = d.err || (env ? t("Set by PIGEON_ALLOW_IPS. Other computers reach magpie only from these addresses, even with a gateway key; this computer always can")
     : t("Other computers reach magpie only from these addresses or ranges (CIDR), even with a gateway key; this computer always can. None listed lets every address in"));
   who.append(el("div", "name", t("Allowed addresses")), el("div", "sub" + (d.err ? " err" : ""), sub));
   // the address the refusal named, added to the list that was refused in
@@ -561,13 +561,13 @@ try { lanWant = localStorage.getItem("magpie.lanAddress") || ""; } catch {}
 // host's, so the gateway is offered there, on its port. Other containers
 // on the host reach it at the host's Docker bridge address, the
 // container's default route (jiezhengj on Discord: other containers on a
-// NAS needed http://172.17.0.1:3425), which follows, said to be theirs.
+// NAS needed http://172.17.0.1:9545), which follows, said to be theirs.
 //
 // In a LazyCat app (lazy: its domain, and whether the box's LAN addresses
 // are listed), the domain serves only devices with LazyCat's client, and
 // on a bridge network the box's LAN address isn't known, nor is the port
 // there: the line says how to get it there (mtoolstec on X wanted
-// http://192.168.0.100:3425/v1 and was offered the domain and the
+// http://192.168.0.100:9545/v1 and was offered the domain and the
 // container bridge's 172.28.3.65).
 function lanShown(urls, container, bridge, lazy = {}) {
   if (lazy.url && !lazy.box) {
@@ -580,11 +580,11 @@ function lanShown(urls, container, bridge, lazy = {}) {
   const host = location.hostname, at = urls[0] || bridge ? new URL(urls[0] || bridge) : null;
   if (web && host && at?.port && !/^(localhost|127\.|\[::1\]$)/.test(host))
     return { urls: [at.protocol + "//" + host + ":" + at.port, ...others], others, // an IPv6 hostname comes bracketed
-      sub: others.length ? t("Other devices use the host’s address this page was opened at, and other containers on this host the host’s Docker bridge address, both on the gateway’s port; MAGPIE_PUBLIC_URL sets another")
-        : t("Where this page was opened, on the gateway’s port; MAGPIE_PUBLIC_URL sets another") };
+      sub: others.length ? t("Other devices use the host’s address this page was opened at, and other containers on this host the host’s Docker bridge address, both on the gateway’s port; PIGEON_PUBLIC_URL sets another")
+        : t("Where this page was opened, on the gateway’s port; PIGEON_PUBLIC_URL sets another") };
   if (others.length) return { urls: others, others,
-    sub: t("Other containers on this host use the host’s Docker bridge address, on the gateway’s port; other devices use the host’s own, which MAGPIE_PUBLIC_URL puts here") };
-  return { urls, others, sub: t("The container’s own addresses, which other devices can’t reach: set MAGPIE_PUBLIC_URL to the host’s") };
+    sub: t("Other containers on this host use the host’s Docker bridge address, on the gateway’s port; other devices use the host’s own, which PIGEON_PUBLIC_URL puts here") };
+  return { urls, others, sub: t("The container’s own addresses, which other devices can’t reach: set PIGEON_PUBLIC_URL to the host’s") };
 }
 // gwLAN: lanShown for the gateway's read (providers', or boot.js's line),
 // which says whether its addresses are a container's and where other
@@ -594,15 +594,15 @@ function gwLAN(g) {
     { url: g?.lazyCat || "", box: !!g?.lazyCatBox });
 }
 // lazyPort: the gateway's port, for the LazyCat line: its listen address'
-// (bootPrefs or Settings' gateway), 3425 when it names none
+// (bootPrefs or Settings' gateway), 9545 when it names none
 function lazyPort() {
   const at = prefs?.gateway || sideGwAt?.url || "";
-  return /:(\d+)\/?$/.exec(at)?.[1] || "3425";
+  return /:(\d+)\/?$/.exec(at)?.[1] || "9545";
 }
 // addrWho: the words every list of the gateway's addresses names one by,
 // for g (providers' gateway, or Settings' read as one): this computer's,
 // the one other containers on this host use, one on the internet, and
-// MAGPIE_PUBLIC_URL by its kind, a private address being the local
+// PIGEON_PUBLIC_URL by its kind, a private address being the local
 // network's like the rest. jiezhengj on Discord: Connect called the NAS's
 // 192.168.31.218 "Public address" (公网地址) and the Docker bridge's
 // 172.17.0.1 "Local network", while the list above it said otherwise.
@@ -614,7 +614,7 @@ function addrWho(g, u, others = []) {
   if (u === g.publicURL && g.publicKind !== "local") return t("Public address");
   return t("Local network");
 }
-// pubWho: About's MAGPIE_PUBLIC_URL row, from /api/settings, by addrWho
+// pubWho: About's PIGEON_PUBLIC_URL row, from /api/settings, by addrWho
 // (a private address is the local network's; jiezhengj on Discord)
 function pubWho(s) {
   return addrWho({ url: s.gateway, publicURL: s.publicURL, publicKind: s.publicKind, lanPublic: s.lanPublic, lazyCat: s.lanLazyCat }, s.publicURL,
@@ -627,11 +627,11 @@ function gwFar(g) {
   return far.length ? far : urls;
 }
 // sideLAN: where other machines reach the gateway while it is shared, for
-// the sidebar's line (coeo91 on Discord): MAGPIE_PUBLIC_URL, else the
+// the sidebar's line (coeo91 on Discord): PIGEON_PUBLIC_URL, else the
 // address picked here, else the first
 function sideLAN(g) {
   const u = gwFar(g);
-  // a LazyCat app's domain is MAGPIE_PUBLIC_URL's too, and the box's LAN
+  // a LazyCat app's domain is PIGEON_PUBLIC_URL's too, and the box's LAN
   // address before it is the one other devices use
   const pub = g.publicURL && !(g.lazyCatBox && g.publicURL === g.lazyCat) ? g.publicURL : "";
   return u[0] && (pub || (u.includes(lanWant) ? lanWant : u[0]));
@@ -653,7 +653,7 @@ function mcpLan() {
 // is no far address, and mcpAddress goes on as before
 function mcpBase(s) {
   const far = mcpFar(s);
-  return far && (mcpLan() ? far.url : s.gateway || providers?.gateway?.url || `http://127.0.0.1:${s.port || 3425}`);
+  return far && (mcpLan() ? far.url : s.gateway || providers?.gateway?.url || `http://127.0.0.1:${s.port || 9545}`);
 }
 // mcpWhere: the This computer / far address switch beside an MCP server's
 // address, none while there is only one; redo draws the page again
@@ -693,7 +693,7 @@ function sideGwRead() {
 // the address shown from the start, not only once a page has read the
 // providers: read for the sidebar only while there is one
 if (mode === "window") setTimeout(() => { sideGwRead.due = true; sideGwRead(); }, 1500);
-// the gateway moved outside the page (MAGPIE_ADDR, settings.json's port):
+// the gateway moved outside the page (PIGEON_ADDR, settings.json's port):
 // each read of the state (app.js load) names gateway.URL(), and a line that
 // names another address, or the list read early for it, is read again as
 // at boot (#8856). The boot line's list still on its way is waited for: it
@@ -728,16 +728,16 @@ function renderLAN(s) {
     if (ns.rekeyed) status(ns.rekeyed, "err");
   })
     .catch((e) => { status(t(e.message), "err"); renderSettings(); });
-  // MAGPIE_ADDR on the network (Docker's image, a service that carried
+  // PIGEON_ADDR on the network (Docker's image, a service that carried
   // it) listens there whatever the switch says: the row says it is on, and
   // what turns it off (rael_tao on X: Off, and still [::] after a restart)
   if (s.onNetwork && !s.lan) {
-    const port = (s.addrEnv || "").split(":").pop() || String(s.port || 3425);
+    const port = (s.addrEnv || "").split(":").pop() || String(s.port || 9545);
     const on = segs([["off", t("Off")], ["on", t("On")]], "on", () => {});
     for (const b of on.querySelectorAll("button")) b.disabled = true;
     row(t("Share on local network"), s.inContainer
-      ? t("MAGPIE_ADDR={addr} listens on every address in this container: publish the port as -p 127.0.0.1:{port}:{port} to keep the gateway on this computer", { addr: s.addrEnv, port })
-      : t("MAGPIE_ADDR={addr} has the gateway listen on the network whatever is set here: set it to 127.0.0.1:{port}, or unset it, and restart magpie to keep the gateway on this computer", { addr: s.addrEnv, port }), "", on);
+      ? t("PIGEON_ADDR={addr} listens on every address in this container: publish the port as -p 127.0.0.1:{port}:{port} to keep the gateway on this computer", { addr: s.addrEnv, port })
+      : t("PIGEON_ADDR={addr} has the gateway listen on the network whatever is set here: set it to 127.0.0.1:{port}, or unset it, and restart magpie to keep the gateway on this computer", { addr: s.addrEnv, port }), "", on);
     return;
   }
   row(t("Share on local network"), t("Agents on other computers on this network, or through a tunnel to this one such as Cloudflare Tunnel, can use magpie’s models with a gateway key from Gateway"), "",
@@ -898,7 +898,7 @@ function renderWebPage(asked) {
     const rekey = el("button", "text", t("New key"));
     rekey.onclick = () => set({ newKey: true });
     row(t("Link"), why, box2, rekey).classList.add("web-page-link-row");
-    const field = input(webPagePort ?? String(s.port), "3430");
+    const field = input(webPagePort ?? String(s.port), "9550");
     field.className = "words gateway-port";
     field.inputMode = "numeric";
     field.setAttribute("aria-label", t("Port"));
@@ -930,7 +930,7 @@ let remoteState = null, remoteDraft = { url: null, key: "" };
 function remoteSays(m) {
   let x;
   if (/^type the other magpie's address/.test(m)) return t("Type the other magpie’s address");
-  if (/^type that magpie's key/.test(m)) return t("Type that magpie’s key: the k= in the link it printed, or its MAGPIE_WEB_KEY");
+  if (/^type that magpie's key/.test(m)) return t("Type that magpie’s key: the k= in the link it printed, or its PIGEON_WEB_KEY");
   if (/turned the key away/.test(m)) return t("That magpie turned the key away: use the key in the link it printed");
   if (/doesn't let this computer in/.test(m)) return t("That magpie doesn’t let this computer in: add this computer’s address to its allowed addresses");
   if ((x = /^(\S+) is a name on the internet/.exec(m))) return t("{host} is a name on the internet: open it over https://, or the key crosses the network unencrypted", { host: x[1] });
@@ -938,7 +938,7 @@ function remoteSays(m) {
   if ((x = /^(\S+) is a Tailscale address, which a Mac opens over https:\/\/ only/.exec(m))) return t("{host} is a Tailscale address, which a Mac opens over https:// only: type the machine’s .ts.net name, or open it over https://", { host: x[1] });
   if ((x = /^(\S+)'s certificate isn't trusted/.exec(m))) return t("{host}’s certificate isn’t trusted by this computer", { host: x[1] });
   if ((x = /^(\S+) doesn't answer/.exec(m))) return t("{host} doesn’t answer", { host: x[1] });
-  if ((x = /^(\S+) answered .*not as a magpie page/.exec(m))) return t("{host} doesn’t answer as a magpie page: check the address and port (magpie web’s is 3430)", { host: x[1] });
+  if ((x = /^(\S+) answered .*not as a magpie page/.exec(m))) return t("{host} doesn’t answer as a Pigeon page: check the address and port (pigeon web’s is 9550)", { host: x[1] });
   if (/^the key is \d+ characters/.test(m)) return t("The key is too short");
   if (/^the key takes letters/.test(m)) return t("The key takes letters, digits and - . _ ~ only");
   return t(m);

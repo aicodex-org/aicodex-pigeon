@@ -24,7 +24,7 @@ func TestGatewayServedByAnOlderMagpie(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MAGPIE_ADDR", ln.Addr().String())
+	t.Setenv("PIGEON_ADDR", ln.Addr().String())
 	var answer string
 	other := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -41,10 +41,10 @@ func TestGatewayServedByAnOlderMagpie(t *testing.T) {
 		answer, version string
 		older, window   bool
 	}{
-		{`{"name":"magpie","version":"0.1.550","models":3,"window":true,"apis":[]}`, "0.1.550", true, true},
-		{`{"name":"magpie","version":"0.1.630","models":3,"window":false}`, "0.1.630", false, false},
-		{`{"name":"magpie","version":"0.1.640","models":3}`, "0.1.640", false, false},
-		{`{"name":"magpie","models":3}`, "", false, false}, // one that doesn't say
+		{`{"name":"magpie","product":"pigeon","version":"0.1.550","models":3,"window":true,"apis":[]}`, "0.1.550", true, true},
+		{`{"name":"magpie","product":"pigeon","version":"0.1.630","models":3,"window":false}`, "0.1.630", false, false},
+		{`{"name":"magpie","product":"pigeon","version":"0.1.640","models":3}`, "0.1.640", false, false},
+		{`{"name":"magpie","product":"pigeon","models":3}`, "", false, false}, // one that doesn't say
 	} {
 		answer = c.answer
 		g := providersState().Gateway

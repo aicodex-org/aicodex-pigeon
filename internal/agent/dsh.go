@@ -3671,6 +3671,9 @@ func dshWiredWith(dir string, files []string, models []catalog.Model) string {
 	fill := []string{}
 	fresh := false
 	for _, f := range files {
+		if magpieConfig(f) {
+			continue
+		}
 		_, items, err := dshRead(f)
 		switch {
 		case err != nil:
@@ -3687,6 +3690,9 @@ func dshWiredWith(dir string, files []string, models []catalog.Model) string {
 	}
 	files = append(files, dshHomePatch(dir)) // left as it is without magpie's route
 	for _, f := range files {
+		if magpieConfig(f) {
+			continue
+		}
 		what, err := dshRouteAgainSaid(f, models, gw)
 		if err != nil {
 			trouble = append(trouble, fmt.Sprintf("writing dsh's route again in %s: %s", f, dshWriteError(err)))
@@ -3703,8 +3709,10 @@ func dshWiredWith(dir string, files []string, models []catalog.Model) string {
 		}
 	}
 	// deepseek-acp's, which dsh 0.2 takes away at each start
-	if err := dshSettingsAgain(dir, models, gw); err != nil {
-		trouble = append(trouble, "writing dsh's route again in "+dshSettings(dir)+": "+dshWriteError(err))
+	if settings := dshSettings(dir); !magpieConfig(settings) {
+		if err := dshSettingsAgain(dir, models, gw); err != nil {
+			trouble = append(trouble, "writing dsh's route again in "+settings+": "+dshWriteError(err))
+		}
 	}
 	return strings.Join(trouble, "; ")
 }

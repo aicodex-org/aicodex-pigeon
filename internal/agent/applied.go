@@ -121,6 +121,9 @@ func record(id, key, v string) {
 // which read as changed outside magpie, and the drift kept the row up
 // among the connected ones while it said Not connected (#834).
 func (a *Agent) Apply(key, v string) error {
+	if err := a.checkMagpieOwnership(); err != nil {
+		return err
+	}
 	if a.Native != nil {
 		return a.Native.Apply(key, v)
 	}
@@ -215,6 +218,9 @@ func (a *Agent) DriftShown() *Drift {
 }
 
 func (a *Agent) drift(memo *valueMemo) *Drift {
+	if a.ManagedByMagpie() {
+		return nil
+	}
 	if a.Native != nil {
 		s := a.Native.Read()
 		if s.Provider == "invalid" {
@@ -514,6 +520,9 @@ func orDefault(v string) string {
 // catches. A replaced field brings back the others magpie set with it.
 // Either way the record is renewed, so a use before now no longer counts.
 func (a *Agent) Reapply() error {
+	if err := a.checkMagpieOwnership(); err != nil {
+		return err
+	}
 	if a.Native != nil {
 		return a.Native.Connect()
 	}
@@ -620,6 +629,9 @@ func (a *Agent) handWired() bool { return a.Native == nil && a.Spelled != nil &&
 // as its provider). A model on a provider of the agent's own config named
 // magpie counts only where magpie set the agent up (handWired).
 func (a *Agent) Wired() bool {
+	if a.ManagedByMagpie() {
+		return false
+	}
 	if a.Native != nil {
 		return a.Native.Read().Provider == "connected"
 	}
@@ -643,6 +655,9 @@ func (a *Agent) Wired() bool {
 // model picked in magpie in one click, both): the agent gets magpie's whole
 // list, and Disconnect puts back what it had before.
 func (a *Agent) Pick(key, v string) error {
+	if err := a.checkMagpieOwnership(); err != nil {
+		return err
+	}
 	if a.Native != nil {
 		value, err := a.Spell(key, v)
 		if err != nil {
@@ -739,6 +754,9 @@ func (a *Agent) rewired(err error) {
 
 // ConnectHow is Connect, saying how the model was chosen.
 func (a *Agent) ConnectHow() (c Connection, err error) {
+	if err = a.checkMagpieOwnership(); err != nil {
+		return Connection{}, err
+	}
 	defer func() { a.rewired(err) }()
 	if a.Native != nil {
 		return Connection{How: "joined"}, a.Native.Connect()
@@ -955,6 +973,9 @@ func connectWas(v string, opts []Option) string {
 // each one magpie set that reads as magpie set it (an effort). What magpie
 // remembered setting is forgotten.
 func (a *Agent) Disconnect() (err error) {
+	if a.ManagedByMagpie() {
+		return nil
+	}
 	defer func() { a.rewired(err) }()
 	if a.Native != nil {
 		plan, err := a.Native.Disconnect()
@@ -1060,6 +1081,9 @@ func (a *Agent) Disconnect() (err error) {
 // DisconnectOffline restores a native agent's saved files only after an
 // explicit offline choice. Legacy callers of Disconnect keep live semantics.
 func (a *Agent) DisconnectOffline() error {
+	if a.ManagedByMagpie() {
+		return nil
+	}
 	if a.Native == nil || a.Native.ExecuteOffline == nil {
 		return fmt.Errorf("%s does not support offline disconnect", a.Name)
 	}

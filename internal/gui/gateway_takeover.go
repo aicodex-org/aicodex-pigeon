@@ -140,7 +140,7 @@ func startHere() gatewayFixJSON {
 			}
 			out.PID = pid
 			out.Path, _ = proc.Executable(pid)
-			if proc.RunsMagpie(pid, out.Path) {
+			if proc.IsPigeon(out.Path) {
 				// a magpie took it back as soon as the other quit
 				out.Reason = "respawned"
 			} else if proc.IsForwarder(out.Path) {
@@ -197,7 +197,7 @@ func quitMagpieOnPort(version string) gatewayFixJSON {
 			out.Reason, out.Error = "unseen", err.Error()
 			return out
 		}
-		if !proc.RunsMagpie(pid, path) {
+		if !proc.IsPigeon(path) {
 			out.Reason = "not-magpie"
 			if proc.IsForwarder(path) {
 				out.Reason = "container"

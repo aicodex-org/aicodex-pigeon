@@ -1476,7 +1476,8 @@ func openCodeLike(at place, id, name, icon, bin, dir, auth string, ua []string, 
 		ID: id, Name: name, Icon: icon, Aliases: aliases, Spelled: openCodeSpelled(path, at.v1),
 		UA:  ua,
 		Bin: bin, Dir: dir, Path: path,
-		readDirs: readDirs,
+		readDirs:         readDirs,
+		magpieRouteFiles: []string{filepath.Join(filepath.Dir(path), "plugins", "magpie-models.js")},
 		Check: func() string {
 			if !usesMagpie(get("model"), file().small()) {
 				return ""
@@ -1718,7 +1719,7 @@ func homeDir(home, d string) string {
 }
 
 // beforeMagpie is a copy of an agent's own files taken before magpie first
-// writes them (file.before-magpie beside each), which Disconnect puts back
+// writes them (file.before-pigeon beside each), which Disconnect puts back
 // byte for byte when what it left says the same as the copy: the same
 // JSON, in the user's own order, spacing and comments-free layout. Where
 // they differ (the user changed something while connected), what
@@ -1737,14 +1738,14 @@ func (b beforeMagpie) take() {
 		raw, err := os.ReadFile(f)
 		switch {
 		case err == nil:
-			if edit.WriteAtomic(f+".before-magpie", raw) != nil {
-				os.Remove(f + ".before-magpie")
+			if edit.WriteAtomic(f+beforePigeon, raw) != nil {
+				os.Remove(f + beforePigeon)
 			}
 		case errors.Is(err, fs.ErrNotExist):
-			os.Remove(f + ".before-magpie")
+			os.Remove(f + beforePigeon)
 			gone = append(gone, filepath.Base(f))
 		default:
-			os.Remove(f + ".before-magpie")
+			os.Remove(f + beforePigeon)
 		}
 	}
 	stash(map[string]string{b.absent: strings.Join(gone, "\n")})
@@ -1756,21 +1757,21 @@ func (b beforeMagpie) restore() error {
 	for _, f := range b.files {
 		cur, err := os.ReadFile(f)
 		if err != nil {
-			os.Remove(f + ".before-magpie")
+			os.Remove(f + beforePigeon)
 			continue
 		}
 		var now any
 		if json.Unmarshal(edit.TrimBOM(cur), &now) != nil { // a BOM is the user's own (#1534)
 			continue
 		}
-		if was, err := os.ReadFile(f + ".before-magpie"); err == nil {
+		if was, err := os.ReadFile(f + beforePigeon); err == nil {
 			var then any
 			if json.Unmarshal(edit.TrimBOM(was), &then) == nil && reflect.DeepEqual(now, then) && !bytes.Equal(cur, was) {
 				if err := edit.WriteAtomic(f, was); err != nil {
 					return err
 				}
 			}
-			os.Remove(f + ".before-magpie")
+			os.Remove(f + beforePigeon)
 			continue
 		}
 		if slices.Contains(gone, filepath.Base(f)) && emptyJSON(now) {
@@ -1868,7 +1869,8 @@ func piLikeKeyed(at place, id, name, dir string, key func() string) *Agent {
 	a := &Agent{
 		Telemetry: telemetry,
 		ID:        id, Name: name, Icon: id, Bin: id, Dir: dir, Path: path, Spelled: prefixed,
-		Restore: before.restore,
+		magpieRouteFiles: []string{modelsPath, filepath.Join(dir, "extensions", "magpie.ts")},
+		Restore:          before.restore,
 		// providers.magpie outlives the model fields that brought it in, for
 		// sessions started with --model magpie/... (#8392): while it is
 		// there the agent stays connected, its catalog kept current by Sync,

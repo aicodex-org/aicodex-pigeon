@@ -9,8 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"golang.org/x/sys/unix"
+
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // desktopIcon is the entry's Icon=magpie, put in the user's icon theme: the
@@ -50,40 +53,101 @@ func registerScheme() error {
 			return err
 		}
 	}
-	data := dataHome()
-	iconErr := installIcon(data)
+	return registerDesktop(exe, dataHome())
+}
+
+const desktopEntryName = product.ID + ".desktop"
+const desktopMIME = "x-scheme-handler/" + product.Scheme
+
+func registerDesktop(exe, data string) error {
 	dir := filepath.Join(data, "applications")
-	path := filepath.Join(dir, "magpie.desktop")
-	entry := `[Desktop Entry]
-Type=Application
-Name=magpie
-Comment=Every agent's model. One place.
-Exec=` + exe + ` %u
-Icon=magpie
-StartupWMClass=` + programName + `
-Categories=Development;Utility;
-MimeType=x-scheme-handler/magpie;
-Terminal=false
-`
-	if old, err := os.ReadFile(path); err == nil && strings.Contains(string(old), "Exec="+exe+" %u") && strings.Contains(string(old), "x-scheme-handler/magpie") &&
+	path := filepath.Join(dir, desktopEntryName)
+	old, err := os.ReadFile(path)
+	if packagedDesktop(exe) {
+		// The DEB supplies this entry and its icon. Undo only an exact,
+		// generated preview entry that would shadow the package's file.
+		if err == nil {
+			if !generatedDesktop(string(old)) {
+				return nil
+			}
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+			_ = proc.Command("update-desktop-database", dir).Run()
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+		current, err := proc.Command("xdg-mime", "query", "default", desktopMIME).Output()
+		if err != nil || len(bytes.TrimSpace(current)) != 0 {
+			return err
+		}
+		return proc.Command("xdg-mime", "default", desktopEntryName, desktopMIME).Run()
+	}
+	iconErr := installIcon(data)
+	if err == nil && strings.Contains(string(old), "Exec="+exe+" %u") && strings.Contains(string(old), desktopMIME) &&
 		strings.Contains(string(old), "\nStartupWMClass="+programName+"\n") {
 		return iconErr
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, []byte(entry), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(desktopEntry(exe)), 0o644); err != nil {
 		return err
 	}
 	_ = proc.Command("update-desktop-database", dir).Run()
-	return errors.Join(iconErr, proc.Command("xdg-mime", "default", "magpie.desktop", "x-scheme-handler/magpie").Run())
+	return errors.Join(iconErr, proc.Command("xdg-mime", "default", desktopEntryName, desktopMIME).Run())
+}
+
+func desktopEntry(exe string) string {
+	return `[Desktop Entry]
+Type=Application
+Name=` + product.DisplayName + `
+Comment=Every agent's model. One place.
+Exec=` + exe + ` %u
+Icon=` + product.ID + `
+StartupWMClass=` + programName + `
+Categories=Development;Utility;
+MimeType=` + desktopMIME + `;
+Terminal=false
+`
+}
+
+func generatedDesktop(entry string) bool {
+	_, rest, _ := strings.Cut(entry, "\nExec=")
+	path, _, _ := strings.Cut(rest, "\n")
+	return path != "" && entry == desktopEntry(strings.TrimSuffix(path, " %u"))
+}
+
+func packagedDesktop(exe string) bool {
+	if exe != "/usr/bin/"+product.ID {
+		return false
+	}
+	dirs := os.Getenv("XDG_DATA_DIRS")
+	if dirs == "" {
+		dirs = "/usr/local/share:/usr/share"
+	}
+	for _, dir := range filepath.SplitList(dirs) {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		body, err := os.ReadFile(filepath.Join(dir, "applications", desktopEntryName))
+		if os.IsNotExist(err) {
+			continue
+		}
+		// The first actual desktop file wins, including an override.
+		entry := "\n" + string(body) + "\n"
+		return err == nil && strings.Contains(entry, "\nExec="+exe+" %u\n") &&
+			strings.Contains(entry, "\nStartupWMClass="+programName+"\n") &&
+			strings.Contains(entry, "\nMimeType="+desktopMIME+";\n")
+	}
+	return false
 }
 
 // installIcon puts magpie's icon where the entry's Icon=magpie is looked
 // up, the user's hicolor theme, unless the same picture is there already.
 func installIcon(data string) error {
 	dir := filepath.Join(data, "icons", "hicolor", "256x256", "apps")
-	path := filepath.Join(dir, "magpie.png")
+	path := filepath.Join(dir, product.ID+".png")
 	if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, desktopIcon) {
 		return nil
 	}
@@ -97,20 +161,18 @@ func installIcon(data string) error {
 	return os.Rename(tmp, path)
 }
 
-// keepWebData moves WebKitGTK's data (the pages' localStorage, which holds
-// choices like favourite models and masked emails) to the folder it now
-// uses. WebKitGTK names that folder after the program, which was the
-// executable's name until magpie set programName: a release run as
-// downloaded kept it in ~/.local/share/magpie-linux-amd64. It moves only
-// WebKit's own folder (one holding localstorage), and only when magpie's
-// isn't there yet.
+// keepWebData brings a Pigeon profile created with the downloaded
+// executable's name into the profile GTK now uses for Pigeon.
 func keepWebData() {
 	exe, err := os.Executable()
 	if err != nil {
 		return
 	}
-	old := filepath.Base(exe)
-	if old == programName || old == "." || old == string(filepath.Separator) {
+	moveWebData(filepath.Base(exe))
+}
+
+func moveWebData(old string) {
+	if !strings.HasPrefix(old, product.ID+"-") {
 		return
 	}
 	data := dataHome()
@@ -118,8 +180,8 @@ func keepWebData() {
 	if fi, err := os.Stat(filepath.Join(from, "localstorage")); err != nil || !fi.IsDir() {
 		return
 	}
-	// os.Rename refuses a directory that is there already, even an empty one
-	if err := os.Rename(from, to); err != nil && !errors.Is(err, os.ErrExist) {
+	// An existing profile, even an empty one, owns this destination.
+	if err := unix.Renameat2(unix.AT_FDCWD, from, unix.AT_FDCWD, to, unix.RENAME_NOREPLACE); err != nil && !errors.Is(err, os.ErrExist) {
 		log.Println("webview data:", err)
 	}
 }

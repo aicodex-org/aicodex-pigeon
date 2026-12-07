@@ -47,15 +47,15 @@ func TestUninstallKeepData(t *testing.T) {
 func TestUninstallScriptLeavesExeToIt(t *testing.T) {
 	fakeUninstall(t, gateway.Served{}, daemon.Status{})
 	runKeepData = func(context.Context) *uninstall.Report {
-		return &uninstall.Report{Exe: "/tmp/tmp.x/magpie-cli-linux-amd64"}
+		return &uninstall.Report{Exe: "/tmp/tmp.x/pigeon-cli-linux-amd64"}
 	}
 	out, err := stdoutOf(t, func() error { return uninstallCmd([]string{"--yes", "--keep-data"}) })
-	if err != nil || !strings.Contains(out, "/tmp/tmp.x/magpie-cli-linux-amd64") {
+	if err != nil || !strings.Contains(out, "/tmp/tmp.x/pigeon-cli-linux-amd64") {
 		t.Fatalf("by hand: err %v, out %q", err, out)
 	}
-	t.Setenv("MAGPIE_UNINSTALL_SCRIPT", "1")
+	t.Setenv("PIGEON_UNINSTALL_SCRIPT", "1")
 	out, err = stdoutOf(t, func() error { return uninstallCmd([]string{"--yes", "--keep-data"}) })
-	if err != nil || strings.Contains(out, "magpie-cli-linux-amd64") || strings.Contains(out, "magpie is uninstalled") {
+	if err != nil || strings.Contains(out, "pigeon-cli-linux-amd64") || strings.Contains(out, "Pigeon is uninstalled") {
 		t.Fatalf("under the script: err %v, out %q", err, out)
 	}
 }
@@ -66,7 +66,7 @@ func TestUninstallScriptLeavesExeToIt(t *testing.T) {
 func TestUninstallRefusesWhileMagpieRuns(t *testing.T) {
 	ran := fakeUninstall(t, gateway.Served{Running: true, Pid: 4242, Serves: "app"}, daemon.Status{})
 	err := uninstallCmd([]string{"--yes"})
-	if err == nil || !strings.Contains(err.Error(), "magpie's app is running (pid 4242)") || *ran != 0 {
+	if err == nil || !strings.Contains(err.Error(), "Pigeon's app is running (pid 4242)") || *ran != 0 {
 		t.Fatalf("err %v, ran %d", err, *ran)
 	}
 	// the background service itself is stopped and removed by uninstalling
@@ -100,7 +100,7 @@ func TestUninstallAsksFirst(t *testing.T) {
 // --keep-data in it to know this magpie can disconnect and keep its files.
 func TestUninstallHelp(t *testing.T) {
 	ran := fakeUninstall(t, gateway.Served{}, daemon.Status{})
-	if !helpAsked([]string{"uninstall", "--help"}) || !strings.Contains(helpFor([]string{"uninstall"}), "magpie uninstall [--yes]") || !strings.Contains(helpFor([]string{"uninstall"}), "--keep-data") || *ran != 0 {
+	if !helpAsked([]string{"uninstall", "--help"}) || !strings.Contains(helpFor([]string{"uninstall"}), "pigeon uninstall [--yes]") || !strings.Contains(helpFor([]string{"uninstall"}), "--keep-data") || *ran != 0 {
 		t.Fatal("no help for uninstall")
 	}
 }

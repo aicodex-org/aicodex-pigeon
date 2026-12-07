@@ -41,7 +41,7 @@ func ClaudeLaunchPath() string { return filepath.Join(claudeLaunchDir(), "settin
 func claudeLaunch(home string) *Agent {
 	a := claudeIn(place{home: home, id: ClaudeLaunchID, dir: claudeLaunchDir()})
 	a.ID = ClaudeLaunchID
-	a.Name = "claude-magpie"
+	a.Name = "claude-pigeon"
 	a.Aliases = nil
 	return a
 }

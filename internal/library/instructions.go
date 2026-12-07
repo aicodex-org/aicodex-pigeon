@@ -24,8 +24,8 @@ import (
 // The part of an agent's instructions file magpie writes sits between
 // these two lines; the rest of the file is the user's.
 const (
-	blockBegin = "<!-- magpie:begin · written by magpie from its Library -->"
-	blockEnd   = "<!-- magpie:end -->"
+	blockBegin = "<!-- pigeon:begin · written by Pigeon from its Library -->"
+	blockEnd   = "<!-- pigeon:end -->"
 )
 
 // defaultSet is the set magpie had before there were more: its text is

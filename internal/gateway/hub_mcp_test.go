@@ -224,8 +224,8 @@ func TestHubMCPCallsAToolNoLongerListed(t *testing.T) {
 // word for a tool it doesn't have; an agent's path still lists only its own.
 func TestHubMCPForAnyApp(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	f := &fakeHub{on: true, tools: map[string][]HubTool{
 		"":       {{Server: "github", Tool: "create_issue", Spec: hubSpec("create_issue")}, {Server: "notes", Tool: "find", Spec: hubSpec("find")}},
 		"claude": {{Server: "github", Tool: "create_issue", Spec: hubSpec("create_issue")}},
@@ -338,8 +338,8 @@ func TestHubMCPOff(t *testing.T) {
 // 127.0.0.1 — even from this computer. No tool runs for one turned away.
 func TestHubMCPGuarded(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	f := &fakeHub{on: true, tools: map[string][]HubTool{"claude": {{Server: "fs", Tool: "read", Spec: hubSpec("read")}}}}
 	withHub(t, f)
 	h := lanGuard(New().Handler())
@@ -422,8 +422,8 @@ func TestHubMCPHeldToKeyLimit(t *testing.T) {
 // and what it is for cut to fit, then said whole below.
 func TestHubMCPNamesItsServers(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	five := []HubServer{
 		{Name: "context7", About: "Up-to-date documentation and code examples for any library, straight into the prompt."},
 		{Name: "deepwiki", About: "Ask questions about any public GitHub repository and read its generated wiki."},
@@ -518,8 +518,8 @@ func whereReply(t *testing.T, h http.Handler, addr string, hdr ...string) (instr
 // computer, and nothing to one on this computer.
 func TestHubMCPSaysWhere(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	old := hostName
 	hostName = func() string { return "la-box" }
 	t.Cleanup(func() { hostName = old })
@@ -625,8 +625,8 @@ func TestHubMCPTellsCallersApart(t *testing.T) {
 // a proxy on this computer.
 func TestHubMCPRemoteEntryNeedsKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	f := &fakeHub{on: true, tools: map[string][]HubTool{"": {{Server: "notes", Tool: "find", Spec: hubSpec("find")}}}}
 	withHub(t, f)
@@ -700,8 +700,8 @@ func TestHubMCPRemoteEntryNeedsKey(t *testing.T) {
 // is given meets no agent.
 func TestHubMCPMeetsAgentFromAnotherComputer(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	f := &fakeHub{on: true}
 	withHub(t, f)
@@ -734,8 +734,8 @@ func TestHubMCPMeetsAgentFromAnotherComputer(t *testing.T) {
 // another computer has the servers Met gave it.
 func TestHubMCPMetBeforeListing(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	f := &meetingHub{fakeHub: fakeHub{on: true, tools: map[string][]HubTool{}}}
 	withHub(t, f)

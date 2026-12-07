@@ -36,6 +36,7 @@ import (
 
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
 )
@@ -664,7 +665,7 @@ func LinkID(text string) string {
 		return ""
 	}
 	switch strings.ToLower(u.Scheme) {
-	case provider.Scheme:
+	case product.Scheme, product.MagpieLinkScheme:
 		host := strings.ToLower(u.Host + strings.Trim(u.Opaque+u.Path, "/"))
 		if id := u.Query().Get("id"); host == "group" && ValidID(id) {
 			return id

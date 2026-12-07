@@ -59,13 +59,23 @@ func TestRegisterScheme(t *testing.T) {
 			calls := filepath.Join(root, "calls")
 			fakeDesktopTools(t, bin, calls, true)
 			dir := filepath.Join(data, "applications")
-			path := filepath.Join(dir, "magpie.desktop")
-			const old = "[Desktop Entry]\nExec=/usr/bin/magpie %u\nMimeType=x-scheme-handler/magpie;\n"
+			path := filepath.Join(dir, "pigeon.desktop")
+			const old = "[Desktop Entry]\nExec=/usr/bin/pigeon %u\nMimeType=x-scheme-handler/pigeon;\n"
 			if tc.existing {
 				if err := os.MkdirAll(dir, 0o755); err != nil {
 					t.Fatal(err)
 				}
 				if err := os.WriteFile(path, []byte(old), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const magpieEntry = "[Desktop Entry]\nExec=/usr/bin/magpie %u\nMimeType=x-scheme-handler/magpie;\n"
+			magpiePath := filepath.Join(dir, "magpie.desktop")
+			if !tc.flatpak {
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(magpiePath, []byte(magpieEntry), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -93,16 +103,19 @@ func TestRegisterScheme(t *testing.T) {
 				t.Fatal(err)
 			}
 			got, err := os.ReadFile(path)
-			if err != nil || !strings.Contains(string(got), "Exec="+exe+" %u\n") || !strings.Contains(string(got), "MimeType=x-scheme-handler/magpie;\n") {
+			if err != nil || !strings.Contains(string(got), "Exec="+exe+" %u\n") || !strings.Contains(string(got), "MimeType=x-scheme-handler/pigeon;\n") {
 				t.Fatalf("desktop entry: %q, %v", got, err)
 			}
 			checkDesktopBinding(t, data, string(got))
+			if got, err := os.ReadFile(magpiePath); err != nil || string(got) != magpieEntry {
+				t.Fatalf("Magpie desktop entry changed: %q, %v", got, err)
+			}
 			// An entry for this executable is already registered on the next run.
 			if err := registerScheme(); err != nil {
 				t.Fatal(err)
 			}
 			// ccswitch:// is CC Switch's: never asked about or claimed
-			want := "update-desktop-database\n" + dir + "\n" + "xdg-mime\ndefault\nmagpie.desktop\nx-scheme-handler/magpie\n"
+			want := "update-desktop-database\n" + dir + "\n" + "xdg-mime\ndefault\npigeon.desktop\nx-scheme-handler/pigeon\n"
 			if got, err := os.ReadFile(calls); err != nil || string(got) != want {
 				t.Fatalf("registration calls: %q, want %q (%v)", got, want, err)
 			}
@@ -114,10 +127,10 @@ func TestRegisterScheme(t *testing.T) {
 // is installed, so neither the dock nor the app grid draws a gear (#2626).
 func checkDesktopBinding(t *testing.T, data, entry string) {
 	t.Helper()
-	if !strings.Contains(entry, "\nStartupWMClass="+programName+"\n") || !strings.Contains(entry, "\nIcon=magpie\n") {
+	if !strings.Contains(entry, "\nStartupWMClass="+programName+"\n") || !strings.Contains(entry, "\nIcon=pigeon\n") {
 		t.Fatalf("desktop entry doesn't bind the window %q and its icon: %q", programName, entry)
 	}
-	icon, err := os.ReadFile(filepath.Join(data, "icons", "hicolor", "256x256", "apps", "magpie.png"))
+	icon, err := os.ReadFile(filepath.Join(data, "icons", "hicolor", "256x256", "apps", "pigeon.png"))
 	if err != nil || !bytes.Equal(icon, desktopIcon) {
 		t.Fatalf("icon not installed: %d bytes, %v", len(icon), err)
 	}
@@ -144,9 +157,9 @@ func TestRegisterSchemeBindsAnOlderEntry(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(data, "applications")
-	path := filepath.Join(dir, "magpie.desktop")
-	older := "[Desktop Entry]\nType=Application\nName=magpie\nComment=Every agent's model. One place.\nExec=" + exe +
-		" %u\nIcon=magpie\nCategories=Development;Utility;\nMimeType=x-scheme-handler/magpie;\nTerminal=false\n"
+	path := filepath.Join(dir, "pigeon.desktop")
+	older := "[Desktop Entry]\nType=Application\nName=联软信鸽\nComment=Every agent's model. One place.\nExec=" + exe +
+		" %u\nIcon=pigeon\nCategories=Development;Utility;\nMimeType=x-scheme-handler/pigeon;\nTerminal=false\n"
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -168,28 +181,74 @@ func TestRegisterSchemeBindsAnOlderEntry(t *testing.T) {
 	}
 }
 
+func TestPackagedDesktopReplacesOnlyGeneratedPreviewEntry(t *testing.T) {
+	root := t.TempDir()
+	system, data := filepath.Join(root, "system"), filepath.Join(root, "user")
+	t.Setenv("XDG_DATA_DIRS", system)
+	const exe = "/usr/bin/pigeon"
+	installed := filepath.Join(system, "applications", desktopEntryName)
+	shadow := filepath.Join(data, "applications", desktopEntryName)
+	bin, calls := filepath.Join(root, "bin"), filepath.Join(root, "calls")
+	for _, d := range []string{bin, filepath.Dir(installed), filepath.Dir(shadow)} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fakeDesktopTools(t, bin, calls, true)
+	write := func(path, content string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(installed, desktopEntry(exe))
+	write(shadow, desktopEntry("/home/example/Downloads/pigeon-linux-amd64"))
+	if err := registerDesktop(exe, data); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(shadow); !os.IsNotExist(err) {
+		t.Fatalf("the generated preview entry still shadows the package: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(data, "icons")); !os.IsNotExist(err) {
+		t.Fatalf("the packaged app also installed a user icon: %v", err)
+	}
+	if b, err := os.ReadFile(installed); err != nil || string(b) != desktopEntry(exe) {
+		t.Fatalf("the packaged desktop file was modified: %v", err)
+	}
+	want := "update-desktop-database\n" + filepath.Dir(shadow) + "\nxdg-mime\nquery\ndefault\n" + desktopMIME +
+		"\nxdg-mime\ndefault\n" + desktopEntryName + "\n" + desktopMIME + "\n"
+	if b, err := os.ReadFile(calls); err != nil || string(b) != want {
+		t.Fatalf("desktop registrations = %q, want %q (%v)", b, want, err)
+	}
+
+	custom := desktopEntry(exe) + "NoDisplay=true\n"
+	write(shadow, custom)
+	if err := registerDesktop(exe, data); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(shadow); err != nil || string(b) != custom {
+		t.Fatalf("the user's desktop entry was modified: %v", err)
+	}
+}
+
 // WebKitGTK names its data folder after the program; a release run as
 // downloaded kept the pages' localStorage under its executable's name. It
 // moves to programName's folder, never over one that is there already.
 func TestKeepWebData(t *testing.T) {
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := filepath.Base(exe)
 	for _, tc := range []struct {
-		name          string
+		name, old     string
 		webkit, there bool
 		moved         bool
 	}{
-		{"webkit data under the executable's name", true, false, true},
-		{"magpie's folder there already", true, true, false},
-		{"a folder that isn't WebKit's", false, false, false},
+		{"webkit data under the executable's name", "pigeon-linux-amd64", true, false, true},
+		{"Pigeon's folder there already", "pigeon-linux-amd64", true, true, false},
+		{"a folder that isn't WebKit's", "pigeon-linux-amd64", false, false, false},
+		{"Magpie profile", "magpie-linux-amd64", true, false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			data := t.TempDir()
 			t.Setenv("XDG_DATA_HOME", data)
-			from, to := filepath.Join(data, old), filepath.Join(data, programName)
+			from, to := filepath.Join(data, tc.old), filepath.Join(data, programName)
 			sub := "other"
 			if tc.webkit {
 				sub = "localstorage"
@@ -205,7 +264,7 @@ func TestKeepWebData(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			keepWebData()
+			moveWebData(tc.old)
 			b, err := os.ReadFile(filepath.Join(to, sub, "file__0.localstorage"))
 			if moved := err == nil && string(b) == "favourites"; moved != tc.moved {
 				t.Fatalf("moved to %s: %v, want %v (%v)", to, moved, tc.moved, err)

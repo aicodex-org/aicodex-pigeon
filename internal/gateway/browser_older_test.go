@@ -16,8 +16,8 @@ import (
 // connected with a key, download it again), and only the first.
 func TestBrowserSaysTheExtensionIsOlder(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	s := New()
 	const testPeer = "X-Test-Peer"

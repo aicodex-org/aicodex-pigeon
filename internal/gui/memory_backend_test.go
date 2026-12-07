@@ -37,7 +37,7 @@ func TestWebBackendKeepsMemory(t *testing.T) {
 	// take it and answer the post-Close check.
 	cmd.Env = append(os.Environ(),
 		webMemoryEnv+"=1",
-		"MAGPIE_ADDR=127.0.0.1:0",
+		"PIGEON_ADDR=127.0.0.1:0",
 		"HOME="+home, "USERPROFILE="+home,
 		"XDG_CONFIG_HOME="+filepath.Join(home, ".config"),
 		"XDG_CACHE_HOME="+filepath.Join(home, ".cache"),

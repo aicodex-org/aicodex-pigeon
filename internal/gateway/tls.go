@@ -16,7 +16,7 @@ import (
 )
 
 // TLS: `magpie serve --tls-cert <file> --tls-key <file>` (or
-// MAGPIE_TLS_CERT and MAGPIE_TLS_KEY) serves the gateway, and `magpie
+// PIGEON_TLS_CERT and PIGEON_TLS_KEY) serves the gateway, and `magpie
 // web`'s page, over HTTPS to other computers (RoderickZH on Discord: magpie
 // on a server as a relay, reached over the internet). The certificate is
 // read again when its files change, so a certbot renewal is served without
@@ -30,8 +30,8 @@ import (
 // TLSCertEnv and TLSKeyEnv name the PEM certificate (its chain after it)
 // and private key files the flags set.
 const (
-	TLSCertEnv = "MAGPIE_TLS_CERT"
-	TLSKeyEnv  = "MAGPIE_TLS_KEY"
+	TLSCertEnv = "PIGEON_TLS_CERT"
+	TLSKeyEnv  = "PIGEON_TLS_KEY"
 )
 
 // TLSFiles are the certificate and key files set, "" for none.

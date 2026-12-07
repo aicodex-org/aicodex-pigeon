@@ -363,7 +363,7 @@ function renderGatewayLan() {
     list.append(r);
   };
   // served to other machines' browsers (magpie web), the address shown is
-  // the one they reach, MAGPIE_PUBLIC_URL's, not this computer's loopback
+  // the one they reach, PIGEON_PUBLIC_URL's, not this computer's loopback
   // (#1551)
   const shown = web && g.publicURL || g.url;
   const { urls, others, sub } = gwLAN(g);
@@ -635,11 +635,11 @@ function renderConnect() {
   const urls = [g.url, ...gwLAN(g).urls];
   // the address picked is kept (coeo91): an address not offered right now
   // (the network not up yet after a start) shows this computer's, and the
-  // pick comes back with it. With none picked, MAGPIE_PUBLIC_URL is where
+  // pick comes back with it. With none picked, PIGEON_PUBLIC_URL is where
   // it starts: it says the address other machines use (#1551)
   const first = g.publicURL && urls.includes(g.publicURL) ? g.publicURL : g.url;
   connectURL = urls.includes(connectWant) ? connectWant : first;
-  // a gateway MAGPIE_ADDR puts on the network (a Docker image's, whose
+  // a gateway PIGEON_ADDR puts on the network (a Docker image's, whose
   // host is another machine to it) is shown with a gateway key everywhere
   const remote = connectURL !== g.url || !!g.onNetwork;
   const keys = g.lan ? (gatewayKeys || []).filter((k) => !k.off) : [];

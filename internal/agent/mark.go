@@ -16,7 +16,7 @@ import (
 // main; tests of an agent's exact bytes run without it.
 func MarkWritten() { edit.Mark = lineNote }
 
-const undo = "Disconnect in magpie or `magpie uninstall` undoes it"
+const undo = "Disconnect in Pigeon or `pigeon uninstall` undoes it"
 
 // lineNote is the note a config line gets, "" for one that isn't
 // magpie's: a URL on the gateway's port, and Codex's own keys that name
@@ -24,17 +24,17 @@ const undo = "Disconnect in magpie or `magpie uninstall` undoes it"
 func lineNote(table, key, value string) string {
 	switch {
 	case table == "" && key == "model_provider" && value == magpieID:
-		return "Codex on magpie's local gateway; " + undo + ", or delete this line and the model line"
+		return "Codex on Pigeon's local gateway; " + undo + ", or delete this line and the model line"
 	case table == "" && key == "model_catalog_json" && strings.Contains(value, "magpie"):
-		return "magpie's model list for Codex; " + undo + ", or delete this line"
+		return "Pigeon's model list for Codex; " + undo + ", or delete this line"
 	case !onGateway(value):
 		return ""
 	case table == "model_providers."+magpieID:
-		return "for Codex threads started on magpie; unused while model_provider doesn't name magpie"
+		return "for Codex threads started on Pigeon; used by the magpie compatibility provider ID"
 	case table == "":
-		return "points at magpie's local gateway; " + undo + ", or delete this line"
+		return "points at Pigeon's local gateway; " + undo + ", or delete this line"
 	}
-	return "points at magpie's local gateway; " + undo + ", or remove this entry and pick another model"
+	return "points at Pigeon's local gateway; " + undo + ", or remove this entry and pick another model"
 }
 
 // onGateway says whether v is a URL on the gateway's port: on loopback, or

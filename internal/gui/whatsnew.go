@@ -164,6 +164,9 @@ func setQuietToday(on bool) error {
 // the notes range of that upgrade beside it. A start of the same release
 // again takes the saved range back for Settings, with no popup.
 func (n *whatsNew) start() {
+	if update.ManualDistribution() {
+		return
+	}
 	dir := settings.Dir()
 	b, _ := os.ReadFile(filepath.Join(dir, lastRunFile))
 	last := strings.TrimSpace(string(b))
@@ -454,6 +457,10 @@ func askedLang(r *http.Request) string {
 
 func whatsNewRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/whatsnew", func(rw http.ResponseWriter, r *http.Request) {
+		if update.ManualDistribution() {
+			writeJSON(rw, whatsNewJSON{Current: Version, Releases: []update.Note{}})
+			return
+		}
 		all, lang := r.URL.Query().Get("all") != "", pageLang(r)
 		if c := backCount(r); all && c > 0 {
 			writeJSON(rw, news.before(r.Context(), c, lang))

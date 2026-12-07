@@ -33,7 +33,7 @@ import (
 // sign-in sets the same cookie, holding that key, as pasting it does
 // (webGuard), so it grants exactly what the key grants. The key isn't
 // kept with it, only a slow hash of it (scrypt, with the file's own salt):
-// once the page's key changes (MAGPIE_WEB_KEY changed, a run's own key
+// once the page's key changes (PIGEON_WEB_KEY changed, a run's own key
 // made anew, Browser access's New key) no passkey made under the old one
 // signs anyone in. Only public keys are kept, in passkeys.json beside
 // settings.json, 0600, this computer's alone (neither sync nor a backup

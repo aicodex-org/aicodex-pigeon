@@ -10,7 +10,7 @@ import (
 )
 
 // A Codex signed in to ChatGPT that reaches the gateway from another
-// machine (a WSL distro under NAT; here MAGPIE_ADDR pinned beyond
+// machine (a WSL distro under NAT; here PIGEON_ADDR pinned beyond
 // loopback, the same address for the gateway) isn't joined beside its
 // sign-in: it would send its ChatGPT token to /backend-api/codex, and from
 // there the gateway takes a named key alone, so every request was a 401
@@ -19,7 +19,7 @@ import (
 // picked then goes straight to OpenAI on its sign-in, off magpie.
 func TestCodexBeyondLoopbackNotJoined(t *testing.T) {
 	home, read := codexHome(t, `{"auth_mode":"chatgpt","tokens":{"access_token":"at","refresh_token":"rt","id_token":"x.e30.x","account_id":"acc"}}`, "model = \"gpt-5.1\"\n")
-	t.Setenv("MAGPIE_ADDR", "172.23.80.1:3425")
+	t.Setenv("PIGEON_ADDR", "172.23.80.1:3425")
 	if err := access.ConfigureLAN(true, false); err != nil {
 		t.Fatal(err)
 	}

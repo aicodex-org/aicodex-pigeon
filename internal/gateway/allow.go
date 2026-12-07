@@ -31,10 +31,10 @@ import (
 
 // AllowIPsEnv names the environment variable that sets the list, in place
 // of Settings' (for Docker and `magpie web`).
-const AllowIPsEnv = "MAGPIE_ALLOW_IPS"
+const AllowIPsEnv = "PIGEON_ALLOW_IPS"
 
 // AllowIPs is the allow list in force, as written, and whether
-// MAGPIE_ALLOW_IPS set it. Empty: no list, every address let in.
+// PIGEON_ALLOW_IPS set it. Empty: no list, every address let in.
 func AllowIPs() (list []string, fromEnv bool) {
 	list, fromEnv, _ = allowList()
 	return list, fromEnv
@@ -80,7 +80,7 @@ var warnedAllow sync.Map
 
 // allowPrefixes is the list in force, read; on says one is set, or that
 // settings.json holds one nobody knows (unknown), which lets in only this
-// computer. An entry that doesn't read (a mistyped MAGPIE_ALLOW_IPS) lets
+// computer. An entry that doesn't read (a mistyped PIGEON_ALLOW_IPS) lets
 // nothing in and is logged once: the list stays on, so a typo never opens
 // magpie to every address.
 func allowPrefixes() (ps []netip.Prefix, on, unknown bool) {

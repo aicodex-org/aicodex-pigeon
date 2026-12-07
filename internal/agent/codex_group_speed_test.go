@@ -28,7 +28,7 @@ func TestCodexGroupLegacyFastTiersReachDisk(t *testing.T) {
 	if err := cx.Field("model").Set("group/gpt-adaptive"); err != nil {
 		t.Fatal(err)
 	}
-	path := filepath.Join(home, ".codex", "magpie-models.json")
+	path := filepath.Join(home, ".codex", "pigeon-models.json")
 	check := func(logFixture bool) {
 		t.Helper()
 		var list struct {

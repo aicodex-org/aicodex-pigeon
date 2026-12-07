@@ -20,7 +20,7 @@ import (
 // are all gone.
 func TestImageGroupPickedInSettingsDraws(t *testing.T) {
 	s, e := easeled(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	var brokeAsked atomic.Int32
 	broke := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

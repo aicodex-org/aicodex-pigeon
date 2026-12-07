@@ -18,8 +18,8 @@ import (
 
 // The isolated Claude Desktop (#5671, baranwang on X): on a Mac magpie can
 // run its 3p mode in a folder of its own, desktopdir.Isolated
-// (~/Library/Application Support/Claude-Magpie-3p), started by
-// ~/Applications/Claude Magpie.app (desktopiso), so the user's own
+// (~/Library/Application Support/Claude-Pigeon-3p), started by
+// ~/Applications/Claude Pigeon.app (desktopiso), so the user's own
 // Claude.app stays signed in with Anthropic and both run side by side.
 // Off by default (settings.DesktopIsolated): a Desktop on magpie stays as
 // it was for everyone who doesn't turn it on.
@@ -33,7 +33,7 @@ const desktopIsolatedKey = ".isolated"
 var desktopIsolatedOn = func() bool { return settings.Shared().DesktopIsolated }
 
 // desktopIsolatedSet is the isolated Desktop's folders on goos: its
-// userData and its 3p folder are one, Claude-Magpie-3p. The language and
+// userData and its 3p folder are one, Claude-Pigeon-3p. The language and
 // the MCP servers it is given are those of the user's own Desktop (Find's
 // Data), as for Claude-3p. false where Desktop can't run so (desktopdir.
 // Isolated: only macOS).
@@ -52,7 +52,7 @@ func desktopIsolatedSet(goos, home string, getenv func(string) string) (desktopP
 
 // The isolated Desktop's Code tab runs Claude Code, on ~/.claude like
 // any other unless the user gives it a folder of its own (#6459, xMopf7RF
-// on X): then Claude Magpie.app starts Desktop with CLAUDE_CONFIG_DIR set
+// on X): then Claude Pigeon.app starts Desktop with CLAUDE_CONFIG_DIR set
 // to desktopIsolatedClaudeDir (desktopiso.Script), which Desktop hands its
 // sessions when its own Settings set no such variable (4.23118, 2.7032:
 // its bundled Claude Code wrote .claude.json, backups, plugins and
@@ -61,7 +61,7 @@ func desktopIsolatedSet(goos, home string, getenv func(string) string) (desktopP
 // Claude Code the Code tab runs (desktopOn in claude.go), go there too,
 // and ~/.claude/settings.json gets none of them. The folder starts with
 // none of ~/.claude's CLAUDE.md, skills, plugins or history. A Claude
-// Magpie made new gets it unless the user chose otherwise
+// Pigeon made new gets it unless the user chose otherwise
 // (desktopIsoClaudeDefault); one made before keeps what it had.
 
 // desktopIsolatedClaudeOn says the user gave the isolated Desktop's Code
@@ -86,10 +86,10 @@ var saveDesktopIsolatedClaude = func(on, chosen bool) error {
 	return settings.Save(s)
 }
 
-// desktopIsoClaudeDefault gives a Claude Magpie made new a Claude Code
+// desktopIsoClaudeDefault gives a Claude Pigeon made new a Claude Code
 // folder of its own, like a phone's app twin (xMopf7RF on X): its Code
 // tab then reads and writes nothing of ~/.claude. Made new is the app
-// off and no Claude-Magpie-3p yet; one made before, with chats in that
+// off and no Claude-Pigeon-3p yet; one made before, with chats in that
 // folder, keeps the ~/.claude its Code tab had, and a choice the user
 // made either way stays theirs.
 func desktopIsoClaudeDefault(iso desktopPaths) error {
@@ -99,17 +99,17 @@ func desktopIsoClaudeDefault(iso desktopPaths) error {
 	return saveDesktopIsolatedClaude(true, false)
 }
 
-// desktopIsolatedFrom marks a Claude Magpie that the user's own Desktop's
+// desktopIsolatedFrom marks a Claude Pigeon that the user's own Desktop's
 // wiring moved into when it was turned on: turning it off moves that
 // back. One made beside a Desktop not on magpie (the twin) leaves the
 // user's own Desktop off magpie when it goes.
 const desktopIsolatedFrom = "claude-desktop.isolated-from-own"
 
-// desktopIsolatedClaudeDir is that folder: ~/.claude-magpie-desktop,
+// desktopIsolatedClaudeDir is that folder: ~/.claude-pigeon-desktop,
 // beside ~/.claude, so it is a Claude Code row of its own on the Agents
 // page (claudeDirAgents) once it holds a settings.json.
 func desktopIsolatedClaudeDir(home string) string {
-	return filepath.Join(home, ".claude-magpie-desktop")
+	return filepath.Join(home, ".claude-pigeon-desktop")
 }
 
 // desktopCodeDir is the Claude Code folder Desktop's Code tab runs on
@@ -122,13 +122,13 @@ func desktopCodeDir(home string) string {
 	return desktopIsolatedClaudeDir(home)
 }
 
-// DesktopTwinCode says a is the Claude Code row of Claude Magpie's Code
-// tab folder (#6459) while Claude Magpie is on magpie. That tab runs its
+// DesktopTwinCode says a is the Claude Code row of Claude Pigeon's Code
+// tab folder (#6459) while Claude Pigeon is on magpie. That tab runs its
 // Claude Code with the provider managed by the host, so its requests go
-// to magpie through Claude Magpie's own gateway whatever the row's
+// to magpie through Claude Pigeon's own gateway whatever the row's
 // settings.json says: the row isn't "not connected, on its own settings"
-// then (xMopf7RF on X, 0.1.4111: right after Use Claude Magpie it read so,
-// as if Claude Magpie had been left off).
+// then (xMopf7RF on X, 0.1.4111: right after Use Claude Pigeon it read so,
+// as if Claude Pigeon had been left off).
 func DesktopTwinCode(a *Agent) bool {
 	// the settings read only for a claude# row: asked of every row
 	if a.WSL != "" || !strings.HasPrefix(a.ID, "claude#") {
@@ -143,7 +143,7 @@ func DesktopTwinCode(a *Agent) bool {
 	return ok && desktopWired(iso)
 }
 
-// desktopIsoClaudeArg is the folder Claude Magpie.app is made with: its
+// desktopIsoClaudeArg is the folder Claude Pigeon.app is made with: its
 // own while the user turned it on, "" for ~/.claude.
 func desktopIsoClaudeArg(home string) string {
 	if desktopIsolatedClaudeOn() {
@@ -210,7 +210,7 @@ func DesktopIsolatedHere() (DesktopIsolated, bool) {
 // SetDesktopIsolatedClaude gives the isolated Desktop's Code tab a Claude
 // Code folder of its own, or takes it back to ~/.claude. On, the folder
 // is made with a settings.json, so magpie writes Desktop's model windows
-// there and the Agents page lists it. Claude Magpie.app, when magpie has
+// there and the Agents page lists it. Claude Pigeon.app, when magpie has
 // made it, is made again with the new folder (or none); a Desktop running
 // from it keeps the one it started with until it is quit and opened
 // again. The folder itself, with what Claude Code keeps in it, stays when
@@ -247,14 +247,17 @@ var (
 	ErrDesktopNoApp      = errors.New("Claude Desktop (Claude.app) isn't installed")
 )
 
-// desktopClaudeApp is the user's Claude.app, "" when none is installed,
-// never Claude Magpie's own copy of it (desktopiso.Copy), which Spotlight
-// may find too; a var for tests.
+// desktopClaudeApp is the user's Claude.app, "" when none is installed.
+// Spotlight can also return nested Claude.app copies from app launchers,
+// including one made by Magpie. The new copy is made from the standalone
+// installation. A var for tests.
 var desktopClaudeApp = func() string {
-	home, _ := os.UserHomeDir()
-	mine := desktopiso.Path(home) + string(filepath.Separator)
 	for _, b := range macBundles(claudeDesktopApp) {
-		if !strings.HasPrefix(b, mine) && bundleExecutable(b, claudeDesktopApp.id) != "" {
+		if bundleExecutable(b, claudeDesktopApp.id) == "" {
+			continue
+		}
+		resolved, err := filepath.EvalSymlinks(b)
+		if err == nil && !strings.Contains(filepath.ToSlash(filepath.Dir(resolved))+"/", ".app/Contents/Helpers/") {
 			return b
 		}
 	}
@@ -262,8 +265,8 @@ var desktopClaudeApp = func() string {
 }
 
 // desktopTwinBundles is where the isolated Desktop runs from besides
-// Claude.app: Claude Magpie's copy of it (desktopiso.Copy), while magpie's
-// Claude Magpie.app is there.
+// Claude.app: Claude Pigeon's copy of it (desktopiso.Copy), while magpie's
+// Claude Pigeon.app is there.
 func desktopTwinBundles() []string {
 	home, _ := os.UserHomeDir()
 	if desktopiso.Here(home) == "" {
@@ -272,13 +275,13 @@ func desktopTwinBundles() []string {
 	return []string{desktopiso.Copy(home)}
 }
 
-// KeepClaudeMagpieCurrent makes Claude Magpie.app again when magpie made
+// KeepClaudePigeonCurrent makes Claude Pigeon.app again when magpie made
 // it before it ran Desktop from a copy of its own (desktopiso.Outdated):
 // such an app runs Desktop from the user's Claude.app, which then won't
 // open beside it. A Desktop already running from it keeps running until
-// it is quit and Claude Magpie opened again. Run once as magpie starts
+// it is quit and Claude Pigeon opened again. Run once as magpie starts
 // serving.
-func KeepClaudeMagpieCurrent(context.Context) {
+func KeepClaudePigeonCurrent(context.Context) {
 	home, err := os.UserHomeDir()
 	if err != nil || desktopdir.Isolated(desktopdir.OS, home) == "" {
 		return
@@ -296,7 +299,7 @@ func KeepClaudeMagpieCurrent(context.Context) {
 		return
 	}
 	if _, err := desktopIsoAdd(home, app, iso.dir3p, desktopIsoClaudeArg(home)); err != nil {
-		log.Printf("claude magpie: making it again: %v", err)
+		log.Printf("Claude Pigeon: making it again: %v", err)
 	}
 }
 
@@ -315,14 +318,14 @@ var saveDesktopIsolated = func(on bool) error {
 }
 
 // SetDesktopIsolated turns the isolated Desktop on or off for home. On:
-// Claude Magpie.app is made (made new, with a Claude Code folder of its
+// Claude Pigeon.app is made (made new, with a Claude Code folder of its
 // own: desktopIsoClaudeDefault), and a Desktop on magpie moves there: the
 // user's own Desktop is put back as it was before magpie (desktopOff),
-// and Claude-Magpie-3p gets magpie's 3p mode. Off: the app is taken away,
-// and Claude-Magpie-3p goes off magpie; the wiring goes back to the
+// and Claude-Pigeon-3p gets magpie's 3p mode. Off: the app is taken away,
+// and Claude-Pigeon-3p goes off magpie; the wiring goes back to the
 // user's own Desktop only if it came from there (desktopIsolatedFrom), so
 // a twin made beside a Desktop not on magpie never puts that one on it.
-// Claude-Magpie-3p itself, with the chats in it, stays. It returns the
+// Claude-Pigeon-3p itself, with the chats in it, stays. It returns the
 // app's path when on.
 func SetDesktopIsolated(home string, on bool) (string, error) {
 	iso, ok := desktopIsolatedSet(desktopdir.OS, home, os.Getenv)
@@ -379,7 +382,7 @@ func SetDesktopIsolated(home string, on bool) (string, error) {
 				if src != "" {
 					u.app = src
 				}
-				if err := desktopOn(u); err != nil {
+				if err := desktopOn(u); err != nil && !errors.Is(err, errDesktopManagedByMagpie) {
 					return "", err
 				}
 			}
@@ -401,7 +404,7 @@ func SetDesktopIsolated(home string, on bool) (string, error) {
 
 // desktopInstance says whether a Claude.app process's command line is the
 // Desktop magpie wires: the isolated one's (--user-data-dir on
-// Claude-Magpie-3p) while it is on, else one on its own folders (no
+// Claude-Pigeon-3p) while it is on, else one on its own folders (no
 // --user-data-dir at all). The other runs too, and isn't magpie's to
 // restart.
 func desktopInstance(cmd string) bool {
@@ -434,7 +437,7 @@ var desktopIsoQuit = func(ctx context.Context, exe, dir string) error {
 	return err
 }
 
-// reopenIsolated quits the isolated Desktop and opens Claude Magpie.app
+// reopenIsolated quits the isolated Desktop and opens Claude Pigeon.app
 // again, which starts it on its folder.
 func reopenIsolated(ctx context.Context, a *Agent, r restartable, exe string) error {
 	home, _ := os.UserHomeDir()
@@ -465,13 +468,13 @@ func reopenIsolated(ctx context.Context, a *Agent, r restartable, exe string) er
 	return nil
 }
 
-// DesktopTwinID is the id the library knows Claude Magpie, the isolated
+// DesktopTwinID is the id the library knows Claude Pigeon, the isolated
 // Desktop, by.
-const DesktopTwinID = "claude-desktop#magpie"
+const DesktopTwinID = "claude-desktop#pigeon"
 
-// DesktopTwinApp is Claude Magpie, the isolated Desktop (desktopiso), as
+// DesktopTwinApp is Claude Pigeon, the isolated Desktop (desktopiso), as
 // an app of its own to the library, as an Android app's twin is (xMopf7RF
-// on X): its MCP servers in Claude-Magpie-3p's claude_desktop_config.json,
+// on X): its MCP servers in Claude-Pigeon-3p's claude_desktop_config.json,
 // the only file it reads them from, and its Cowork skills in that folder's
 // skills-plugin, neither shared with the user's own Desktop. nil where it
 // can't be (only on a Mac); here only while it is on and its folder there.

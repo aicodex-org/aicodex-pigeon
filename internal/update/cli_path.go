@@ -13,6 +13,7 @@ import (
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // The `magpie` command in a terminal (PAMI on Discord: a way in the app to
@@ -207,8 +208,8 @@ func cliProgram() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if i := strings.Index(filepath.ToSlash(exe), "/Cellar/magpie/"); i > 0 {
-		opt := filepath.Join(exe[:i], "opt", "magpie", "bin", "magpie")
+	if i := strings.Index(filepath.ToSlash(exe), "/Cellar/"+product.ID+"/"); i > 0 {
+		opt := filepath.Join(exe[:i], "opt", product.ID, "bin", product.ID)
 		if sameFile(opt, exe) {
 			return opt, nil
 		}
@@ -228,9 +229,9 @@ func cliNames() []string {
 	if runtime.GOOS == "windows" {
 		// PATHEXT's order: magpie.com, the console program magpie writes
 		// beside the app (com.go), runs before magpie.exe
-		return []string{"magpie.com", "magpie.exe", "magpie.cmd", "magpie.bat"}
+		return []string{comName, exeName, shimName, product.ID + ".bat"}
 	}
-	return []string{"magpie"}
+	return []string{product.ID}
 }
 
 // findCLI is the magpie a shell with PATH dirs runs, "" none.
@@ -260,7 +261,7 @@ func sameFile(a, b string) bool {
 
 var (
 	plistVersion = lazyre.New(`<key>CFBundleShortVersionString</key>\s*<string>([^<]+)</string>`)
-	cellarVer    = lazyre.New(`/Cellar/magpie/([^/]+)/`)
+	cellarVer    = lazyre.New(`/Cellar/` + product.ID + `/([^/]+)/`)
 )
 
 // otherVersion is the version of the magpie at cmd, read from its .app's
@@ -291,7 +292,7 @@ func profileLine(shell string) string {
 	return `export PATH="$HOME/.local/bin:$PATH"`
 }
 
-const profileMark = "# added by magpie (Settings › Command line)"
+const profileMark = "# added by pigeon (Settings › Command line)"
 
 // addToProfile adds line to the profile at path, unless it has it.
 func addToProfile(path, line string) error {
@@ -369,18 +370,18 @@ func tildeHome(p string) string {
 // it replaces the program where it is, under its name.
 
 // shimName is the file a shim is written to.
-const shimName = "magpie.cmd"
+const shimName = "pigeon.cmd"
 
 // shimText is the magpie.cmd that runs the program exe in its folder.
 func shimText(exe string) string {
 	name := filepath.Base(strings.ReplaceAll(exe, `\`, "/"))
-	return "@echo off\r\nrem added by magpie (Settings > Command line): the magpie command runs " + name + " in this folder\r\n\"%~dp0" + name + "\" %*\r\n"
+	return "@echo off\r\nrem added by pigeon (Settings > Command line): the pigeon command runs " + name + " in this folder\r\n\"%~dp0" + name + "\" %*\r\n"
 }
 
 // needsShim says whether the program exe can't be run as `magpie` by its
 // own name.
 func needsShim(exe string) bool {
-	return !strings.EqualFold(filepath.Base(strings.ReplaceAll(exe, `\`, "/")), "magpie.exe")
+	return !strings.EqualFold(filepath.Base(strings.ReplaceAll(exe, `\`, "/")), exeName)
 }
 
 // writeShim writes the magpie.cmd for exe beside it, when its name needs

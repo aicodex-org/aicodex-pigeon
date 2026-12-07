@@ -13,7 +13,7 @@ import (
 func TestCodexDesktopListSlashSpelled(t *testing.T) {
 	home, read := codexHome(t, `{"tokens":{"access_token":"x","id_token":"x.e30.x"}}`, `model = "gpt-5.5"`+"\n")
 	cfgPath := filepath.Join(home, ".codex", "config.toml")
-	desk := filepath.Join(home, ".codex", "magpie-desktop-models.json")
+	desk := filepath.Join(home, ".codex", "pigeon-desktop-models.json")
 	app := true
 	codexAppReads(t, &app)
 	list := `{"models":[{"slug":"gpt-6-sol"}]}`
@@ -23,7 +23,7 @@ func TestCodexDesktopListSlashSpelled(t *testing.T) {
 		t.Fatalf("join: %v %v", ok, err)
 	}
 	cfg := read()
-	if !strings.Contains(cfg, "magpie-desktop-models.json") {
+	if !strings.Contains(cfg, "pigeon-desktop-models.json") {
 		t.Fatalf("the app installed:\n%s", cfg)
 	}
 	// as an older magpie, or the user, spelled it: absolute, with /

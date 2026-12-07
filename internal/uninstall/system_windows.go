@@ -1,22 +1,21 @@
 package uninstall
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"golang.org/x/sys/windows/registry"
 
-	"github.com/yetone/magpie/internal/appdir"
+	"github.com/yetone/magpie/internal/product"
 )
 
-const schemeKey = `Software\Classes\magpie`
+const schemeKey = `Software\Classes\` + product.Scheme
 
-// unregisterScheme takes out the magpie:// and ccswitch:// handlers the app
-// registered while they open exe, or an exe that is gone.
+// unregisterScheme takes out the pigeon:// handler registered for exe,
+// or one pointing to an exe that is gone.
 func unregisterScheme(exe string) error {
-	return errors.Join(removeSchemeKey(schemeKey, exe), removeSchemeKey(`Software\Classes\ccswitch`, exe))
+	return removeSchemeKey(schemeKey, exe)
 }
 
 func removeSchemeKey(key, exe string) error {
@@ -39,40 +38,5 @@ func removeSchemeKey(key, exe string) error {
 	return nil
 }
 
-// webData is WebView2's profile of an installed magpie: %APPDATA%\<exe
-// name>, and the one a magpie installed from a download keeps under the
-// download's name (appdir.WebView, update.Settle). Portable, it is in the
-// data folder already.
-func webData() []string {
-	if appdir.Portable() != "" {
-		return nil
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		return nil
-	}
-	return profiles(appdir.Getenv("APPDATA"), filepath.Base(exe), appdir.WebView())
-}
-
-// profiles is webData's folders in appData: the exe's own and the noted
-// one, each only where WebView2 made it (its EBWebView inside). A note
-// naming a folder anywhere else is not followed.
-func profiles(appData, exeName, noted string) []string {
-	if appData == "" {
-		return nil
-	}
-	var out []string
-	for _, p := range []string{filepath.Join(appData, exeName), noted} {
-		if p == "" || !strings.EqualFold(filepath.Clean(filepath.Dir(p)), filepath.Clean(appData)) {
-			continue
-		}
-		if len(out) > 0 && strings.EqualFold(filepath.Clean(out[0]), filepath.Clean(p)) {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(p, "EBWebView")); err != nil {
-			continue
-		}
-		out = append(out, p)
-	}
-	return out
-}
+// Folders already includes the Pigeon profile from appdir.WebView.
+func webData() []string { return nil }

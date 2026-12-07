@@ -52,7 +52,7 @@ func TestRelaunchBinaryArgs(t *testing.T) {
 		dir := t.TempDir()
 		out := filepath.Join(dir, "out")
 		exe := filepath.Join(dir, "magpie")
-		script := "#!/bin/sh\necho \"$* $MAGPIE_REPLACES\" > " + out + ".tmp && mv " + out + ".tmp " + out + "\n"
+		script := "#!/bin/sh\necho \"$* $PIGEON_REPLACES\" > " + out + ".tmp && mv " + out + ".tmp " + out + "\n"
 		testenv.Program(t, exe, script)
 		if err := RelaunchBinary(exe, "", c.window, c.view); err != nil {
 			t.Fatal(err)

@@ -132,7 +132,7 @@ func TestCheckWindowsServerHere(t *testing.T) {
 	if h.State != "ok" || h.Tools != 3 || h.Checked != nil {
 		t.Fatalf("got %+v, want ok here with nothing named", h)
 	}
-	for _, c := range []string{`D:\tools\Magpie\magpie-windows-amd64.exe`, `C:/x/npx.cmd`} {
+	for _, c := range []string{`D:\tools\Magpie\pigeon-windows-amd64.exe`, `C:/x/npx.cmd`} {
 		if got := checkSides(&Server{Transport: "stdio", Command: c, Agents: []string{"claude@wsl:Ubuntu"}}); !slices.Equal(got, []string{""}) {
 			t.Errorf("%s: sides %q, want this machine", c, got)
 		}

@@ -42,7 +42,7 @@ func TestRelaunchOpen(t *testing.T) {
 // exit (it would wait while this one waits for it), and gets the args
 // RelaunchBinary gives.
 func TestStartBesideWaitsForNothing(t *testing.T) {
-	t.Setenv("MAGPIE_REPLACES", "")
+	t.Setenv("PIGEON_REPLACES", "")
 	var gotArgs, gotEnv []string
 	stubLaunch(t, func(exe string, args, env []string) (<-chan struct{}, func(), error) {
 		gotArgs, gotEnv = args, env
@@ -55,7 +55,7 @@ func TestStartBesideWaitsForNothing(t *testing.T) {
 		t.Errorf("args %q", gotArgs)
 	}
 	for _, e := range gotEnv {
-		if strings.HasPrefix(e, "MAGPIE_REPLACES=") && e != "MAGPIE_REPLACES=" {
+		if strings.HasPrefix(e, "PIGEON_REPLACES=") && e != "PIGEON_REPLACES=" {
 			t.Errorf("told to wait: %s", e)
 		}
 	}

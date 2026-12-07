@@ -405,8 +405,8 @@ func TestOpaqueOriginNeedsAKey(t *testing.T) {
 // Wails' webviews serve themselves and no browser asks the DNS for them.
 func TestLocalhostSubdomainNeedsAKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	var hits atomic.Int64
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)

@@ -4062,17 +4062,11 @@ release with `gh release edit` while the release is among the newest 100
 (about a day of releases); the feed's ledger reads them every quarter
 hour. A release is never marked prerelease for this.
 
-From source:
+For aicodex-pigeon, use the [installer commands](pigeon-install.md) or build a portable binary from this checkout.
 
 ```sh
-go install github.com/yetone/magpie@latest
-```
-
-or build locally:
-
-```sh
-make build            # ./magpie with the desktop app (needs cgo + the platform webview)
-make app              # macOS: magpie.app, a menu bar app with no Dock icon
+make build            # ./pigeon with the desktop app (needs the platform webview)
+make app              # macOS: aicodex-pigeon.app
 make cli              # terminal-only build, no cgo, cross-compiles anywhere
 make release          # dist/: native app build + cli builds for every platform
 make release-windows  # dist/: the Windows app, amd64 and arm64 (cross-compiles)

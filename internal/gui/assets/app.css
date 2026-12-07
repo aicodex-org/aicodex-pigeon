@@ -267,7 +267,7 @@ code { font: var(--code-style, normal) var(--code-weight, 400) 11.5px var(--code
 /* the traffic lights centre 25.75pt from the top, not 25; they are the window's, drawn in points, so at a larger text size (--zoom, the page's zoom) the header is that many fewer CSS pixels, still level with them */
 body.window.mac .top { padding-left: calc(96px / var(--zoom, 1)); height: calc(50px / var(--zoom, 1)); padding-top: calc(2px / var(--zoom, 1)); }
 body.window.mac .seg { top: calc(50% + 1px / var(--zoom, 1)); } /* 50% centres in the padding box; the 2px top padding puts the flex row a pixel lower */
-.brand { display: flex; align-items: center; gap: 6px; font-weight: calc(600 + var(--ui-shift, 0)); letter-spacing: .01em; }
+.brand { display: flex; align-items: center; gap: 6px; font-weight: calc(600 + var(--ui-shift, 0)); letter-spacing: .01em; white-space: nowrap; }
 /* Windows' window (html.win from layout.js; not the panel, not the web):
    the header is the title bar (mainwindow.go mainFrameless), its caption
    buttons fixed at its right as Windows places them, the header's own
@@ -296,31 +296,8 @@ body:not(.window.linux) #winclose { display: none; }
 /* the magpie flaps, flicks its tail and bobs when the window opens and on
    hover. It moves in pieces cut from the logo, and is drawn whole at rest, so
    the cuts never show. */
-.logo svg { display: block; overflow: visible; }
-.logo .parts, .logo.wag .whole { display: none; }
-.logo.wag .parts { display: inline; }
-.logo .tail { transform-box: view-box; transform-origin: 14px 22px; }
-.logo .wing { transform-box: view-box; transform-origin: 30px 19.8px; }
-.logo .bird { transform-box: view-box; transform-origin: 26px 38px; }
-.logo.wag .tail { animation: tail-flick .9s cubic-bezier(.3, 0, .3, 1); }
-.logo.wag .wing { animation: wing-flap .9s cubic-bezier(.3, 0, .3, 1); }
-.logo.wag .bird { animation: bird-bob .9s cubic-bezier(.3, 0, .3, 1); }
-@keyframes wing-flap {
-  0%, 100% { transform: none; }
-  12% { transform: rotate(10deg); }
-  26% { transform: rotate(-3deg); }
-  40% { transform: rotate(8deg); }
-  56% { transform: rotate(-2deg); }
-  72% { transform: rotate(3deg); }
-}
-@keyframes tail-flick {
-  0%, 100% { transform: none; }
-  18% { transform: rotate(16deg); }
-  36% { transform: rotate(-7deg); }
-  54% { transform: rotate(9deg); }
-  72% { transform: rotate(-3deg); }
-  86% { transform: rotate(2deg); }
-}
+.logo img { display: block; }
+.logo.wag img { animation: bird-bob .9s cubic-bezier(.3, 0, .3, 1); }
 @keyframes bird-bob {
   0%, 100% { transform: none; }
   18% { transform: rotate(-4deg); }

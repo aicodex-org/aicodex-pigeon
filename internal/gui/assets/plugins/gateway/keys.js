@@ -442,7 +442,7 @@ function gatewayReadOnlyTag() {
 // its row: it connects the extension and nothing else
 function gatewayBrowserTag() {
   const tag = el("span", "amodels key-readonly key-browser set", t("Browser only"));
-  tag.title = t("This key connects the Magpie Browser extension and nothing else. It can't use models, MCP servers or stats.");
+  tag.title = t("This key connects the Pigeon Browser extension and nothing else. It can't use models, MCP servers or stats.");
   return tag;
 }
 

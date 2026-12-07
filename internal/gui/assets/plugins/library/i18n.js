@@ -2,6 +2,10 @@
 // kernel adds them to i18n.js's (magpie.strings).
 magpie.strings({
   zh: {
+    "Click Load unpacked and choose the unzipped Pigeon Browser Extension folder.": "点击「加载已解压的扩展程序」，选择解压出的 Pigeon Browser Extension 文件夹。",
+    "It lists its {n} tools, but they drive a Chrome it starts itself, and there is none where Pigeon runs. Pigeon Browser, in the Library, uses your own Chrome instead; or start it with {opt} at a Chrome it can reach": "它列出了 {n} 个工具，但这些工具要驱动它自己启动的 Chrome，而 联软信鸽 运行的地方没有 Chrome。资源库里的 Pigeon Browser 改用你自己的 Chrome；也可以用 {opt} 让它连接一个能访问到的 Chrome",
+    "Pigeon Browser {v} is ready: download the extension again, unzip it over the old folder, and reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} 已就绪：重新下载扩展，解压覆盖旧文件夹，再在 chrome://extensions（Edge 里是 edge://extensions）重新加载 Pigeon Browser。",
+    "Pigeon Browser {v} is ready: reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} 已就绪：在 chrome://extensions（Edge 里是 edge://extensions）重新加载 Pigeon Browser。",
     "Hide in panel": "在面板中隐藏",
     "Artifacts hidden; Settings › General brings them back": "已在面板中隐藏 Artifacts，可在 设置 › 常规 里恢复",
     "Artifacts are back in the panel": "Artifacts 已回到面板",
@@ -1496,6 +1500,10 @@ magpie.strings({
     "updates / day": "次/天",
   },
   "zh-TW": {
+    "Click Load unpacked and choose the unzipped Pigeon Browser Extension folder.": "點選「載入未封裝項目」，選擇解壓縮出的 Pigeon Browser Extension 資料夾。",
+    "It lists its {n} tools, but they drive a Chrome it starts itself, and there is none where Pigeon runs. Pigeon Browser, in the Library, uses your own Chrome instead; or start it with {opt} at a Chrome it can reach": "它列出了 {n} 個工具，但這些工具要驅動它自己啟動的 Chrome，而 聯軟信鴿 執行的地方沒有 Chrome。資源庫裡的 Pigeon Browser 改用你自己的 Chrome；也可以用 {opt} 讓它連線一個能存取到的 Chrome",
+    "Pigeon Browser {v} is ready: download the extension again, unzip it over the old folder, and reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} 已就緒：重新下載擴充功能，解壓縮覆蓋舊資料夾，再在 chrome://extensions（Edge 裡是 edge://extensions）重新載入 Pigeon Browser。",
+    "Pigeon Browser {v} is ready: reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} 已就緒：在 chrome://extensions（Edge 裡是 edge://extensions）重新載入 Pigeon Browser。",
     "Hide in panel": "在面板中隱藏",
     "Artifacts hidden; Settings › General brings them back": "已在面板中隱藏 Artifacts，可在 設定 › 常規 裡恢復",
     "Artifacts are back in the panel": "Artifacts 已回到面板",
@@ -2990,6 +2998,10 @@ magpie.strings({
     "updates / day": "次/天",
   },
   ja: {
+    "Click Load unpacked and choose the unzipped Pigeon Browser Extension folder.": "「パッケージ化されていない拡張機能を読み込む」をクリックし、展開した Pigeon Browser Extension フォルダを選びます。",
+    "It lists its {n} tools, but they drive a Chrome it starts itself, and there is none where Pigeon runs. Pigeon Browser, in the Library, uses your own Chrome instead; or start it with {opt} at a Chrome it can reach": "{n} 個のツールを一覧にしましたが、どれも自分で起動する Chrome を操作します。Pigeon が動いている場所には Chrome がありません。ライブラリの Pigeon Browser なら、あなた自身の Chrome を使います。または {opt} で、届く Chrome を指定して起動してください",
+    "Pigeon Browser {v} is ready: download the extension again, unzip it over the old folder, and reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} を利用できます：拡張機能をもう一度ダウンロードし、古いフォルダに上書きで展開してから、chrome://extensions（Edge では edge://extensions）で Pigeon Browser を再読み込みしてください。",
+    "Pigeon Browser {v} is ready: reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} を利用できます：chrome://extensions（Edge では edge://extensions）で Pigeon Browser を再読み込みしてください。",
     "Hide in panel": "パネルで非表示",
     "Artifacts hidden; Settings › General brings them back": "パネルの Artifacts を隠しました。設定 › 一般 で戻せます",
     "Artifacts are back in the panel": "Artifacts をパネルに戻しました",
@@ -4484,6 +4496,10 @@ magpie.strings({
     "updates / day": "回/日",
   },
   de: {
+    "Click Load unpacked and choose the unzipped Pigeon Browser Extension folder.": "Klicke auf „Entpackte Erweiterung laden“ und wähle den entpackten Ordner Pigeon Browser Extension.",
+    "It lists its {n} tools, but they drive a Chrome it starts itself, and there is none where Pigeon runs. Pigeon Browser, in the Library, uses your own Chrome instead; or start it with {opt} at a Chrome it can reach": "Es listet seine {n} Werkzeuge, doch sie steuern ein Chrome, das es selbst startet, und wo Pigeon läuft, gibt es keins. Pigeon Browser in der Bibliothek nutzt stattdessen dein eigenes Chrome; oder starte es mit {opt} für ein Chrome, das es erreicht",
+    "Pigeon Browser {v} is ready: download the extension again, unzip it over the old folder, and reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} ist bereit: Lade die Erweiterung erneut herunter, entpacke sie über den alten Ordner und lade Pigeon Browser auf chrome://extensions (edge://extensions in Edge) neu.",
+    "Pigeon Browser {v} is ready: reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).": "Pigeon Browser {v} ist bereit: Lade Pigeon Browser auf chrome://extensions (edge://extensions in Edge) neu.",
     "Hide in panel": "Im Panel ausblenden",
     "Artifacts hidden; Settings › General brings them back": "Artifacts im Panel ausgeblendet; Einstellungen › Allgemein holt sie zurück",
     "Artifacts are back in the panel": "Artifacts sind wieder im Panel",

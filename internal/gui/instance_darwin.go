@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/settings"
 	"github.com/yetone/magpie/internal/update"
 )
@@ -27,13 +28,13 @@ func runningAlready(showMain bool, link string) bool {
 	lock := instanceLock(settings.Dir(), exe)
 	held, err := holdInstance(lock)
 	if err != nil {
-		log.Println("one magpie:", err)
+		log.Println("one Pigeon:", err)
 		return false
 	}
 	if held {
 		return false
 	}
-	log.Println("magpie is running already; handing over to it")
+	log.Println("Pigeon is running already; handing over to it")
 	switch {
 	case link != "":
 		proc.Command("open", link).Run()
@@ -49,7 +50,7 @@ func runningAlready(showMain bool, link string) bool {
 		// by its bundle id: the magpie running may be another copy of the
 		// app, which opening this one's path wouldn't reach
 		if update.Bundle() != "" {
-			proc.Command("open", "-b", "com.yetone.magpie").Run()
+			proc.Command("open", "-b", product.BundleID).Run()
 		}
 	}
 	return true

@@ -1,7 +1,7 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
-// xMopf7RF on X: Claude Magpie, the separate Claude Desktop, is an agent of
-// its own in the Library. Its Desktop (claude-desktop#magpie) and its Code
-// tab's Claude Code (claude#magpie-desktop) each have a chip of their own
+// xMopf7RF on X: Claude Pigeon, the separate Claude Desktop, is an agent of
+// its own in the Library. Its Desktop (claude-desktop#pigeon) and its Code
+// tab's Claude Code (claude#pigeon-desktop) each have a chip of their own
 // beside Claude Desktop's and Claude Code's, named for them, lit only for
 // what was given to them; a click on Claude Desktop's chip asks for Claude
 // Desktop alone. MCP and skills, 980px and 420px, every language, both
@@ -16,13 +16,13 @@ const { strings } = require("./strings.cjs");
 const assets = path.resolve(__dirname, "../assets");
 const HOME = "/Users/mo";
 const AS = `${HOME}/Library/Application Support`;
-const TWIN = "claude-desktop#magpie", CODE = "claude#magpie-desktop";
-const NAMES = { [TWIN]: "Claude Magpie", [CODE]: "Claude Code · Claude Magpie", "claude-desktop": "Claude Desktop", claude: "Claude Code" };
+const TWIN = "claude-desktop#pigeon", CODE = "claude#pigeon-desktop";
+const NAMES = { [TWIN]: "Claude Pigeon", [CODE]: "Claude Code · Claude Pigeon", "claude-desktop": "Claude Desktop", claude: "Claude Code" };
 const fixture = () => ({
   dir: `${HOME}/.magpie/library`, backups: `${HOME}/.magpie/backups`, home: HOME,
   agents: [
     { id: "claude", name: NAMES.claude, icon: "claudecode-color", skills: `${HOME}/.claude/skills`, mcp: `${HOME}/.claude.json` },
-    { id: CODE, name: NAMES[CODE], icon: "claudecode-color", skills: `${HOME}/.claude-magpie-desktop/skills`, mcp: `${HOME}/.claude-magpie-desktop/.claude.json` },
+    { id: CODE, name: NAMES[CODE], icon: "claudecode-color", skills: `${HOME}/.claude-pigeon-desktop/skills`, mcp: `${HOME}/.claude-pigeon-desktop/.claude.json` },
     { id: "claude-desktop", name: NAMES["claude-desktop"], icon: "claude-color", mcp: `${AS}/Claude/claude_desktop_config.json`, skills: `${AS}/Claude-3p/local-agent-mode-sessions/skills-plugin/o/a/skills` },
     { id: TWIN, name: NAMES[TWIN], icon: "claude-color", mcp: `${AS}/Claude-Magpie-3p/claude_desktop_config.json`, skills: `${AS}/Claude-Magpie-3p/local-agent-mode-sessions/skills-plugin/o/a/skills` },
   ],
@@ -80,7 +80,7 @@ const sideways = (page) => page.evaluate(() => {
 });
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  test(engine + ": Claude Magpie is an agent of its own in the Library", async (t) => {
+  test(engine + ": Claude Pigeon is an agent of its own in the Library", async (t) => {
     assert(["chromium", "webkit"].includes(engine), "BROWSER must be chromium or webkit");
     I18N = strings().I18N;
     const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
@@ -118,7 +118,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, "sideways scroll");
         if (!(width < 800 && lang === "ja")) assert.deepEqual(await sideways(page), [], "past the row's edge");
 
-        // given to Claude Desktop, Claude Magpie's keeps what it had
+        // given to Claude Desktop, Claude Pigeon's keeps what it had
         const sent = page.waitForResponse((r) => /\/api\/library\/(servers|skills)\/agents$/.test(new URL(r.url()).pathname) && r.request().method() === "POST");
         await row.locator('.lib-ag[data-agent="claude-desktop"]').click();
         await sent;

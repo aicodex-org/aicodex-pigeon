@@ -69,13 +69,9 @@ func TestTrayIconPerOS(t *testing.T) {
 	}
 }
 
-// everyxlol on X: on a low-DPI GNOME bar the line round the bird's belly
-// was gone. GNOME draws the 16px pixmap (32 at 2x); scaled down from the
-// Mac's 44px bird the ring was a quarter of a pixel and drew as a faint
-// grey. The Linux tray has a bird hinted for each size a bar draws, in
-// which the ring is a pixel at least and solid; the Mac's 44px bird has it
-// too, at 22pt.
-func TestTrayBellyRingSolid(t *testing.T) {
+// The wing and body of the monochrome Pigeon mark must read at the smallest
+// Linux bar size and as a macOS template, with solid pixels and clear margins.
+func TestTraySilhouetteLegible(t *testing.T) {
 	birds := linuxTrayBirds(trayGlyphLight)
 	var sizes []int
 	for _, b := range birds {
@@ -98,41 +94,27 @@ func TestTrayBellyRingSolid(t *testing.T) {
 		imgs[fmt.Sprintf("linux %dpx", b.Bounds().Dx())] = b
 	}
 	for name, img := range imgs {
-		if n := bellyRing(img); n < 3 {
-			t.Errorf("%s: the belly's ring is solid in %d columns, want it a solid pixel along its bottom", name, n)
+		bounds := img.Bounds()
+		var solid [2]int
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				_, _, _, alpha := img.At(x, y).RGBA()
+				if alpha == 0 {
+					continue
+				}
+				if x == bounds.Min.X || x == bounds.Max.X-1 || y == bounds.Min.Y || y == bounds.Max.Y-1 {
+					t.Errorf("%s: mark touches the canvas edge at %d,%d", name, x, y)
+				}
+				if alpha >= 0xe600 {
+					half := (x - bounds.Min.X) * 2 / bounds.Dx()
+					solid[half]++
+				}
+			}
+		}
+		if min(solid[0], solid[1]) < bounds.Dx()*bounds.Dy()/12 {
+			t.Errorf("%s: mark's solid pixels by half = %v", name, solid)
 		}
 	}
-}
-
-// bellyRing counts the columns of the bird's right half in which the
-// lowest run of the bird has a hole above it and the bird again above
-// that (the belly's ring under the hole), and that run has a pixel of 0.9
-// alpha or more.
-func bellyRing(img image.Image) int {
-	b := img.Bounds()
-	alpha := func(x, y int) uint8 { return color.NRGBAModel.Convert(img.At(x, y)).(color.NRGBA).A }
-	solid := 0
-	for x := b.Min.X + b.Dx()/2; x < b.Max.X; x++ {
-		y := b.Max.Y - 1
-		for y >= b.Min.Y && alpha(x, y) == 0 {
-			y--
-		}
-		var top uint8
-		for y >= b.Min.Y && alpha(x, y) >= 64 {
-			top = max(top, alpha(x, y))
-			y--
-		}
-		for y >= b.Min.Y && alpha(x, y) < 64 {
-			y--
-		}
-		if y < b.Min.Y || top == 0 {
-			continue // no ring and hole here: the body, or nothing
-		}
-		if top >= 230 {
-			solid++
-		}
-	}
-	return solid
 }
 
 // The portal's color-scheme: 1 prefers dark, 2 light, 0 neither; Read

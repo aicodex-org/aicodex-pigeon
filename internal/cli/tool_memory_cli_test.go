@@ -25,7 +25,7 @@ func toolSandbox(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	t.Setenv("XDG_DATA_HOME", t.TempDir())
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	gw := httptest.NewServer(gateway.New().Handler())
 	t.Cleanup(gw.Close)
 	t.Setenv("MAGPIE_GATEWAY", gw.URL)

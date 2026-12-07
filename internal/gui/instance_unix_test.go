@@ -32,7 +32,7 @@ func TestOneMagpieAtATime(t *testing.T) {
 	for _, other := range []string{
 		"/Users/u/Downloads/magpie.app/Contents/MacOS/magpie",
 		"/private/var/folders/x/T/AppTranslocation/1F2E/d/magpie.app/Contents/MacOS/magpie",
-		"/opt/homebrew/Cellar/magpie/0.1.900/bin/magpie",
+		"/opt/homebrew/Cellar/pigeon/0.1.900/bin/magpie",
 	} {
 		if instanceLock(dir, other) != lock {
 			t.Errorf("%s has a lock of its own", other)

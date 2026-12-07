@@ -13,11 +13,12 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"github.com/yetone/magpie/internal/appdir"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // appPath is where Win+R and `start magpie` look magpie.exe up: the user's
 // own, no administrator needed. A var so the test writes a key of its own.
-var appPath = `Software\Microsoft\Windows\CurrentVersion\App Paths\magpie.exe`
+var appPath = `Software\Microsoft\Windows\CurrentVersion\App Paths\` + product.ID + ".exe"
 
 func registerAppPath(exe string) {
 	if k, _, err := registry.CreateKey(registry.CURRENT_USER, appPath, registry.SET_VALUE); err == nil {
@@ -36,69 +37,75 @@ func registerAppPath(exe string) {
 // (UninstallCommand), which puts every agent back first. Its name is
 // ProductCode, which winget matches packages by. Vars so the test writes
 // keys of its own.
-var (
-	uninstallKey       = uninstallRoot + ProductCode
-	legacyUninstallKey = uninstallRoot + LegacyProductCode
-)
+var uninstallKey = uninstallRoot + ProductCode
 
 const uninstallRoot = `Software\Microsoft\Windows\CurrentVersion\Uninstall\`
 
-// registerUninstall writes the entry for exe, at every start, so it
-// follows an exe that was moved, and moves magpie's entry from the name
-// it had before.
+// registerUninstall maintains the portable app's Installed Apps entry. The
+// setup program owns its own uninstall action, even when another copy runs.
 func registerUninstall(exe string) {
-	k, _, err := registry.CreateKey(registry.CURRENT_USER, uninstallKey, registry.SET_VALUE)
+	k, _, err := registry.CreateKey(registry.CURRENT_USER, uninstallKey, registry.QUERY_VALUE|registry.SET_VALUE)
 	if err != nil {
 		return
 	}
 	defer k.Close()
+	if setupOwnsUninstall(k) {
+		return
+	}
 	for name, v := range map[string]string{
 		"DisplayName":     Name,
 		"DisplayIcon":     exe + ",0",
 		"Publisher":       Publisher,
 		"InstallLocation": filepath.Dir(exe),
 		"UninstallString": UninstallCommand(exe),
-		"URLInfoAbout":    "https://usemagpie.ai",
 	} {
 		if err := k.SetStringValue(name, v); err != nil {
-			return // the old entry stays until this one is whole
+			return
 		}
 	}
 	// Uninstall is the one button: there is nothing to modify or repair
 	_ = k.SetDWordValue("NoModify", 1)
 	_ = k.SetDWordValue("NoRepair", 1)
-	// The entry under the old name goes while it is magpie's. A
-	// newdee.Magpie installed by winget writes over that key, and magpie
-	// wrote over it again at its next start, so its version stayed beside
-	// magpie's uninstall: it goes too, since its uninstall is magpie's.
-	if own(legacyUninstallKey) {
-		_ = registry.DeleteKey(registry.CURRENT_USER, legacyUninstallKey)
-	}
+	_ = k.DeleteValue("PigeonSetup")
 }
 
-// own reports whether the entry at key is magpie's (OwnUninstall).
-func own(key string) bool {
-	k, err := registry.OpenKey(registry.CURRENT_USER, key, registry.QUERY_VALUE)
-	if err != nil {
+// setupOwnsUninstall recognizes the record written by build/windows rather
+// than mistaking its executable or uninstaller for the portable app's.
+func setupOwnsUninstall(k registry.Key) bool {
+	if marker, kind, err := k.GetIntegerValue("PigeonSetup"); err != nil || kind != registry.DWORD || marker != 1 {
 		return false
 	}
-	defer k.Close()
-	v, _, err := k.GetStringValue("UninstallString")
-	return err == nil && OwnUninstall(v)
+	dir, _, _ := k.GetStringValue("InstallLocation")
+	if !filepath.IsAbs(dir) {
+		return false
+	}
+	exe := filepath.Join(dir, product.ID+".exe")
+	uninstaller := filepath.Join(dir, "Uninstall.exe")
+	icon, _, _ := k.GetStringValue("DisplayIcon")
+	command, _, _ := k.GetStringValue("UninstallString")
+	if !strings.EqualFold(icon, exe+",0") || !strings.EqualFold(command, `"`+uninstaller+`"`) {
+		return false
+	}
+	for _, p := range []string{exe, uninstaller} {
+		info, err := os.Stat(p)
+		if os.IsNotExist(err) || (err == nil && !info.Mode().IsRegular()) {
+			return false
+		}
+	}
+	return true
 }
 
-// unregisterUninstall takes the entry out while it is exe's, or its exe
-// is gone; another magpie's stays. One under the old name goes the same
-// way while it is magpie's, and another app's under it stays.
+// unregisterUninstall only checks Pigeon's Installed apps entry.
 func unregisterUninstall(exe string) error {
-	var errs []error
-	for _, key := range []string{uninstallKey, legacyUninstallKey} {
-		if key == legacyUninstallKey && !own(key) {
-			continue
+	k, err := registry.OpenKey(registry.CURRENT_USER, uninstallKey, registry.QUERY_VALUE)
+	if err == nil {
+		owned := setupOwnsUninstall(k)
+		k.Close()
+		if owned {
+			return nil // Setup's uninstaller removes the entry after cleanup.
 		}
-		errs = append(errs, unregisterEntry(key, exe))
 	}
-	return errors.Join(errs...)
+	return unregisterEntry(uninstallKey, exe)
 }
 
 // unregisterEntry deletes the entry at key unless it names another exe

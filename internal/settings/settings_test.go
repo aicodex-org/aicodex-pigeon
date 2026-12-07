@@ -127,41 +127,35 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
-func TestMigrate(t *testing.T) {
-	cfg, cache := t.TempDir(), t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", cfg)
-	t.Setenv("XDG_CACHE_HOME", cache)
-	old := filepath.Join(cfg, "dial")
-	if err := os.MkdirAll(filepath.Join(old, "sub"), 0o755); err != nil {
+func TestPigeonSettingsDoNotAdoptMagpie(t *testing.T) {
+	config := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", config)
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("MAGPIE_ADDR", "127.0.0.1:3425")
+	magpieDir := filepath.Join(config, "magpie")
+	if err := os.MkdirAll(magpieDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(old, "providers.json"), []byte("{}"), 0o600); err != nil {
+	magpieSettings := filepath.Join(magpieDir, "settings.json")
+	const upstream = `{"port":3425}`
+	if err := os.WriteFile(magpieSettings, []byte(upstream), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(old, "sub", "x"), []byte("x"), 0o644); err != nil {
+	if got, want := GatewayAddr(), "127.0.0.1:9545"; got != want {
+		t.Fatalf("Pigeon gateway = %q, want %q", got, want)
+	}
+	if err := Save(Settings{Port: 4590}); err != nil {
 		t.Fatal(err)
 	}
-	Migrate()
-	fi, err := os.Stat(filepath.Join(cfg, "magpie", "providers.json"))
-	if err != nil || runtime.GOOS != "windows" && fi.Mode().Perm() != 0o600 { // Windows has no such bits
-		t.Fatalf("providers.json not copied with its mode: %v %v", fi, err)
+	if got, want := Path(), filepath.Join(config, "pigeon", "settings.json"); got != want {
+		t.Fatalf("Pigeon path = %q, want %q", got, want)
 	}
-	if _, err := os.Stat(filepath.Join(cfg, "magpie", "sub", "x")); err != nil {
-		t.Fatal("nested file not copied")
+	if b, err := os.ReadFile(magpieSettings); err != nil || string(b) != upstream {
+		t.Fatalf("Magpie settings changed: %q, %v", b, err)
 	}
-	if _, err := os.Stat(old); err != nil {
-		t.Fatal("the old folder must stay")
-	}
-	if _, err := os.Stat(filepath.Join(cache, "magpie")); err == nil {
-		t.Fatal("no old cache, so no new one")
-	}
-	// a second run must not touch an existing folder
-	if err := os.WriteFile(filepath.Join(cfg, "magpie", "providers.json"), []byte("new"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	Migrate()
-	if b, _ := os.ReadFile(filepath.Join(cfg, "magpie", "providers.json")); string(b) != "new" {
-		t.Fatal("existing folder overwritten")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:4591")
+	if got, want := GatewayAddr(), "127.0.0.1:4591"; got != want {
+		t.Fatalf("Pigeon gateway override = %q, want %q", got, want)
 	}
 }
 

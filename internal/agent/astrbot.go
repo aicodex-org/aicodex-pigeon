@@ -40,7 +40,7 @@ package agent
 // what they changed in magpie's own entries in AstrBot's WebUI (a source's
 // timeout or proxy, a model switched off, its extra body). A model picked
 // for one chat with /provider, which AstrBot keeps in its own database, is
-// the user's and stands. The file is copied to cmd_config.json.before-magpie
+// the user's and stands. The file is copied to cmd_config.json.before-pigeon
 // before magpie first writes it.
 //
 // AstrBot reads the file once, at start, and keeps it in memory: its WebUI
@@ -114,7 +114,7 @@ func astrbotAt(at place) *Agent {
 	root := astrbotRoot(at)
 	data := filepath.Join(root, "data")
 	path := filepath.Join(data, "cmd_config.json")
-	backup := path + ".before-magpie"
+	backup := path + beforePigeon
 	// keyPick is the default chat model AstrBot was on before magpie's
 	keyPick := at.key("astrbot.provider_id")
 	key := func() string { return agentKeyAt("astrbot", at.gw()) }

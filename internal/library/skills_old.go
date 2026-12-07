@@ -40,7 +40,7 @@ func oldCopies(dir string) map[string][]string {
 // oldOf is the skill an entry by the name n is an old copy of: named by
 // oldPrefix, with a number after it or none (oldPath).
 func oldOf(n string) (string, bool) {
-	const mark = ".magpie-old"
+	const mark = ".pigeon-old"
 	if !strings.HasPrefix(n, ".") {
 		return "", false
 	}

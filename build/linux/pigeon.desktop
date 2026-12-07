@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=联软信鸽
+Name[en]=AICodex Pigeon
+Comment=Local AI gateway for agents
+Comment[zh_CN]=Agent 本地网关
+Exec=/usr/bin/pigeon %u
+Icon=pigeon
+StartupWMClass=pigeon
+Categories=Development;
+MimeType=x-scheme-handler/pigeon;
+Terminal=false

@@ -31,6 +31,7 @@ import (
 	"github.com/yetone/magpie/internal/lastgood"
 	"github.com/yetone/magpie/internal/netproxy"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/settings"
 	"github.com/yetone/magpie/internal/steady"
 )
@@ -2220,19 +2221,19 @@ func netLine(env []string) string {
 	return strings.Join(parts, " ")
 }
 
-// hostAddr is the gateway's address a host is told, as MAGPIE_ADDR: the
-// variable's own value when magpie runs under one, else Settings' port on
+// hostAddr is the gateway address sent to plugins as MAGPIE_ADDR. Pigeon
+// reads PIGEON_ADDR first, then uses the configured port on
 // loopback. A plugin with a service of its own reaches magpie's gateway
 // there: Magiczerowxy/magpie-chat's chat server asks MAGPIE_ADDR, then
 // 3425, so with the port set in Settings (or a portable magpie's) its
 // model list was empty and every message failed, "Unable to connect"
 // (yuesh1_ on X, Magiczerowxy/magpie-chat#1). A gateway listening on
-// every interface (MAGPIE_ADDR=0.0.0.0:…) is reached on loopback, as
+// every interface (PIGEON_ADDR=0.0.0.0:…) is reached on loopback, as
 // gateway.URL does.
 func hostAddr(env []string) string {
 	a := ""
 	for _, e := range env {
-		if k, v, ok := strings.Cut(e, "="); ok && strings.EqualFold(k, "MAGPIE_ADDR") && v != "" {
+		if k, v, ok := strings.Cut(e, "="); ok && strings.EqualFold(k, product.GatewayAddrEnv) && v != "" {
 			a = v
 		}
 	}

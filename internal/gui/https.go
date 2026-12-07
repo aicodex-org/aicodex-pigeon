@@ -152,14 +152,14 @@ func httpsRoutes(mux *http.ServeMux, w Windows) {
 		}
 		writeJSON(rw, httpsNow())
 	})
-	// magpie's CA, saved to Downloads as magpie-ca.crt for another computer
+	// magpie's CA, saved to Downloads as pigeon-ca.crt for another computer
 	mux.HandleFunc("POST /api/settings/https/ca", func(rw http.ResponseWriter, r *http.Request) {
 		b, _, err := gateway.CA()
 		if err != nil {
 			fail(rw, err)
 			return
 		}
-		p := filepath.Join(downloads(), "magpie-ca.crt")
+		p := filepath.Join(downloads(), "pigeon-ca.crt")
 		if err := mtls.WriteFile(p, b, 0o644); err != nil {
 			fail(rw, err)
 			return

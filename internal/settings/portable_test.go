@@ -11,7 +11,7 @@ import (
 
 // A data folder beside magpie takes every file of its own (#508): the
 // settings land in it, whatever HOME and XDG_CONFIG_HOME say, and the
-// files of an install from before the rename aren't copied in.
+// upstream Magpie settings are left alone.
 func TestPortableSettings(t *testing.T) {
 	r, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -23,15 +23,15 @@ func TestPortableSettings(t *testing.T) {
 	t.Setenv("APPIMAGE", "")
 	t.Cleanup(func() { appdir.UseExecutable("") })
 
-	exe := filepath.Join(r, "Magpie", "magpie.exe")
-	data := filepath.Join(r, "Magpie", "data")
+	exe := filepath.Join(r, "Pigeon", "pigeon.exe")
+	data := filepath.Join(r, "Pigeon", appdir.DataName)
 	if err := os.MkdirAll(data, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(exe, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	old := filepath.Join(r, "home", ".config", "dial")
+	old := filepath.Join(r, "home", ".config", "magpie")
 	if err := os.MkdirAll(old, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,6 @@ func TestPortableSettings(t *testing.T) {
 	if Dir() != data || Portable() != data {
 		t.Fatalf("Dir() = %q, Portable() = %q, want %q", Dir(), Portable(), data)
 	}
-	Migrate()
 	s := Load()
 	s.Theme = "light"
 	if err := Save(s); err != nil {
@@ -55,13 +54,13 @@ func TestPortableSettings(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(data, "settings.json")); err != nil {
 		t.Fatalf("settings not saved in the data folder: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(r, "home", ".config", "magpie")); !os.IsNotExist(err) {
-		t.Fatalf("the profile's ~/.config/magpie was touched: %v", err)
+	if _, err := os.Stat(filepath.Join(r, "home", ".config", "pigeon")); !os.IsNotExist(err) {
+		t.Fatalf("the profile's ~/.config/pigeon was touched: %v", err)
 	}
 
 	// without the data folder it's the profile again
 	appdir.UseExecutable("")
-	if got, want := Path(), filepath.Join(r, "home", ".config", "magpie", "settings.json"); got != want {
+	if got, want := Path(), filepath.Join(r, "home", ".config", "pigeon", "settings.json"); got != want {
 		t.Fatalf("installed Path() = %q, want %q", got, want)
 	}
 }

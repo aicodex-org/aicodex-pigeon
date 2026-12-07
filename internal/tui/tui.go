@@ -910,7 +910,7 @@ func (m model) View() string {
 }
 
 func (m model) header(crumbs ...string) string {
-	s := pad + sTitle.Render("◉ magpie")
+	s := pad + sTitle.Render("◉ "+tr("Pigeon"))
 	if len(crumbs) == 0 {
 		// the pages, this one marked
 		s += "  "

@@ -5,5 +5,10 @@ dist
 site
 build
 magpie.app
+pigeon
+pigeon.exe
+Pigeon.app
+aicodex-pigeon.app
+pigeon-dev*
 /*.md
 .DS_Store

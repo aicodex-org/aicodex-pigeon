@@ -11,7 +11,7 @@ COPY . .
 ARG VERSION=dev
 # grpcnotrace: as LEAN in the Makefile.
 RUN CGO_ENABLED=0 go build -tags nogui,grpcnotrace -trimpath \
-      -ldflags "-s -w -X main.version=${VERSION}" -o /out/magpie . \
+      -ldflags "-s -w -X main.version=${VERSION}" -o /out/pigeon . \
     && mkdir -p /config/home /config/cache /config/data /config/state
 
 # The runtimes the Library's MCP servers start with: npx (most of them,
@@ -47,7 +47,7 @@ RUN apt-get update \
 # cache) leaves them as they were. With docker.yml's fixed
 # SOURCE_DATE_EPOCH and rewrite-timestamp, a layer whose files are the same
 # is the same blob, and an image update downloads only the layer that
-# changed: /magpie's, not 60MB of node and uv again (chen on Discord).
+# changed: the executable, without fetching the unchanged node and uv layers.
 COPY --link --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --link --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 COPY --link --from=uv /uv /uvx /usr/local/bin/
@@ -61,17 +61,17 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
     && chmod 755 /usr/local/bin/python3 \
     && ln -s python3 /usr/local/bin/python
 
-COPY --link --from=build /out/magpie /magpie
-# magpie on PATH, so `magpie accounts add …` works in that terminal
-RUN ln -s /magpie /usr/local/bin/magpie
+COPY --link --from=build /out/pigeon /pigeon
+COPY LICENSE THIRD_PARTY_NOTICES /usr/share/doc/pigeon/
+RUN ln -s /pigeon /usr/local/bin/pigeon
 USER nonroot
 COPY --link --from=build --chown=65532:65532 /config /config
 
-# Everything magpie and the sign-ins it manages write goes into the volume:
-# its own files (/config/magpie, with the Bun plugins run on in
+# Everything Pigeon and the sign-ins it manages write goes into the volume:
+# its own files (/config/pigeon, with the Bun plugins run on in
 # runtimes/bun), sign-ins kept where an agent keeps them (~/.codex,
 # ~/.claude…, under HOME), and the cache holding the model catalog.
-# magpie makes the folders a volume from an older image lacks.
+# Pigeon makes any missing folders in the volume.
 ENV HOME=/config/home \
     XDG_CONFIG_HOME=/config \
     XDG_CACHE_HOME=/config/cache \
@@ -80,14 +80,14 @@ ENV HOME=/config/home \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     UV_PYTHON_PREFERENCE=only-managed \
     UV_PYTHON=3.14 \
-    MAGPIE_ADDR=0.0.0.0:3425
+    PIGEON_ADDR=0.0.0.0:9545
 
 VOLUME /config
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["/magpie", "healthcheck"]
+    CMD ["/pigeon", "healthcheck"]
 
-EXPOSE 3425 3430
+EXPOSE 9545 9550
 
-ENTRYPOINT ["/magpie"]
+ENTRYPOINT ["/pigeon"]
 CMD ["serve"]

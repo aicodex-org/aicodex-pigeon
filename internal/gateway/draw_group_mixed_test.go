@@ -19,7 +19,7 @@ import (
 // chat member's images API, never on the other relay's model of that name.
 func TestMixedGroupDrawsOnItsImageMemberOnly(t *testing.T) {
 	s, _ := easeled(t)
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Cleanup(s.imageStore.running.Wait)
 	var mu sync.Mutex
 	asked := map[string][]string{}

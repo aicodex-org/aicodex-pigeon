@@ -21,7 +21,6 @@ import (
 	"github.com/yetone/magpie/internal/backup"
 	"github.com/yetone/magpie/internal/browsermcp"
 	"github.com/yetone/magpie/internal/catalog"
-	"github.com/yetone/magpie/internal/ccswitchlink"
 	"github.com/yetone/magpie/internal/claudecode"
 	"github.com/yetone/magpie/internal/claudetui"
 	"github.com/yetone/magpie/internal/codexrelay"
@@ -35,6 +34,7 @@ import (
 	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/pluginrt"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/profile"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/sessions"
@@ -52,183 +52,183 @@ import (
 // (-ldflags "-X main.version=…") and handed over by Main.
 var version = "dev"
 
-const usage = `magpie — one place to pick every agent's model
+const usage = product.Name + " · " + product.DisplayName + ` — one place to pick every agent's model
 
-  magpie                          open the app: a window plus a menu bar icon
-  magpie tray                     start in the menu bar only
-  magpie panel                    open the menu bar icon's quick panel, or close it
-  magpie autostart [on|off]       open magpie (in the menu bar) when you log in, or say whether it does
-  magpie tui                      the same thing, in the terminal (serves the gateway while open when no magpie does)
-  magpie web [--addr host:port] [--lan] [--no-open] [--gateway] [--tls-cert <file> --tls-key <file>]
+  pigeon                          open the app: a window plus a menu bar icon
+  pigeon tray                     start in the menu bar only
+  pigeon panel                    open the menu bar icon's quick panel, or close it
+  pigeon autostart [on|off]       open pigeon (in the menu bar) when you log in, or say whether it does
+  pigeon tui                      the same thing, in the terminal (serves the gateway while open when no pigeon does)
+  pigeon web [--addr host:port] [--lan] [--no-open] [--gateway] [--tls-cert <file> --tls-key <file>]
                                   the app's window in a browser, with the gateway (no desktop needed: WSL, a server over SSH)
-                                  a new key each run, signed in until the next; MAGPIE_WEB_KEY (16+ letters, digits, - . _ ~) keeps one, signed in for 400 days
-                                  behind a reverse proxy, MAGPIE_WEB_URL=https://<the page there> prints the link through it
+                                  a new key each run, signed in until the next; PIGEON_WEB_KEY (16+ letters, digits, - . _ ~) keeps one, signed in for 400 days
+                                  behind a reverse proxy, PIGEON_WEB_URL=https://<the page there> prints the link through it
                                   --gateway: gateway mode, no Agents, Sessions or Library (on by itself with no agents here; Settings › General turns it off)
                                   --tls-cert/--tls-key: the page and the gateway over https:// to other computers
-  magpie ls                       list detected agents and their settings
-  magpie <agent>                  show its current settings
-  magpie <agent> <model>          set an agent's model   e.g. magpie claude deepseek/deepseek-chat
-  magpie <agent> <field>          show one field   e.g. magpie codex effort
-  magpie <agent> <field> <value>  set another field   e.g. magpie codex effort high
-  magpie <agent> disconnect       take magpie out and restore the agent's previous settings
-  magpie <agent> default          disconnect if connected, otherwise reset its model
-  magpie <agent> <field> default  that field back to the agent's own default
-  magpie <command> --help         what a command or an agent takes; -h or --help anywhere does nothing else
+  pigeon ls                       list detected agents and their settings
+  pigeon <agent>                  show its current settings
+  pigeon <agent> <model>          set an agent's model   e.g. pigeon claude deepseek/deepseek-chat
+  pigeon <agent> <field>          show one field   e.g. pigeon codex effort
+  pigeon <agent> <field> <value>  set another field   e.g. pigeon codex effort high
+  pigeon <agent> disconnect       take pigeon out and restore the agent's previous settings
+  pigeon <agent> default          disconnect if connected, otherwise reset its model
+  pigeon <agent> <field> default  that field back to the agent's own default
+  pigeon <command> --help         what a command or an agent takes; -h or --help anywhere does nothing else
 
-  magpie save <name>              snapshot every agent's settings as a profile
-  magpie use <name>               apply a profile
-  magpie profiles                 list profiles
-  magpie rename <old> <new>       rename a profile
-  magpie rm <name>                delete a profile
+  pigeon save <name>              snapshot every agent's settings as a profile
+  pigeon use <name>               apply a profile
+  pigeon profiles                 list profiles
+  pigeon rename <old> <new>       rename a profile
+  pigeon rm <name>                delete a profile
 
-  magpie backup [--no-keys] [--no-library] [file]    providers, keys, settings, profiles, agent models, the library and the usage history in one file, sealed with a passphrase
-  magpie restore [--no-agents] [--no-library] <file> put a backup in on this machine; its usage history is merged with the one here
+  pigeon backup [--no-keys] [--no-library] [file]    providers, keys, settings, profiles, agent models, the library and the usage history in one file, sealed with a passphrase
+  pigeon restore [--no-agents] [--no-library] <file> put a backup in on this machine; its usage history is merged with the one here
                                                      --no-usage on either: the usage history left out
                                                      --sign-ins on backup: the subscriptions' and plugins' sign-ins too, sealed (off unless given); --no-sign-ins on restore leaves them out
                                                      --agent-settings on backup: Claude Code's, Codex's and Pi's own settings, without magpie's keys or any secret (off unless given); --no-agent-settings on restore leaves them out
-  magpie uninstall [--yes]                           disconnect every agent, putting back what each had, then remove magpie's service and files
+  pigeon uninstall [--yes]                           disconnect every agent, putting back what each had, then remove magpie's service and files
                                                      --keep-data: all but deleting magpie's settings, providers and usage
-  magpie data [move <folder>|move --home]            where magpie keeps its files and cache, and moving them to another disk (a link is left where they were)
-  magpie webdav [on <address>|set k=v…|now|off]      the same, kept the same on every computer through a WebDAV folder (magpie webdav help)
-  magpie s3 [on s3://<bucket>[/<prefix>]|set k=v…|now|off]   the same through an S3-compatible bucket: AWS, R2, B2, MinIO… (magpie s3 help)
-  magpie github [on github://<owner>/<repo>[/<folder>]|set k=v…|now|off]   the same in an encrypted GitHub repository (magpie github help)
-  magpie azure [on https://<account>.blob.core.windows.net/<container>|set k=v…|now|off]   the same in an Azure Blob Storage container (magpie azure help)
+  pigeon data [move <folder>|move --home]            where pigeon keeps its files and cache, and moving them to another disk (a link is left where they were)
+  pigeon webdav [on <address>|set k=v…|now|off]      the same, kept the same on every computer through a WebDAV folder (pigeon webdav help)
+  pigeon s3 [on s3://<bucket>[/<prefix>]|set k=v…|now|off]   the same through an S3-compatible bucket: AWS, R2, B2, MinIO… (pigeon s3 help)
+  pigeon github [on github://<owner>/<repo>[/<folder>]|set k=v…|now|off]   the same in an encrypted GitHub repository (pigeon github help)
+  pigeon azure [on https://<account>.blob.core.windows.net/<container>|set k=v…|now|off]   the same in an Azure Blob Storage container (pigeon azure help)
 
-  magpie library [sync|instructions|mcp|skill]   the instructions, MCP servers and skills written into every agent (magpie library help)
-  magpie artifacts [open <id>|delete <id>] [--json]   the pages agents published through Magpie Artifacts, as Work › Artifacts lists them
+  pigeon library [sync|instructions|mcp|skill]   the instructions, MCP servers and skills written into every agent (pigeon library help)
+  pigeon artifacts [open <id>|delete <id>] [--json]   the pages agents published through Magpie Artifacts, as Work › Artifacts lists them
 
-  magpie providers                list your providers: host, key, models, who uses them
-  magpie presets                  the vendors magpie knows: add one with just a key
-  magpie provider add <preset> <key|-> e.g. magpie provider add deepseek sk-…
-  magpie provider add <name> k=v…      a custom vendor (magpie provider for the fields)
-  magpie provider key|models|test|rm <id>
-  magpie provider fallback <id> <provider/model>…   use these when it's out of quota or down
-  magpie import [-y] <link>       add the provider a magpie://import?… link describes
-  magpie models [<agent>]         every model agents can pick, as provider/model; an agent's, and why others aren't
-  magpie model name <provider/model> <name>|--reset       the name a model goes by, everywhere
-  magpie model efforts <provider/model> <l>,<l>|--reset   the reasoning levels a model offers (magpie model help)
-  magpie model api <provider/model> chat|responses|anthropic|gemini|auto   the API a model is asked on
-  magpie visible [<agent> <family|provider|group>,… | all | --only-picked | --show-new | --provider-picks]
-                                  which models an agent is shown: families (magpie provider/group set <id> family=…),
+  pigeon providers                list your providers: host, key, models, who uses them
+  pigeon presets                  the vendors pigeon knows: add one with just a key
+  pigeon provider add <preset> <key|-> e.g. pigeon provider add deepseek sk-…
+  pigeon provider add <name> k=v…      a custom vendor (pigeon provider for the fields)
+  pigeon provider key|models|test|rm <id>
+  pigeon provider fallback <id> <provider/model>…   use these when it's out of quota or down
+  pigeon import [-y] <link>       add the provider a pigeon://import?… link describes
+  pigeon models [<agent>]         every model agents can pick, as provider/model; an agent's, and why others aren't
+  pigeon model name <provider/model> <name>|--reset       the name a model goes by, everywhere
+  pigeon model efforts <provider/model> <l>,<l>|--reset   the reasoning levels a model offers (pigeon model help)
+  pigeon model api <provider/model> chat|responses|anthropic|gemini|auto   the API a model is asked on
+  pigeon visible [<agent> <family|provider|group>,… | all | --only-picked | --show-new | --provider-picks]
+                                  which models an agent is shown: families (pigeon provider/group set <id> family=…),
                                   or only the models ticked for it, a new one off until it is ticked
-  magpie search [add <api> <key>|rm <api>]   Tavily, Brave, Exa, Firecrawl, You.com, DeepSeek, Ollama, Doubao Search (Volcengine), Yuanbao Search (Tencent Cloud), TinyFish, Jina, Context.dev or SearXNG for web search when no provider can search
-  magpie groups                   routing groups: several models agents pick as one, group/<id>
-  magpie group add <name> models=<m1>,<m2> [routing=smart|order|rotate|usage|pace|weight|free|fast|cheap|drain|pace-drain|expiring|free-cheap|fit] [stays=auto|session|turn|off]
-  magpie group <id> | set <id> k=v… | rm <id>   show, change or remove one (magpie group help for more)
-  magpie accounts [agent] [--json]  every subscription magpie knows, with each one's allowance used and when it resets
-  magpie accounts add <agent>     sign in to one more Claude, ChatGPT or Google (Gemini CLI, Antigravity) subscription
-  magpie accounts add copilot [--host <name>.ghe.com]   one more Copilot account, on github.com or an enterprise's GHE.com
-  magpie accounts discovery [on|off]   read agents' sign-ins (default on; MAGPIE_NO_ACCOUNTS=1 disables too)
-  magpie accounts import <codex|claude|antigravity|factory|<plugin>> <file>... [--yes]   bring in accounts from other tools' files (Codex's auth.json, Cockpit Tools, CLIProxyAPI, Sub2API, claude-swap, a plugin's own); the tool a ChatGPT or Claude file came from is signed out of it
-  magpie accounts export <codex|claude> [<email>...] [--format sub2api|cliproxyapi] [--to <folder>] [--yes]   write accounts as a file Sub2API, CLIProxyAPI or magpie imports (0600; holds live sign-ins)
-  magpie accounts import codex <file>... --access-only   keep each ChatGPT account with its access token only: never renewed, so the tool it came from stays signed in
-  magpie accounts access-only codex <email> [on|off]   keep a ChatGPT account access token only, or let magpie renew its sign-in again
-  magpie accounts switch <agent> <email|name>   sign the agent in to another of them, by its email or the name you gave it
-  magpie accounts switch <claude|codex> next   to the next account in order with room, or the one with the most left
-  magpie accounts refresh         renew the saved ChatGPT and Claude sign-ins now (the gateway does it every 8 days)
-  magpie accounts checkin         WorkBuddy's daily check-in (签到) for each WorkBuddy account, now (Settings can do it daily)
-  magpie accounts project <gemini|antigravity> <email> <project>   the Google Cloud project a Google account's requests go to
-  magpie accounts alias <agent> <email> [<name>|--clear]   a name of your own for an account, shown on its card, in the menu bar and in magpie quota
-  magpie accounts switch-only codex [on|off]   only switch Codex's own sign-in to an account with room; its requests go straight to OpenAI, never through magpie
-  magpie accounts switch-only claude [on|off]  only switch Claude Code's own sign-in to an account with room; magpie serves no requests on the Claude accounts
-  magpie accounts switch-only agy-cli [on|off] picking an Antigravity CLI account signs agy and the Antigravity app in to it; magpie serves no requests on them
-  magpie accounts auto-switch agy-cli [on|off] with switch-only on, sign agy in to the next account with room when the one it is on runs low (off by default)
-  magpie accounts signin <workbuddy|workbuddy-ai> [switch|forget <name>]   the accounts the WorkBuddy app has been signed in to; switch signs the app in to one again, with no request through magpie
-  magpie claude-code [install [--yes]|remove]   the Claude Code a Claude subscription runs; install downloads Anthropic's own build, checked against its manifest, for a server or container without one
-  magpie plugin [add <package>|rm|update|on|off|login <provider>|logout <provider>]
+  pigeon search [add <api> <key>|rm <api>]   Tavily, Brave, Exa, Firecrawl, You.com, DeepSeek, Ollama, Doubao Search (Volcengine), Yuanbao Search (Tencent Cloud), TinyFish, Jina, Context.dev or SearXNG for web search when no provider can search
+  pigeon groups                   routing groups: several models agents pick as one, group/<id>
+  pigeon group add <name> models=<m1>,<m2> [routing=smart|order|rotate|usage|pace|weight|free|fast|cheap|drain|pace-drain|expiring|free-cheap|fit] [stays=auto|session|turn|off]
+  pigeon group <id> | set <id> k=v… | rm <id>   show, change or remove one (pigeon group help for more)
+  pigeon accounts [agent] [--json]  every subscription pigeon knows, with each one's allowance used and when it resets
+  pigeon accounts add <agent>     sign in to one more Claude, ChatGPT or Google (Gemini CLI, Antigravity) subscription
+  pigeon accounts add copilot [--host <name>.ghe.com]   one more Copilot account, on github.com or an enterprise's GHE.com
+  pigeon accounts discovery [on|off]   read agents' sign-ins (default on; MAGPIE_NO_ACCOUNTS=1 disables too)
+  pigeon accounts import <codex|claude|antigravity|factory|<plugin>> <file>... [--yes]   bring in accounts from other tools' files (Codex's auth.json, Cockpit Tools, CLIProxyAPI, Sub2API, claude-swap, a plugin's own); the tool a ChatGPT or Claude file came from is signed out of it
+  pigeon accounts export <codex|claude> [<email>...] [--format sub2api|cliproxyapi] [--to <folder>] [--yes]   write accounts as a file Sub2API, CLIProxyAPI or pigeon imports (0600; holds live sign-ins)
+  pigeon accounts import codex <file>... --access-only   keep each ChatGPT account with its access token only: never renewed, so the tool it came from stays signed in
+  pigeon accounts access-only codex <email> [on|off]   keep a ChatGPT account access token only, or let pigeon renew its sign-in again
+  pigeon accounts switch <agent> <email|name>   sign the agent in to another of them, by its email or the name you gave it
+  pigeon accounts switch <claude|codex> next   to the next account in order with room, or the one with the most left
+  pigeon accounts refresh         renew the saved ChatGPT and Claude sign-ins now (the gateway does it every 8 days)
+  pigeon accounts checkin         WorkBuddy's daily check-in (签到) for each WorkBuddy account, now (Settings can do it daily)
+  pigeon accounts project <gemini|antigravity> <email> <project>   the Google Cloud project a Google account's requests go to
+  pigeon accounts alias <agent> <email> [<name>|--clear]   a name of your own for an account, shown on its card, in the menu bar and in pigeon quota
+  pigeon accounts switch-only codex [on|off]   only switch Codex's own sign-in to an account with room; its requests go straight to OpenAI, never through pigeon
+  pigeon accounts switch-only claude [on|off]  only switch Claude Code's own sign-in to an account with room; pigeon serves no requests on the Claude accounts
+  pigeon accounts switch-only agy-cli [on|off] picking an Antigravity CLI account signs agy and the Antigravity app in to it; pigeon serves no requests on them
+  pigeon accounts auto-switch agy-cli [on|off] with switch-only on, sign agy in to the next account with room when the one it is on runs low (off by default)
+  pigeon accounts signin <workbuddy|workbuddy-ai> [switch|forget <name>]   the accounts the WorkBuddy app has been signed in to; switch signs the app in to one again, with no request through pigeon
+  pigeon claude-code [install [--yes]|remove]   the Claude Code a Claude subscription runs; install downloads Anthropic's own build, checked against its manifest, for a server or container without one
+  pigeon plugin [add <package>|rm|update|on|off|login <provider>|logout <provider>]
                                   OpenCode provider plugins and pi packages: subscriptions signed in to, and served, through a plugin
-  magpie plugin move|migrate <subscription>   run a built-in subscription's accounts on its community plugin
+  pigeon plugin move|migrate <subscription>   run a built-in subscription's accounts on its community plugin
 
-  magpie serve [--web[=host:port]] [--tls-cert <file> --tls-key <file>]
-                                  run the gateway alone (the app runs it too); --web serves magpie web's page too, from the same process (127.0.0.1:3430 unless told);
-                                  with a certificate and key (PEM; MAGPIE_TLS_CERT, MAGPIE_TLS_KEY) other computers reach both over https://
-  magpie daemon [install|uninstall|start|stop|restart|status]
-                                  magpie serve as a service of yours, from boot or login and started again when it stops (systemd --user on Linux, launchd on the Mac)
-  magpie daemon install [--web] [--lan] [--addr host:port] [--no-web] [--tls-cert <file> --tls-key <file>|--no-tls]
-                                  --web: the service serves magpie web's page too, with a key kept across restarts; installed again, it keeps what it served
-  magpie daemon web [on|off] [--lan] [--addr host:port]
+  pigeon serve [--web[=host:port]] [--tls-cert <file> --tls-key <file>]
+                                  run the gateway alone (the app runs it too); --web serves pigeon web's page too, from the same process (127.0.0.1:9550 unless told);
+                                  with a certificate and key (PEM; PIGEON_TLS_CERT, PIGEON_TLS_KEY) other computers reach both over https://
+  pigeon daemon [install|uninstall|start|stop|restart|status]
+                                  pigeon serve as a service of yours, from boot or login and started again when it stops (systemd --user on Linux, launchd on the Mac)
+  pigeon daemon install [--web] [--lan] [--addr host:port] [--no-web] [--tls-cert <file> --tls-key <file>|--no-tls]
+                                  --web: the service serves pigeon web's page too, with a key kept across restarts; installed again, it keeps what it served
+  pigeon daemon web [on|off] [--lan] [--addr host:port]
                                   the service's page: its link, or turn it on or off
-  magpie healthcheck [--addr host:port]
+  pigeon healthcheck [--addr host:port]
                                   exit 0 when the gateway answers (a container's HEALTHCHECK). It looks where
-                                  --addr says, else at MAGPIE_ADDR, else where the running magpie wrote down
+                                  --addr says, else at PIGEON_ADDR, else where the running pigeon wrote down
                                   that it listens, else at the port in Settings' Gateway address
-  magpie status [--json] [--addr host:port]
-                                  which magpie serves the gateway: its role (app, tray, web, serve), pid,
+  pigeon status [--json] [--addr host:port]
+                                  which pigeon serves the gateway: its role (app, tray, web, serve), pid,
                                   version and listen address, also in <config folder>/gateway.json
-  magpie mtls [on|off|issue <device>|list|revoke <device>]
-                                  require a client certificate magpie issued from other computers (mTLS)
-  magpie lan [on|off]             share the gateway with other computers on this network, or keep it on this computer (127.0.0.1)
-  magpie https [on|off|trust|untrust|import <files>|remove|ca]
-                                  magpie at https://: trust makes this computer trust https://localhost; other
+  pigeon mtls [on|off|issue <device>|list|revoke <device>]
+                                  require a client certificate pigeon issued from other computers (mTLS)
+  pigeon lan [on|off]             share the gateway with other computers on this network, or keep it on this computer (127.0.0.1)
+  pigeon https [on|off|trust|untrust|import <files>|remove|ca]
+                                  pigeon at https://: trust makes this computer trust https://localhost; other
                                   computers get your certificate or one magpie's own CA signs
-  magpie heap [<file>]            a Go heap profile of the running magpie, with its memory numbers, for a report of it using too much memory
-  magpie cpu [<file>] [--seconds N]   a Go CPU profile of the running magpie over 30s (5..120) while you use it, for a report of it using too much CPU
-  magpie goroutines [<file>]      every goroutine of the running magpie, its stack and how long it waited, for a report of it stuck at something
-  magpie log [--path] [-n N] [-f]  where magpie's logs are, to send with a report: the app's (app.log), the service's; -n prints the app log's last N lines, -f follows it
-  magpie gateway-key list|add <name> [--read-only]|rotate <id> [--key -]|remove <id>   manage the keys clients use to call a shared gateway
-  magpie gateway-key limit <id> [list|off|reset [n]|remove <n>|[add] day|week|month|<N>d|<N>h|account --tokens N --cost USD --cache-reads --model openai/*]   a key's own limits, and what it used; --model counts only those models; account --account <provider>/<account> --window <name> follows that window, --stop-at 80 stops the key at 80% of it
-  magpie gateway-key models <id> [all|none|<provider>/<model>|<provider>/* ...]   the models a key may use, every one unless it names some; none: MCP servers only
-  magpie gateway-key accounts <id> [all|<provider>/<account>|<provider>/!<account>|@<group>|!@<group> ...]   the accounts a key may use, or keeps out
-  magpie gateway-key groups [add <name> <account>...|set <group> <account>...|rename <group> <name>|remove <group>]   named account groups a key's accounts can name
-  magpie gateway-key quotas <id> [on|off]   whether a key held to a budget, models or accounts is told the quotas of what it may use
-  magpie gateway-key concurrency <id> [<n>|off]   at most n of a key's requests at once; the rest wait their turn
-  magpie gateway-key sessions <id> [<n>|off]   at most n of a key's conversations at once; a new one past them is turned away until one has been idle 30 minutes
-  magpie gateway-key mcp <id> [all|none|<server>|<server>/<tool> ...]   the MCP servers and tools a key may use
-  magpie gateway-key access <id> [read-only|full]   read-only: the key reads quotas and usage (GET /, /v1/magpie/quotas, /v1/magpie/usage) and uses no model, MCP server or write
-  magpie gateway-key admin <id> [off|local|any]   let the key manage providers, accounts and gateway keys through /v1/magpie/admin/ (local: from this computer only)
-  magpie gateway-key memory <id> [on|off]   let the key's agents on other computers read and save Magpie Memory
-  magpie gateway-key move <id> <place>   put a key at a place in the list (from 1), the order list and the app show them in
-  magpie gateway-key issue --ttl 1h [--name n] [--models a,b] [--accounts a,b] [--tokens N] [--cost USD] [--read-only] [--from <id>] [--json]
+  pigeon heap [<file>]            a Go heap profile of the running magpie, with its memory numbers, for a report of it using too much memory
+  pigeon cpu [<file>] [--seconds N]   a Go CPU profile of the running pigeon over 30s (5..120) while you use it, for a report of it using too much CPU
+  pigeon goroutines [<file>]      every goroutine of the running magpie, its stack and how long it waited, for a report of it stuck at something
+  pigeon log [--path] [-n N] [-f]  where magpie's logs are, to send with a report: the app's (app.log), the service's; -n prints the app log's last N lines, -f follows it
+  pigeon gateway-key list|add <name> [--read-only]|rotate <id> [--key -]|remove <id>   manage the keys clients use to call a shared gateway
+  pigeon gateway-key limit <id> [list|off|reset [n]|remove <n>|[add] day|week|month|<N>d|<N>h|account --tokens N --cost USD --cache-reads --model openai/*]   a key's own limits, and what it used; --model counts only those models; account --account <provider>/<account> --window <name> follows that window, --stop-at 80 stops the key at 80% of it
+  pigeon gateway-key models <id> [all|none|<provider>/<model>|<provider>/* ...]   the models a key may use, every one unless it names some; none: MCP servers only
+  pigeon gateway-key accounts <id> [all|<provider>/<account>|<provider>/!<account>|@<group>|!@<group> ...]   the accounts a key may use, or keeps out
+  pigeon gateway-key groups [add <name> <account>...|set <group> <account>...|rename <group> <name>|remove <group>]   named account groups a key's accounts can name
+  pigeon gateway-key quotas <id> [on|off]   whether a key held to a budget, models or accounts is told the quotas of what it may use
+  pigeon gateway-key concurrency <id> [<n>|off]   at most n of a key's requests at once; the rest wait their turn
+  pigeon gateway-key sessions <id> [<n>|off]   at most n of a key's conversations at once; a new one past them is turned away until one has been idle 30 minutes
+  pigeon gateway-key mcp <id> [all|none|<server>|<server>/<tool> ...]   the MCP servers and tools a key may use
+  pigeon gateway-key access <id> [read-only|full]   read-only: the key reads quotas and usage (GET /, /v1/magpie/quotas, /v1/magpie/usage) and uses no model, MCP server or write
+  pigeon gateway-key admin <id> [off|local|any]   let the key manage providers, accounts and gateway keys through /v1/magpie/admin/ (local: from this computer only)
+  pigeon gateway-key memory <id> [on|off]   let the key's agents on other computers read and save Magpie Memory
+  pigeon gateway-key move <id> <place>   put a key at a place in the list (from 1), the order list and the app show them in
+  pigeon gateway-key issue --ttl 1h [--name n] [--models a,b] [--accounts a,b] [--tokens N] [--cost USD] [--read-only] [--from <id>] [--json]
                                          a short-lived key (1m to 30 days) that stops working by itself; --from holds it to a key that issues keys; prints the key
-  magpie gateway-key issuer <id> [on|off]   let a key issue short-lived keys under itself (POST /v1/magpie/keys with it), each held to its models, accounts, limits and life
-  magpie gateway-key oidc add --key <id> --repo owner/name [--ref refs/heads/main] [--environment name] [--claim name=value]… [--ttl 1h] [--issuer URL] [--audience aud]
+  pigeon gateway-key issuer <id> [on|off]   let a key issue short-lived keys under itself (POST /v1/magpie/keys with it), each held to its models, accounts, limits and life
+  pigeon gateway-key oidc add --key <id> --repo owner/name [--ref refs/heads/main] [--environment name] [--claim name=value]… [--ttl 1h] [--issuer URL] [--audience aud]
                                          let a CI job's OIDC token (GitHub Actions by default) be traded for a key issued under <id> (POST /v1/magpie/keys/oidc); oidc list | remove <rule id>
-  magpie mcp image                the image and video generation MCP server an agent is given from the library (stdio)
-  magpie fast-tools mcp|session-start   what Antigravity's fast-tools plugin starts (magpie agy fasttools on): batched search, reads, edits and checks (stdio MCP), and the workspace snapshot hook
-  magpie tools [<name>]           the tools magpie's MCP servers give agents (images, vision, web search, plugins'), with their parameters
-  magpie tool <name> [--<param> <value>…] [<words>] [-o <file|folder>] [--json]   call one through the running magpie; an image or video it makes is saved
-  magpie usage [today|7d|30d|all] tokens and cost per agent, model and subscription account (30d)
-  magpie usage --csv [--account <name>] [today|7d|30d|all]   every request as CSV (or one account's): the model asked for, sent and served, tokens, cost, time, status, account
-  magpie usage [--csv [--account <name>]] --last <dur>|--days <n>   the same for a window ending now (24h, 90m, 1.5 days), not from a midnight
-  magpie sessions [--model <m>] [--folder <f>] [--json]   the latest Claude Code, Codex, OpenCode and Pi sessions, with what each cost
-  magpie sessions --days N|today|all [--model <m>] [--folder <f>] [--json]
+  pigeon mcp image                the image and video generation MCP server an agent is given from the library (stdio)
+  pigeon fast-tools mcp|session-start   what Antigravity's fast-tools plugin starts (pigeon agy fasttools on): batched search, reads, edits and checks (stdio MCP), and the workspace snapshot hook
+  pigeon tools [<name>]           the tools magpie's MCP servers give agents (images, vision, web search, plugins'), with their parameters
+  pigeon tool <name> [--<param> <value>…] [<words>] [-o <file|folder>] [--json]   call one through the running magpie; an image or video it makes is saved
+  pigeon usage [today|7d|30d|all] tokens and cost per agent, model and subscription account (30d)
+  pigeon usage --csv [--account <name>] [today|7d|30d|all]   every request as CSV (or one account's): the model asked for, sent and served, tokens, cost, time, status, account
+  pigeon usage [--csv [--account <name>]] --last <dur>|--days <n>   the same for a window ending now (24h, 90m, 1.5 days), not from a midnight
+  pigeon sessions [--model <m>] [--folder <f>] [--json]   the latest Claude Code, Codex, OpenCode and Pi sessions, with what each cost
+  pigeon sessions --days N|today|all [--model <m>] [--folder <f>] [--json]
                                   what every session spent, day by day, with the top models and folders (7 days)
-  magpie sessions read [on|off all|<agent>…]   which agents' session history magpie may read (none until allowed)
-  magpie sessions search <words…> [--agent <a>] [--days N|today|all] [--limit N] [--json]
+  pigeon sessions read [on|off all|<agent>…]   which agents' session history pigeon may read (none until allowed)
+  pigeon sessions search <words…> [--agent <a>] [--days N|today|all] [--limit N] [--json]
                                   every agent's sessions that said those words, newest first, with where
-  magpie sessions show <agent:id> [--find <words>] [--from N] [--max-chars N] [--full] [--json]
+  pigeon sessions show <agent:id> [--find <words>] [--from N] [--max-chars N] [--full] [--json]
                                   one session's conversation as text, from where the words were said;
                                   --full gives each message whole (cut at 8000 characters otherwise)
-  magpie quota [<provider>] [--json]  what is left of every subscription, plan and key balance
-  magpie quota wait <provider|account> [--timeout <d>] [--quiet]
+  pigeon quota [<provider>] [--json]  what is left of every subscription, plan and key balance
+  pigeon quota wait <provider|account> [--timeout <d>] [--quiet]
                                   block until that subscription (any of its accounts) or account has allowance again
-  magpie quota history [<provider|account>] [--days N] [--json]
+  pigeon quota history [<provider|account>] [--days N] [--json]
                                   each window's readings over time, kept 45 days
-  magpie statusline [<provider|account>]   one line for Claude Code's status line: the session's model and each account's windows
-  magpie sync                     refresh the model catalog and vendor model lists
-  magpie agents                   list every supported agent
-  magpie agents uninstall <agent> [--sessions] [--yes]
+  pigeon statusline [<provider|account>]   one line for Claude Code's status line: the session's model and each account's windows
+  pigeon sync                     refresh the model catalog and vendor model lists
+  pigeon agents                   list every supported agent
+  pigeon agents uninstall <agent> [--sessions] [--yes]
                                   uninstall an agent's CLI with the package manager that installed it
-  magpie agent config <agent> --gateway <url> (--key-env <NAME>|--key <key>|-) [--model <m>] [--models <a,b>] [--version <v>] [--json]
-                                  an agent's config files for a computer magpie isn't on (codex, claude, opencode, dsh),
+  pigeon agent config <agent> --gateway <url> (--key-env <NAME>|--key <key>|-) [--model <m>] [--models <a,b>] [--version <v>] [--json]
+                                  an agent's config files for a computer pigeon isn't on (codex, claude, opencode, dsh),
                                   printed with their paths under its HOME; nothing is written here
-  magpie settings [list|get <key>|set <key> <value>|reset <key>] [--json]
-                                  every setting the window's Settings page saves, read and set as it saves them (magpie settings help)
-  magpie update [check] [--proxy <url>] [--mirror <prefix>] [--addr host:port] [--force]
+  pigeon settings [list|get <key>|set <key> <value>|reset <key>] [--json]
+                                  every setting the window's Settings page saves, read and set as it saves them (pigeon settings help)
+  pigeon update [check] [--proxy <url>] [--mirror <prefix>] [--addr host:port] [--force]
                                   install the newest release (check: only say if there is one); the running
-                                  magpie is restarted into it, found by --addr, MAGPIE_ADDR or the address it
-                                  wrote down (a service started with MAGPIE_ADDR needs none of them); a restart waits at most 10
+                                  pigeon is restarted into it, found by --addr, PIGEON_ADDR or the address it
+                                  wrote down (a service started with PIGEON_ADDR needs none of them); a restart waits at most 10
                                   minutes for requests in flight, --force restarts at once; --proxy: an
                                   http(s):// or socks5:// proxy for it; --mirror: a GitHub download mirror put
                                   before the github.com URL (none unless given; still checked against usemagpie.ai's SHA-256)
-  magpie update mirror [<prefix>|off]  the mirror every update, the app's own too, is downloaded through
-  magpie update channel [stable|daily|every]  which versions updates offer: stable (one a week), daily (one
+  pigeon update mirror [<prefix>|off]  the mirror every update, the app's own too, is downloaded through
+  pigeon update channel [stable|daily|every]  which versions updates offer: stable (one a week), daily (one
                                   a day that passed its tests), an urgent one at once on both, or every
                                   version as it comes out (the default)
-  magpie update auto [on|off] [download|notify] [30m|1h|6h|24h]
+  pigeon update auto [on|off] [download|notify] [30m|1h|6h|24h]
                                   whether the app looks for updates by itself, how often (6h), and whether
                                   it downloads one at once or only says it is out (notify: for metered networks)
-  magpie licenses                 the third-party notices of what magpie is built with
+  pigeon licenses                 the third-party notices of what pigeon is built with
 
 agents: claude (cc), codex, gemini, opencode (oc), mimocode, deveco, pi, goose, cursor, zed, copilot, crush, aside
 `
@@ -282,7 +282,7 @@ func Main(v string) {
 		if len(os.Args) > 1 {
 			switch os.Args[1] {
 			case "-v", "--version", "version":
-				fmt.Println("magpie", version)
+				fmt.Println(product.ID, version)
 				return
 			case "-h", "--help", "help":
 				fmt.Print(usage)
@@ -368,7 +368,6 @@ var startUp = func() {
 	// below write the files it may still be writing
 	update.AwaitPredecessor()
 	makeDirs()
-	settings.Migrate()
 	// every built-in plugin starts on (plugins.yml), on a new install too
 	if _, err := pluginrt.Settle(); err != nil {
 		fmt.Fprintf(os.Stderr, "magpie: plugins.yml: %v\n", err)
@@ -404,7 +403,7 @@ func servesPages(args []string) bool {
 	if len(args) == 0 {
 		return true
 	}
-	if strings.HasPrefix(strings.ToLower(args[0]), "magpie:") {
+	if strings.HasPrefix(strings.ToLower(args[0]), product.Scheme+":") {
 		return hasGUI
 	}
 	switch args[0] {
@@ -439,7 +438,7 @@ func run(args []string) error {
 	if ok, err := startCmd(args); ok {
 		return err
 	}
-	// Claude Magpie.app (claude_desktop_launch_cli.go), --help too
+	// Claude Pigeon.app (claude_desktop_launch_cli.go), --help too
 	if ok, err := claudeDesktopLaunchCmd(args); ok {
 		return err
 	}
@@ -461,7 +460,7 @@ func run(args []string) error {
 	if len(args) > 0 {
 		switch args[0] {
 		case "-v", "--version", "version":
-			fmt.Println("magpie", version)
+			fmt.Println(product.ID, version)
 			return nil
 		case "licenses":
 			fmt.Print(notices.Text)
@@ -471,9 +470,6 @@ func run(args []string) error {
 	// a ccswitch:// link an older magpie's claim on CC Switch's scheme
 	// handed over (Windows, Linux): CC Switch opens it and has its scheme
 	// back (ccswitchlink), and nothing here is read, moved or started
-	if len(args) > 0 && ccswitchlink.Is(args[0]) {
-		return ccswitchlink.Forward(args[0])
-	}
 	if len(args) > 0 && args[0] == "healthcheck" {
 		return healthcheck(args[1:]) // every few seconds in a container: nothing else
 	}
@@ -653,10 +649,10 @@ func run(args []string) error {
 	// and Claude Science's daemon, which a restart of the computer ends,
 	// started on the gateway again while it is connected
 	gateway.WhileServing = append(gateway.WhileServing, agent.KeepClaudeScience)
-	// and Claude Magpie.app made again when an older magpie made it: it
+	// and Claude Pigeon.app made again when an older magpie made it: it
 	// ran Desktop from the user's Claude.app, which then wouldn't open
 	// beside it (baranwang on X)
-	gateway.WhileServing = append(gateway.WhileServing, agent.KeepClaudeMagpieCurrent)
+	gateway.WhileServing = append(gateway.WhileServing, agent.KeepClaudePigeonCurrent)
 	// and every agent's own telemetry off while Settings › Privacy says so,
 	// an agent found since too
 	gateway.WhileServing = append(gateway.WhileServing, agent.KeepTelemetryAllOff)
@@ -684,9 +680,9 @@ func run(args []string) error {
 		gateway.Serves = "tui"
 		return runTUI()
 	}
-	// a magpie:// link the system handed over (Windows, Linux): the app
+	// A pigeon:// link the system handed over (Windows, Linux): the app
 	// opens it for the user to confirm
-	if strings.HasPrefix(strings.ToLower(args[0]), "magpie:") {
+	if strings.HasPrefix(strings.ToLower(args[0]), product.Scheme+":") {
 		if !hasGUI {
 			return importCmd(args)
 		}

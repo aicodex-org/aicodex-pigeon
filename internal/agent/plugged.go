@@ -408,6 +408,14 @@ func plugged(at place, p *agentplug.Agent) *Agent {
 		ppath = func(s string) string { return at.open(pluggedPathEnv(home, s, func(string) string { return "" })) }
 	}
 	f := pluggedFile{ppath(d.Config), d.Format}
+	var magpieConflict func() bool
+	// The upstream agy plugin's descriptor names Magpie's override file.
+	// Use Pigeon's adjacent file for both the built-in and its replacement.
+	if id == "agy" && filepath.Base(f.path) == agyMagpieOverride {
+		dir := filepath.Dir(f.path)
+		f.path = filepath.Join(dir, agyOverride)
+		magpieConflict = func() bool { return agyMagpieConflict(at, dir) }
+	}
 	key := "plugin:" + id + ":" + f.path
 	// bf: the agent's own settings file, where config is magpie's alone
 	// (agentplug.Desc.Base): the user's model is there off magpie
@@ -684,7 +692,7 @@ func plugged(at place, p *agentplug.Agent) *Agent {
 	a := &Agent{
 		ID: id, Name: d.Name, Icon: icon, Spelled: prefixed,
 		UA:  d.UA,
-		Bin: d.Bin, Path: f.path,
+		Bin: d.Bin, Path: f.path, magpieConflict: magpieConflict,
 		Plugin:  p.Spec,
 		Aliases: slices.Clone(d.Aliases),
 		Notice: func() string {

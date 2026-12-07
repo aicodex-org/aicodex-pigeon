@@ -129,7 +129,7 @@ func (s Store) LocalCA() (*x509.Certificate, crypto.Signer, error) {
 	now := time.Now()
 	tmpl := &x509.Certificate{
 		SerialNumber:                serial(),
-		Subject:                     pkix.Name{CommonName: strings.TrimSpace("magpie local CA " + host), Organization: []string{"magpie"}},
+		Subject:                     pkix.Name{CommonName: strings.TrimSpace("Pigeon local CA " + host), Organization: []string{"Pigeon"}},
 		NotBefore:                   now.Add(-time.Hour),
 		NotAfter:                    now.Add(caLife),
 		KeyUsage:                    x509.KeyUsageCertSign | x509.KeyUsageCRLSign | x509.KeyUsageDigitalSignature,
@@ -223,7 +223,7 @@ func (s Store) LocalServerCert(names []string, ips []net.IP) (tls.Certificate, e
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: serial(),
-		Subject:      pkix.Name{CommonName: cn, Organization: []string{"magpie"}},
+		Subject:      pkix.Name{CommonName: cn, Organization: []string{"Pigeon"}},
 		NotBefore:    now.Add(-time.Hour),
 		NotAfter:     now.Add(serverLife),
 		KeyUsage:     x509.KeyUsageDigitalSignature,

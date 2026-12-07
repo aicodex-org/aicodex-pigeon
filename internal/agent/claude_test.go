@@ -237,14 +237,14 @@ func TestClaudePickKeepsAGatewayKeyOfTheUsers(t *testing.T) {
 }
 
 // #2545's review: the sharing key magpie itself made is never the user's.
-// Claude Code is wired to an address beyond loopback (MAGPIE_ADDR), where
+// Claude Code is wired to an address beyond loopback (PIGEON_ADDR), where
 // magpie writes the sharing key while sharing is on and gateway.Token when
 // it is off; a pick kept the sharing key, which still authenticates (it
 // stays enabled in caller-keys.json with sharing off), so sharing off
 // never brought gateway.Token back. Claude has no WSL twin: the address is
 // how its writeTiers reaches the sharing key, as a distro is Codex's.
 func TestClaudeSharingOffWiresGatewayTokenBack(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "192.0.2.10:3425")
+	t.Setenv("PIGEON_ADDR", "192.0.2.10:3425")
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)

@@ -61,7 +61,7 @@ func TestWSLTargets(t *testing.T) {
 			}
 			return filepath.Join(h, rel)
 		}
-		if tg.Instructions != at(w[0]) || mcp != at(w[1]) || tg.Skills != at(w[2]) || tg.Copy || tg.Store != at(".local/share/magpie/skills") {
+		if tg.Instructions != at(w[0]) || mcp != at(w[1]) || tg.Skills != at(w[2]) || tg.Copy || tg.Store != at(".local/share/pigeon/skills") {
 			t.Errorf("%s: %+v (mcp %s)", id, tg, mcp)
 		}
 	}
@@ -77,7 +77,7 @@ func TestWSLTargets(t *testing.T) {
 }
 
 // A skill reaches the agents in WSL as one copy in the distro, magpie's
-// (~/.local/share/magpie/skills) — a link to a Windows folder is nothing
+// (~/.local/share/pigeon/skills) — a link to a Windows folder is nothing
 // they can follow — and each agent there a link the distro makes to it
 // (cutemmuu on X). The copy is made again when the library's changes,
 // and taken away once no agent there has it.
@@ -86,7 +86,7 @@ func TestWSLSkillsLinked(t *testing.T) {
 	src := filepath.Join(home(), "src", "skills")
 	skill(t, filepath.Join(src, "pdf"), "pdf", "Read PDFs")
 	ok(t)(InstallSkills(src, []string{"pdf"}, []string{"claude", wslCodex, wslClaude, wslPi}))
-	store := filepath.Join(h, ".local/share/magpie/skills/pdf")
+	store := filepath.Join(h, ".local/share/pigeon/skills/pdf")
 	if fi, err := os.Lstat(store); err != nil || !fi.IsDir() || !ours(store, "pdf") || !strings.Contains(read(t, filepath.Join(store, "SKILL.md")), "Read PDFs") {
 		t.Fatalf("no copy of magpie's in the distro: %v %v", fi, err)
 	}
@@ -225,11 +225,11 @@ func TestWSLInstructions(t *testing.T) {
 func TestWSLMagpieImage(t *testing.T) {
 	h := wslSandbox(t)
 	probed := 0
-	answer := "/mnt/d/tools/Magpie/magpie-windows-amd64.exe\ninterop:on\n"
+	answer := "/mnt/d/tools/Magpie/pigeon-windows-amd64.exe\ninterop:on\n"
 	old := wslProbe
 	wslProbe = func(distro, script string) (string, error) {
 		probed++
-		if distro != "Ubuntu-24.04" || !strings.Contains(script, `wslpath -u 'D:\tools\Magpie\magpie-windows-amd64.exe'`) {
+		if distro != "Ubuntu-24.04" || !strings.Contains(script, `wslpath -u 'D:\tools\Magpie\pigeon-windows-amd64.exe'`) {
 			t.Errorf("probe %s: %s", distro, script)
 		}
 		return answer, nil
@@ -242,21 +242,21 @@ func TestWSLMagpieImage(t *testing.T) {
 	reset()
 	t.Cleanup(func() { wslProbe = old; reset() })
 	// the Windows magpie this computer runs, as it would on Windows
-	thisMagpie(t, `D:\tools\Magpie\magpie-windows-amd64.exe`)
+	thisMagpie(t, `D:\tools\Magpie\pigeon-windows-amd64.exe`)
 
-	img := Server{Name: "magpie-image", Transport: "stdio", Command: `D:\tools\Magpie\magpie-windows-amd64.exe`, Args: []string{"mcp", "image"},
+	img := Server{Name: "magpie-image", Transport: "stdio", Command: `D:\tools\Magpie\pigeon-windows-amd64.exe`, Args: []string{"mcp", "image"},
 		Env: map[string]string{"MAGPIE_ADDR": "127.0.0.1:4000"}, Agents: []string{wslCodex, wslClaude}}
 	res := ok(t)(SaveServer("", img))
 	if len(res.Problems) != 0 {
 		t.Fatalf("problems: %+v", res.Problems)
 	}
 	s := read(t, filepath.Join(h, ".codex/config.toml"))
-	for _, w := range []string{"[mcp_servers.magpie-image]", `command = "/mnt/d/tools/Magpie/magpie-windows-amd64.exe"`, `"--wsl"`, `"Ubuntu-24.04"`, `WSLENV = "MAGPIE_ADDR"`} {
+	for _, w := range []string{"[mcp_servers.magpie-image]", `command = "/mnt/d/tools/Magpie/pigeon-windows-amd64.exe"`, `"--wsl"`, `"Ubuntu-24.04"`, `WSLENV = "MAGPIE_ADDR"`} {
 		if !strings.Contains(s, w) {
 			t.Errorf("codex@wsl config.toml has no %s:\n%s", w, s)
 		}
 	}
-	if s := read(t, filepath.Join(h, ".claude.json")); !strings.Contains(s, `"/mnt/d/tools/Magpie/magpie-windows-amd64.exe"`) || !strings.Contains(s, `"--wsl"`) {
+	if s := read(t, filepath.Join(h, ".claude.json")); !strings.Contains(s, `"/mnt/d/tools/Magpie/pigeon-windows-amd64.exe"`) || !strings.Contains(s, `"--wsl"`) {
 		t.Errorf("claude@wsl .claude.json:\n%s", s)
 	}
 	// written as it is: the next sync changes nothing, nor asks the distro again
@@ -280,15 +280,15 @@ func TestWSLMagpieImage(t *testing.T) {
 
 	// drives mounted elsewhere: the server is told where
 	reset()
-	answer = "/win/d/tools/Magpie/magpie-windows-amd64.exe\ninterop:on\n"
+	answer = "/win/d/tools/Magpie/pigeon-windows-amd64.exe\ninterop:on\n"
 	ok(t)(Sync())
-	if s := read(t, filepath.Join(h, ".codex/config.toml")); !strings.Contains(s, `"/win/d/tools/Magpie/magpie-windows-amd64.exe"`) || !strings.Contains(s, `"--mount"`) || !strings.Contains(s, `"/win/"`) {
+	if s := read(t, filepath.Join(h, ".codex/config.toml")); !strings.Contains(s, `"/win/d/tools/Magpie/pigeon-windows-amd64.exe"`) || !strings.Contains(s, `"--mount"`) || !strings.Contains(s, `"/win/"`) {
 		t.Errorf("custom mount:\n%s", s)
 	}
 
 	// interop off: nothing it could start, and why
 	reset()
-	answer = "/mnt/d/tools/Magpie/magpie-windows-amd64.exe\ninterop:off\n"
+	answer = "/mnt/d/tools/Magpie/pigeon-windows-amd64.exe\ninterop:off\n"
 	res, err := Sync()
 	if err != nil || len(res.Problems) == 0 || !strings.Contains(res.Problems[0].Error, "interop") {
 		t.Errorf("interop off: %+v", res.Problems)
@@ -301,7 +301,7 @@ func TestWSLMagpieImage(t *testing.T) {
 func TestWSLMagpieBuiltinServers(t *testing.T) {
 	h := wslSandbox(t)
 	probed := 0
-	answer := "/mnt/d/tools/Magpie/magpie-windows-amd64.exe\ninterop:on\n"
+	answer := "/mnt/d/tools/Magpie/pigeon-windows-amd64.exe\ninterop:on\n"
 	old := wslProbe
 	wslProbe = func(distro, script string) (string, error) {
 		probed++
@@ -314,7 +314,7 @@ func TestWSLMagpieBuiltinServers(t *testing.T) {
 	}
 	reset()
 	t.Cleanup(func() { wslProbe = old; reset() })
-	thisMagpie(t, `D:\tools\Magpie\magpie-windows-amd64.exe`)
+	thisMagpie(t, `D:\tools\Magpie\pigeon-windows-amd64.exe`)
 
 	for _, tc := range []struct {
 		name string
@@ -332,7 +332,7 @@ func TestWSLMagpieBuiltinServers(t *testing.T) {
 		srv := Server{
 			Name:      tc.name,
 			Transport: "stdio",
-			Command:   `D:\tools\Magpie\magpie-windows-amd64.exe`,
+			Command:   `D:\tools\Magpie\pigeon-windows-amd64.exe`,
 			Args:      []string{"mcp", tc.sub},
 			Env:       map[string]string{"MAGPIE_GATEWAY": "http://127.0.0.1:4000"},
 			Agents:    []string{wslCodex, wslClaude},
@@ -350,7 +350,7 @@ func TestWSLMagpieBuiltinServers(t *testing.T) {
 	for _, want := range []string{
 		"[mcp_servers.magpie-search]",
 		"[mcp_servers.magpie-artifacts]",
-		`command = "/mnt/d/tools/Magpie/magpie-windows-amd64.exe"`,
+		`command = "/mnt/d/tools/Magpie/pigeon-windows-amd64.exe"`,
 		`args = ["mcp", "search"]`,
 		`args = ["mcp", "artifacts"]`,
 		`WSLENV = "MAGPIE_GATEWAY"`,
@@ -363,7 +363,7 @@ func TestWSLMagpieBuiltinServers(t *testing.T) {
 		t.Errorf("non-image built-in server unexpectedly got --wsl/--home:\n%s", codex)
 	}
 	claude := read(t, filepath.Join(h, ".claude.json"))
-	if !strings.Contains(claude, `"/mnt/d/tools/Magpie/magpie-windows-amd64.exe"`) || !strings.Contains(claude, `"magpie-artifacts"`) {
+	if !strings.Contains(claude, `"/mnt/d/tools/Magpie/pigeon-windows-amd64.exe"`) || !strings.Contains(claude, `"magpie-artifacts"`) {
 		t.Errorf("claude@wsl .claude.json missing translated built-in servers:\n%s", claude)
 	}
 	if probed != 1 {
@@ -384,7 +384,7 @@ func TestWSLMagpieBuiltinServers(t *testing.T) {
 
 	// Interop off is reported as an interop error for built-in servers too.
 	reset()
-	answer = "/mnt/d/tools/Magpie/magpie-windows-amd64.exe\ninterop:off\n"
+	answer = "/mnt/d/tools/Magpie/pigeon-windows-amd64.exe\ninterop:off\n"
 	if res, err := Sync(); err != nil || len(res.Problems) == 0 || !strings.Contains(res.Problems[0].Error, "interop") {
 		t.Errorf("interop off: res=%+v err=%v", res, err)
 	}

@@ -11,12 +11,13 @@ import (
 
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/usage"
 )
 
 // Backups in iCloud Drive (iTialx on X: 配置备份能支持 iCloud 吗). On a Mac
 // with iCloud Drive on, Settings offers it as the backup folder in one
-// click: a folder for this computer in a "magpie" folder there.
+// click: a folder for this computer in Pigeon's folder there.
 //
 // What iCloud does to a folder it syncs, and what is done about it:
 //   - Optimize Mac Storage takes a file's bytes off the disk. Since macOS 14
@@ -62,13 +63,13 @@ func ICloudDrive() string {
 }
 
 // ICloudDir is the folder the backups of this computer go in in iCloud
-// Drive: magpie/<this computer's name>. "" when iCloud Drive isn't here.
+// Drive: pigeon/<this computer's name>. "" when iCloud Drive isn't here.
 func ICloudDir() string {
 	r := ICloudDrive()
 	if r == "" {
 		return ""
 	}
-	return filepath.Join(r, "magpie", computerFolder())
+	return filepath.Join(r, product.ID, computerFolder())
 }
 
 // computerFolder is this computer's name as a folder name: the one sync

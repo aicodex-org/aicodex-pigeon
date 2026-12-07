@@ -1,5 +1,5 @@
 // Package desktopiso makes the app that starts Claude Desktop in a folder
-// of its own (#5671): ~/Applications/Claude Magpie.app, whose executable is
+// of its own (#5671): ~/Applications/Claude Pigeon.app, whose executable is
 // a script that runs the user's Claude.app with --user-data-dir set to
 // desktopdir.Isolated. Desktop's 3p folder is its userData with "-3p"
 // added unless it ends so already (GY in Desktop 2.7032's and 4.4212's
@@ -53,37 +53,38 @@ import (
 
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // Name is the app's name, and its bundle's without ".app".
-const Name = "Claude Magpie"
+const Name = "Claude " + product.Name
 
 // BundleID is its CFBundleIdentifier, which says a bundle by that name is
 // magpie's: one without it is the user's and is never written over.
-const BundleID = "ai.usemagpie.claude-desktop"
+const BundleID = product.BundleID + ".claude-desktop"
 
 // exeName is the script's name in Contents/MacOS.
-const exeName = "claude-magpie"
+const exeName = "claude-" + product.ID
 
 // mark is in every script magpie writes.
-const mark = "made by magpie (#5671)"
+const mark = "made by Pigeon"
 
 // scriptVersion is in the script from when it runs Desktop from a copy
 // of its own: a script without it is one made before (Outdated).
-const scriptVersion = "# magpie launcher 2: Desktop runs from Contents/Helpers/Claude.app"
+const scriptVersion = "# Pigeon launcher 2: Desktop runs from Contents/Helpers/Claude.app"
 
-//go:embed magpie.png
+//go:embed pigeon.png
 var badgePNG []byte
 
-// Path is where the app goes for home: ~/Applications/Claude Magpie.app.
+// Path is where the app goes for home: ~/Applications/Claude Pigeon.app.
 func Path(home string) string {
 	return filepath.Join(home, "Applications", Name+".app")
 }
 
 // Mine says the bundle at p is one magpie made.
 func Mine(p string) bool {
-	info, err := os.ReadFile(filepath.Join(p, "Contents", "Info.plist"))
-	return err == nil && bytes.Contains(info, []byte("<string>"+BundleID+"</string>"))
+	fi, err := os.Lstat(p)
+	return err == nil && fi.IsDir() && plistString(filepath.Join(p, "Contents", "Info.plist"), "CFBundleIdentifier") == BundleID
 }
 
 // Here is the app for home when magpie made it, "" when there is none.
@@ -133,8 +134,8 @@ func Script(claudeApp, exe, dir, claudeDir string) string {
 		env = "export CLAUDE_CONFIG_DIR=" + q(claudeDir) + "\n"
 	}
 	return "#!/bin/sh\n" +
-		"# Claude Desktop on magpie, in a folder of its own; " + mark + ".\n" +
-		"# magpie's Claude Desktop settings take it away again.\n" +
+		"# Claude Desktop on Pigeon, in a folder of its own; " + mark + ".\n" +
+		"# The Claude Desktop settings in Pigeon take it away again.\n" +
 		scriptVersion + "\n" +
 		"dir=" + q(dir) + "\n" +
 		env +
@@ -229,7 +230,7 @@ var register = func(p string) {
 }
 
 // ErrTheirs: a bundle by the app's name is there and isn't magpie's.
-var ErrTheirs = errors.New(Name + ".app is there already and isn't magpie's")
+var ErrTheirs = errors.New(Name + ".app is there already and belongs to another application")
 
 // Add makes the app for home, starting the Desktop at claudeApp on dir,
 // its Code tab's Claude Code on claudeDir when one is given (Script), and
@@ -364,7 +365,7 @@ var quitCopy = func(twin string) error {
 			return err
 		}
 	}
-	return errors.New("Claude Magpie is still running")
+	return errors.New("Claude Pigeon is still running")
 }
 
 // copyRunning says a process whose command line matches pat runs: pgrep
@@ -380,7 +381,7 @@ func copyRunning(pat string) (bool, error) {
 	case errors.As(err, &ee) && ee.ExitCode() == 1:
 		return false, nil
 	}
-	return false, fmt.Errorf("can't tell whether Claude Magpie runs: %w", err)
+	return false, fmt.Errorf("can't tell whether Claude Pigeon runs: %w", err)
 }
 
 // askTool runs a process tool with five seconds to answer.

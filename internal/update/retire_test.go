@@ -148,13 +148,17 @@ func TestInstallFailingKeepsTheAppInPlace(t *testing.T) {
 	}
 }
 
-// helperEnv has this test binary, copied into an app, run as the magpie
-// still running the old version (a `magpie web` beside the app).
+// helperEnv names the readiness file for this test binary, copied into
+// an app and run from the old version.
 const helperEnv = "MAGPIE_TEST_RETIRED_RUNNING"
 
 func TestRetiredHelper(t *testing.T) {
-	if os.Getenv(helperEnv) == "" {
+	ready := os.Getenv(helperEnv)
+	if ready == "" {
 		t.Skip("the process TestRetiredKeptWhileRunFrom runs from the old app")
+	}
+	if err := os.WriteFile(ready, []byte("ready\n"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 	time.Sleep(time.Minute)
 }
@@ -180,11 +184,18 @@ func TestRetiredKeptWhileRunFrom(t *testing.T) {
 		t.Fatalf("cp: %v %s", err, b)
 	}
 	web := exec.Command(exe, "-test.run=^TestRetiredHelper$")
-	web.Env = append(os.Environ(), helperEnv+"=1")
+	ready := filepath.Join(apps, "retired-helper-ready")
+	web.Env = append(os.Environ(), helperEnv+"="+ready)
 	if err := web.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer web.Process.Kill()
+	defer func() {
+		if web.ProcessState == nil {
+			_ = web.Process.Kill()
+			_ = web.Wait()
+		}
+	}()
+	waitFor(t, ready, "the server running from the old bundle")
 	staged := filepath.Join(stageDir(apps), stagedName)
 	app(t, staged, "new")
 	if err := Install(staged, bundle); err != nil {

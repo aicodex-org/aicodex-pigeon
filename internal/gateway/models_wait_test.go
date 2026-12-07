@@ -187,7 +187,7 @@ func TestModelsWaitEndsWithTheGateway(t *testing.T) {
 // header, before anything waits.
 func TestModelsWaitGuardedAsTheList(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	setup(t, provider.Chat, &fake{t: t})
 	newCaller(t, "LAN client")
 	h := New().Front()

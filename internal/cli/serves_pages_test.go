@@ -15,7 +15,10 @@ func TestServesPages(t *testing.T) {
 			t.Errorf("%q serves pages, want it not to", args)
 		}
 	}
-	if servesPages([]string{"magpie://import?x"}) != hasGUI {
-		t.Errorf("a magpie: link serves pages %v, want it to as the app opens it (%v)", !hasGUI, hasGUI)
+	if servesPages([]string{"pigeon://import?x"}) != hasGUI {
+		t.Errorf("a pigeon: link serves pages %v, want it to as the app opens it (%v)", !hasGUI, hasGUI)
+	}
+	if servesPages([]string{"magpie://import?x"}) {
+		t.Error("a Magpie link started Pigeon's UI")
 	}
 }

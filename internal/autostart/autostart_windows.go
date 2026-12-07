@@ -7,10 +7,11 @@ import (
 
 	"golang.org/x/sys/windows/registry"
 
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/update"
 )
 
-const name = "magpie"
+const name = product.ID
 
 // Where the Run value and Task Manager's switch for it are kept, under
 // HKCU. Vars so the tests keep to keys of their own.
@@ -132,7 +133,7 @@ var installedApp = update.InstalledApp
 // the user chose). Only a program whose headers say it is the app counts,
 // so a renamed magpie-cli.exe is never taken for it.
 func appFor(exe string) string {
-	for _, p := range []string{filepath.Join(filepath.Dir(exe), "magpie.exe"), installedApp()} {
+	for _, p := range []string{filepath.Join(filepath.Dir(exe), product.ID+".exe"), installedApp()} {
 		if p == "" || samePath(p, exe) {
 			continue
 		}

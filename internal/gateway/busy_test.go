@@ -381,8 +381,8 @@ func TestCodexBusy(t *testing.T) {
 // gateway lets it sleep as before.
 func TestAwakeStateShared(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("LAZYCAT_APP_DOMAIN", "")
 	s := New()
 	if st := s.awakeState(); st.Shared || st.Busy {
@@ -400,12 +400,12 @@ func TestAwakeStateShared(t *testing.T) {
 	if st := s.awakeState(); st.Shared {
 		t.Fatalf("sharing turned off: %+v", st)
 	}
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
 	if st := s.awakeState(); !st.Shared {
 		t.Fatalf("listening on the network: %+v", st)
 	}
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://magpie.example.com")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://magpie.example.com")
 	if st := s.awakeState(); !st.Shared {
 		t.Fatalf("at a public address: %+v", st)
 	}
@@ -419,8 +419,8 @@ func TestAwakeStateShared(t *testing.T) {
 // neither end nor start. TestToolRunsEnd holds the rest.
 func TestAwakeStateWhileAToolRuns(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("LAZYCAT_APP_DOMAIN", "")
 	var tool sync.Mutex
 	calls := false

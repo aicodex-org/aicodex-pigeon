@@ -30,7 +30,7 @@ func adminCall(h http.Handler, method, path, from, host, key string, hdr map[str
 
 func TestAdminAPIGuards(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	var seen *http.Request
 	SetAdminHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seen = r

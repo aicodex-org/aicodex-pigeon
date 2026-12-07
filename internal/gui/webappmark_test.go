@@ -40,7 +40,7 @@ func TestWebAppIconsTakeTheAccent(t *testing.T) {
 		t.Helper()
 		r := httptest.NewRequest("GET", path, nil)
 		if signedIn {
-			r.AddCookie(&http.Cookie{Name: "magpie_web_3430", Value: key})
+			r.AddCookie(&http.Cookie{Name: "pigeon_web_3430", Value: key})
 		}
 		rec := httptest.NewRecorder()
 		srv.ServeHTTP(rec, r)
@@ -85,7 +85,7 @@ func TestWebAppIconsTakeTheAccent(t *testing.T) {
 	for _, f := range []struct {
 		path     string
 		signedIn bool
-	}{{"/icons/favicon.svg", true}, {"/icons/apple-touch-icon.png", false}, {"/icons/icon-512.png", false}, {"/manifest.json", false}} {
+	}{{"/icons/pigeon-favicon.png", true}, {"/icons/apple-touch-icon.png", false}, {"/icons/icon-512.png", false}, {"/manifest.json", false}} {
 		if got := get(f.path, f.signedIn).Body.Bytes(); !bytes.Equal(got, own(strings.TrimPrefix(f.path, "/"))) {
 			t.Errorf("%s with no accent is not the build's file", f.path)
 		}
@@ -94,20 +94,20 @@ func TestWebAppIconsTakeTheAccent(t *testing.T) {
 		t.Errorf("boot.js changes the icons with no accent: %s", boot)
 	}
 
-	// the default icon's ink and ground: a black pixel of the bird and a
-	// white one of its belly
+	// Keep a visible coloured pixel and the edge's alpha from the artwork.
 	base := decode("icon-512.png", own("icons/icon-512.png"))
-	var inkAt, whiteAt image.Point
+	inkAt, strongest := image.Point{}, 0.0
 	for y := 0; y < 512; y++ {
 		for x := 0; x < 512; x++ {
-			r, _, _, _ := base.At(x, y).RGBA()
-			if r>>8 == 0 && inkAt == (image.Point{}) {
-				inkAt = image.Pt(x, y)
-			}
-			if r>>8 == 255 && x > 200 && y > 300 && whiteAt == (image.Point{}) {
-				whiteAt = image.Pt(x, y)
+			p := color.NRGBAModel.Convert(base.At(x, y)).(color.NRGBA)
+			strength := 1 - (float64(p.R)+float64(p.G)+float64(p.B))/(3*255)
+			if p.A == 255 && strength > strongest {
+				inkAt, strongest = image.Pt(x, y), strength
 			}
 		}
+	}
+	if strongest < 0.2 {
+		t.Fatal("expected a foreground colour in the original icon")
 	}
 
 	seen := map[string]string{}
@@ -118,20 +118,23 @@ func TestWebAppIconsTakeTheAccent(t *testing.T) {
 		q := "?accent=" + a[1:]
 
 		boot := get("/boot.js", true).Body.String()
-		if !strings.Contains(boot, `"icon":"icons/favicon.svg`+q+`"`) || !strings.Contains(boot, `"touch":"icons/apple-touch-icon.png`+q+`"`) {
+		if !strings.Contains(boot, `"icon":"icons/pigeon-favicon.png`+q+`"`) || !strings.Contains(boot, `"touch":"icons/apple-touch-icon.png`+q+`"`) {
 			t.Errorf("%s: boot.js names no icons of the accent: %s", a, boot)
 		}
 		var css struct{ Mark appMark }
 		json.Unmarshal(get("/api/appearance/css", true).Body.Bytes(), &css)
-		if css.Mark.Icon != "icons/favicon.svg"+q || css.Mark.Light != ground(lightBg, c, false).hex() || css.Mark.Dark != ground(darkBg, c, true).hex() {
+		if css.Mark.Icon != "icons/pigeon-favicon.png"+q || css.Mark.Light != ground(lightBg, c, false).hex() || css.Mark.Dark != ground(darkBg, c, true).hex() {
 			t.Errorf("%s: /api/appearance/css's mark %+v", a, css.Mark)
 		}
 
-		svg := get("/icons/favicon.svg"+q, true)
-		if ct := svg.Header().Get("Content-Type"); ct != "image/svg+xml" || !strings.Contains(svg.Body.String(), "path{fill:"+ink.hex()+"}") || !strings.Contains(svg.Body.String(), "path{fill:"+accentOn(c, true).hex()+"}") {
-			t.Errorf("%s: favicon %q %s", a, ct, svg.Body.String()[:200])
+		icon := get("/"+defaultMark.Icon+q, true)
+		if ct := icon.Header().Get("Content-Type"); ct != "image/png" {
+			t.Errorf("%s: favicon is %q, want image/png", a, ct)
 		}
-		seen["svg"+a] = svg.Body.String()
+		if img := decode(defaultMark.Icon, icon.Body.Bytes()); img.Bounds().Dx() != 64 {
+			t.Errorf("%s: favicon is %v", a, img.Bounds())
+		}
+		seen["favicon"+a] = icon.Body.String()
 
 		var mf struct {
 			Name       string `json:"name"`
@@ -142,7 +145,7 @@ func TestWebAppIconsTakeTheAccent(t *testing.T) {
 		if err := json.Unmarshal(rec.Body.Bytes(), &mf); err != nil || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") {
 			t.Fatalf("%s: manifest %q %v", a, rec.Header().Get("Content-Type"), err)
 		}
-		if mf.Name != "magpie" || mf.ThemeColor != ground(lightBg, c, false).hex() || len(mf.Icons) != 2 {
+		if mf.Name != "联软信鸽" || mf.ThemeColor != ground(lightBg, c, false).hex() || len(mf.Icons) != 2 {
 			t.Errorf("%s: manifest %+v", a, mf)
 		}
 		for _, ic := range mf.Icons {
@@ -162,15 +165,14 @@ func TestWebAppIconsTakeTheAccent(t *testing.T) {
 			if ic.Sizes != "512x512" {
 				continue
 			}
-			if got := img.At(inkAt.X, inkAt.Y); !near(got, ink) {
-				t.Errorf("%s: the bird's ink at %v is %v, want %s", a, inkAt, got, ink.hex())
+			want := ink.mix(white, 1-strongest)
+			if got := img.At(inkAt.X, inkAt.Y); !near(got, want) {
+				t.Errorf("%s: the accented ink at %v is %v, want %s", a, inkAt, got, want.hex())
 			}
-			if got := img.At(whiteAt.X, whiteAt.Y); !near(got, white) {
-				t.Errorf("%s: the belly at %v is %v, want white", a, whiteAt, got)
-			}
+
 		}
 	}
-	for _, k := range []string{"svg", "180x180", "512x512"} {
+	for _, k := range []string{"favicon", "180x180", "512x512"} {
 		if seen[k+"#0d9488"] == seen[k+"#ea580c"] {
 			t.Errorf("two accents draw the same %s", k)
 		}
@@ -201,8 +203,5 @@ func TestDefaultMarkIsIndexHTML(t *testing.T) {
 		if !strings.Contains(page, want) {
 			t.Errorf("index.html lacks %s", want)
 		}
-	}
-	if _, ok := markSVG(func() []byte { b, _ := fs.ReadFile(staticFS(), "icons/favicon.svg"); return b }(), rgb{13, 148, 136}); !ok {
-		t.Error("favicon.svg no longer has the fills markSVG draws in the accent")
 	}
 }

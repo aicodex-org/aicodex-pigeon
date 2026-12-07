@@ -45,7 +45,7 @@ func TestWSLOldCopiesBecomeLinks(t *testing.T) {
 	// the user's own skill beside them, and a folder of theirs where
 	// magpie's copy of pdf would go
 	write(t, filepath.Join(cl, "mine/SKILL.md"), "---\nname: mine\ndescription: Mine\n---\n")
-	store := filepath.Join(h, ".local/share/magpie/skills")
+	store := filepath.Join(h, ".local/share/pigeon/skills")
 	write(t, filepath.Join(store, "csv/SKILL.md"), "the user's own csv")
 
 	// the update: no way of their own set any more, as a user who never
@@ -129,7 +129,7 @@ func TestWSLStoreSweepKeepsEdits(t *testing.T) {
 	src := filepath.Join(home(), "src", "skills")
 	skill(t, filepath.Join(src, "pdf"), "pdf", "Read PDFs")
 	ok(t)(InstallSkills(src, []string{"pdf"}, []string{wslCodex}))
-	store := filepath.Join(h, ".local/share/magpie/skills/pdf")
+	store := filepath.Join(h, ".local/share/pigeon/skills/pdf")
 	// edited in the distro's copy and unticked in one change: the edit is
 	// taken first, then the copy goes
 	time.Sleep(20 * time.Millisecond)
@@ -184,7 +184,7 @@ func TestWSLSkillsLinkedLive(t *testing.T) {
 	skill(t, filepath.Join(src, "pdf"), "pdf", "Read PDFs")
 	ok(t)(InstallSkills(src, []string{"pdf"}, []string{"claude", codex, claude}))
 	for _, d := range []string{"/.codex/skills/pdf", "/.claude/skills/pdf"} {
-		if got := sh(`readlink -- "$1"`, base+d); got != base+"/.local/share/magpie/skills/pdf" {
+		if got := sh(`readlink -- "$1"`, base+d); got != base+"/.local/share/pigeon/skills/pdf" {
 			t.Fatalf("%s leads to %q", d, got)
 		}
 		if got := sh(`cat -- "$1/SKILL.md"`, base+d); !strings.Contains(got, "Read PDFs") {
@@ -213,17 +213,17 @@ func TestWSLSkillsLinkedLive(t *testing.T) {
 
 	// copies for Codex: its link goes for a copy, and back
 	ok(t)(SetSkillHow(codex, HowCopy))
-	if got := sh(`[ -L "$1" ] && echo link || { [ -f "$1/.magpie-library" ] && echo copy; }`, base+"/.codex/skills/pdf"); got != "copy" {
+	if got := sh(`[ -L "$1" ] && echo link || { [ -f "$1/.pigeon-library" ] && echo copy; }`, base+"/.codex/skills/pdf"); got != "copy" {
 		t.Fatalf("Codex given copies has %q", got)
 	}
 	ok(t)(SetSkillHow(codex, ""))
-	if got := sh(`readlink -- "$1"`, base+"/.codex/skills/pdf"); got != base+"/.local/share/magpie/skills/pdf" {
+	if got := sh(`readlink -- "$1"`, base+"/.codex/skills/pdf"); got != base+"/.local/share/pigeon/skills/pdf" {
 		t.Fatalf("Codex's copy made a link again leads to %q", got)
 	}
 
 	ok(t)(SkillAgents("pdf", []string{"claude"}))
 	if got := sh(`for p in "$@"; do { [ -e "$p" ] || [ -L "$p" ]; } && echo "$p"; done; true`,
-		base+"/.codex/skills/pdf", base+"/.claude/skills/pdf", base+"/.local/share/magpie/skills/pdf"); got != "" {
+		base+"/.codex/skills/pdf", base+"/.claude/skills/pdf", base+"/.local/share/pigeon/skills/pdf"); got != "" {
 		t.Errorf("still there once unticked: %s", got)
 	}
 }

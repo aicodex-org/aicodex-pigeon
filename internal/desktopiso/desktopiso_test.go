@@ -87,7 +87,7 @@ func TestAddStartsDesktopOnTheFolder(t *testing.T) {
 	home := t.TempDir()
 	out := filepath.Join(home, "args")
 	claudeApp := fakeClaude(t, filepath.Join(home, "Applications"), out)
-	dir := filepath.Join(home, "Library", "Application Support", "Claude-Magpie-3p")
+	dir := filepath.Join(home, "Library", "Application Support", "Claude-Pigeon-3p")
 
 	p, err := Add(home, claudeApp, dir, "")
 	if err != nil {
@@ -100,12 +100,12 @@ func TestAddStartsDesktopOnTheFolder(t *testing.T) {
 		t.Errorf("registered %v", *registered)
 	}
 	info, _ := os.ReadFile(filepath.Join(p, "Contents", "Info.plist"))
-	for _, want := range []string{"<string>" + BundleID + "</string>", "<string>claude-magpie</string>", "<string>Claude Magpie</string>", "<string>4.4212.0</string>"} {
+	for _, want := range []string{"<string>" + BundleID + "</string>", "<string>claude-pigeon</string>", "<string>Claude Pigeon</string>", "<string>4.4212.0</string>"} {
 		if !bytes.Contains(info, []byte(want)) {
 			t.Errorf("Info.plist lacks %s:\n%s", want, info)
 		}
 	}
-	icns, err := os.ReadFile(filepath.Join(p, "Contents", "Resources", "claude-magpie.icns"))
+	icns, err := os.ReadFile(filepath.Join(p, "Contents", "Resources", "claude-pigeon.icns"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestAddStartsDesktopOnTheFolder(t *testing.T) {
 		t.Errorf("badge edge %v, want white", img.At(736, 560))
 	}
 
-	cmd := exec.Command(filepath.Join(p, "Contents", "MacOS", "claude-magpie"), "claude://open")
+	cmd := exec.Command(filepath.Join(p, "Contents", "MacOS", "claude-pigeon"), "claude://open")
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, b)
 	}
@@ -232,7 +232,7 @@ func TestScriptClaudeConfigDir(t *testing.T) {
 	}
 }
 
-// A Claude Magpie.app of the user's own is never written over or removed.
+// A Claude Pigeon.app of the user's own is never written over or removed.
 func TestAddLeavesTheirs(t *testing.T) {
 	noRegister(t)
 	home := t.TempDir()
@@ -247,6 +247,37 @@ func TestAddLeavesTheirs(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(theirs, "Contents", "Info.plist")); err != nil {
 		t.Fatal("theirs gone")
+	}
+}
+
+func TestAddAndRemoveKeepMagpieLauncher(t *testing.T) {
+	noRegister(t)
+	oldQuit := quitCopy
+	quitCopy = func(string) error { return nil }
+	t.Cleanup(func() { quitCopy = oldQuit })
+	home := t.TempDir()
+	apps := filepath.Join(home, "Applications")
+	magpie := filepath.Join(apps, "Claude Magpie.app", "Contents", "Info.plist")
+	if err := os.MkdirAll(filepath.Dir(magpie), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	original := []byte("<key>CFBundleIdentifier</key><string>ai.usemagpie.claude-desktop</string>")
+	if err := os.WriteFile(magpie, original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if path := Here(home); path != "" {
+		t.Fatalf("found foreign launcher at %q", path)
+	}
+	claude := fakeClaude(t, apps, filepath.Join(home, "args"))
+	p, err := Add(home, claude, filepath.Join(home, "Claude-Pigeon-3p"), "")
+	if err != nil || p != filepath.Join(apps, "Claude Pigeon.app") {
+		t.Fatalf("add Pigeon launcher: %q, %v", p, err)
+	}
+	if got, err := Remove(home); err != nil || got != p {
+		t.Fatalf("remove Pigeon launcher: %q, %v", got, err)
+	}
+	if got, err := os.ReadFile(magpie); err != nil || !bytes.Equal(got, original) {
+		t.Fatalf("Magpie launcher changed: %q, %v", got, err)
 	}
 }
 
@@ -269,7 +300,7 @@ func TestAppRunsDesktopFromItsOwnCopy(t *testing.T) {
 	home := t.TempDir()
 	out := filepath.Join(home, "args")
 	claudeApp := fakeClaude(t, filepath.Join(home, "Applications"), out)
-	dir := filepath.Join(home, "Library", "Application Support", "Claude-Magpie-3p")
+	dir := filepath.Join(home, "Library", "Application Support", "Claude-Pigeon-3p")
 	p, err := Add(home, claudeApp, dir, "")
 	if err != nil {
 		t.Fatal(err)
@@ -332,13 +363,13 @@ func TestAppRunsDesktopFromItsOwnCopy(t *testing.T) {
 	// made again (a setting changed): the copy stays, the script is new
 	marker := filepath.Join(twin, "Contents", "kept")
 	os.WriteFile(marker, nil, 0o644)
-	if _, err := Add(home, claudeApp, dir, filepath.Join(home, ".claude-magpie")); err != nil {
+	if _, err := Add(home, claudeApp, dir, filepath.Join(home, ".claude-pigeon")); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatal("making the app again took the copy away")
 	}
-	if s, _ := os.ReadFile(filepath.Join(p, "Contents", "MacOS", exeName)); !bytes.Contains(s, []byte(".claude-magpie")) {
+	if s, _ := os.ReadFile(filepath.Join(p, "Contents", "MacOS", exeName)); !bytes.Contains(s, []byte(".claude-pigeon")) {
 		t.Fatal("the script wasn't made again")
 	}
 

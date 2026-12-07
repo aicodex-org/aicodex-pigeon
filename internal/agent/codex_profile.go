@@ -10,14 +10,15 @@ import (
 	"github.com/yetone/magpie/internal/codexcat"
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/lastgood"
+	"github.com/yetone/magpie/internal/product"
 )
 
-// Codex's profile-only wiring (hpnjstar on X: `codex -p magpie` on magpie,
+// Codex's profile-only wiring (hpnjstar on X: `codex -p pigeon` on magpie,
 // plain `codex` on its own provider). Codex reads --profile <name> from
 // <name>.config.toml beside config.toml, a layer with the keys config.toml
 // has, and refuses -p while config.toml holds the legacy [profiles.<name>]
 // or profile = "<name>" (tried with codex-cli 0.165.0). So magpie writes
-// magpie.config.toml alone: model_provider, model, effort, the catalog and
+// pigeon.config.toml alone: model_provider, model, effort, the catalog and
 // its own [model_providers.magpie]. config.toml, its top-level
 // model_provider, model and openai_base_url are never touched. Disconnect
 // deletes that file and magpie's catalog. It is chosen by the Codex agent's
@@ -28,8 +29,8 @@ import (
 // codexScopeKey is where the choice is kept: "profile" or nothing.
 const codexScopeKey = "codex.scope"
 
-// codexProfileFile is the file `codex -p magpie` reads.
-const codexProfileFile = magpieID + ".config.toml"
+// codexProfileFile is the file `codex -p pigeon` reads.
+const codexProfileFile = product.ID + ".config.toml"
 
 // codexProviderTable is magpie's [model_providers.magpie], with token as
 // the bearer key.
@@ -103,7 +104,7 @@ func codexScopeField(at place, self func() *Agent, connected func() bool) Field 
 		Options: func(map[string]string) []Option {
 			return []Option{
 				{Value: "", Label: "All of Codex"},
-				{Value: "profile", Label: "codex -p magpie only", Note: "magpie writes magpie.config.toml and nothing else; plain codex keeps its own provider and models"},
+				{Value: "profile", Label: "codex -p pigeon only", Note: "Pigeon writes pigeon.config.toml and nothing else; plain codex keeps its own provider and models"},
 			}
 		},
 	}
@@ -112,7 +113,7 @@ func codexScopeField(at place, self func() *Agent, connected func() bool) Field 
 // codexRescope moves Codex, connected through a, onto the wiring scope
 // names: magpie comes out of the one it is on as Disconnect takes it out,
 // what the user had there put back (config.toml's own provider and model,
-// or magpie.config.toml gone), then goes into the other on the model and
+// or pigeon.config.toml gone), then goes into the other on the model and
 // effort Codex was on. One that can't be connected there is connected
 // again as it was.
 func codexRescope(at place, a *Agent, scope string) error {
@@ -149,7 +150,7 @@ func codexConnectOn(b *Agent, was map[string]string) error {
 func codexProfileIn(at place) *Agent {
 	dir := at.codexHome()
 	path := filepath.Join(dir, codexProfileFile)
-	catalogPath := filepath.Join(dir, "magpie-models.json")
+	catalogPath := filepath.Join(dir, "pigeon-models.json")
 	table := "model_providers." + magpieID
 	get := func(k string) string { v, _ := edit.GetTOMLTop(path, k); return v }
 	// the catalog as Codex reads it from this file: beside it, so by name
@@ -285,6 +286,6 @@ func codexProfileIn(at place) *Agent {
 	return a
 }
 
-var noticeCodexProfile = newNotice("Start Codex with codex -p magpie; plain codex keeps its own provider.")
+var noticeCodexProfile = newNotice("Start Codex with codex -p pigeon; plain codex keeps its own provider.")
 
 func fileBytes(path string) []byte { b, _ := edit.Read(path); return b }

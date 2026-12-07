@@ -52,7 +52,7 @@ func TestCodexProviderLeftoversGoAtUninstallWithoutTheMarks(t *testing.T) {
 			"[model_providers.magpie]\nname = \"magpie\"\nbase_url = \""+codexGatewayURL()+"\"\nwire_api = \"responses\"\n\n[projects.\"/x\"]\ntrust_level = \"trusted\"\n")
 	path := filepath.Join(home, ".codex", "config.toml")
 	// the list magpie wrote for its provider, named as Codex reads it
-	if err := edit.SetTOMLTop(path, edit.KV{Path: "model_catalog_json", Value: filepath.Join(home, ".codex", "magpie-models.json")}); err != nil {
+	if err := edit.SetTOMLTop(path, edit.KV{Path: "model_catalog_json", Value: filepath.Join(home, ".codex", "pigeon-models.json")}); err != nil {
 		t.Fatal(err)
 	}
 	cx := codex(home)

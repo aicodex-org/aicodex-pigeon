@@ -135,8 +135,8 @@ func TestAdminAPIRoutingGroups(t *testing.T) {
 // only from another, and a browser, are refused; and nothing is changed.
 func TestAdminAPIRoutingGroupsGuarded(t *testing.T) {
 	adminGroupsHome(t)
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 	s := settings.Load()
 	s.LAN = true

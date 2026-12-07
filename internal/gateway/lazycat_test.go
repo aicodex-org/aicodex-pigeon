@@ -50,12 +50,12 @@ const (
 // (172.28.3.65), which nothing off the box reaches; other devices on the
 // home network wanted http://192.168.0.100:3425/v1. On the box's network
 // (network_mode: host) the box's LAN address is offered first, then the
-// domain; a MAGPIE_PUBLIC_URL of the user's own stays first. On a bridge
+// domain; a PIGEON_PUBLIC_URL of the user's own stays first. On a bridge
 // network the box's address can't be known: the domain alone, and no
 // bridge address for other containers.
 func TestLazyCatOffersTheBoxAddress(t *testing.T) {
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("LAZYCAT_APP_DOMAIN", "magpie.snyht3.heiyu.space")
 	const lc = "https://magpie.snyht3.heiyu.space"
 	box := Scheme() + "://192.168.0.100:3425"
@@ -89,22 +89,22 @@ func TestLazyCatOffersTheBoxAddress(t *testing.T) {
 		t.Errorf("host.lzcapp on the LAN link: %v, want %v", got, want)
 	}
 	// the user's own address first
-	t.Setenv("MAGPIE_PUBLIC_URL", "https://ai.example.com")
+	t.Setenv("PIGEON_PUBLIC_URL", "https://ai.example.com")
 	if got, want := LANURLs(), []string{"https://ai.example.com", box, lc}; !slices.Equal(got, want) {
-		t.Errorf("MAGPIE_PUBLIC_URL: %v, want %v", got, want)
+		t.Errorf("PIGEON_PUBLIC_URL: %v, want %v", got, want)
 	}
-	// the package's MAGPIE_PUBLIC_URL, the domain, is said once
-	t.Setenv("MAGPIE_PUBLIC_URL", lc+"/")
+	// the package's PIGEON_PUBLIC_URL, the domain, is said once
+	t.Setenv("PIGEON_PUBLIC_URL", lc+"/")
 	if got, want := LANURLs(), []string{box, lc}; !slices.Equal(got, want) {
-		t.Errorf("MAGPIE_PUBLIC_URL the domain: %v, want %v", got, want)
+		t.Errorf("PIGEON_PUBLIC_URL the domain: %v, want %v", got, want)
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
-	// MAGPIE_ADDR pinned to one address: that one alone is served
-	t.Setenv("MAGPIE_ADDR", "192.168.0.100:3425")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
+	// PIGEON_ADDR pinned to one address: that one alone is served
+	t.Setenv("PIGEON_ADDR", "192.168.0.100:3425")
 	if got, want := LANURLs(), []string{lc}; !slices.Equal(got, want) {
 		t.Errorf("pinned: %v, want %v", got, want)
 	}
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
 
 	// bridge network: the container's eth0 alone, host.lzcapp the bridge's
 	lazyCatNet(t, []string{"lo", "eth0"}, map[string][]string{

@@ -43,12 +43,12 @@ func TestLoopbackRemainsPermissive(t *testing.T) {
 	}
 }
 
-// A gateway MAGPIE_ADDR puts on the network without sharing it (the Docker
+// A gateway PIGEON_ADDR puts on the network without sharing it (the Docker
 // image) takes another machine's request only with an enabled gateway key,
 // however the key is sent; before, it took any token from anyone.
 func TestNetworkGatewayNeedsAKey(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "0.0.0.0:3425")
+	t.Setenv("PIGEON_ADDR", "0.0.0.0:3425")
 	if _, err := access.Update("add-key", access.Change{Name: "Unused"}); err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestNetworkGatewayNeedsAKey(t *testing.T) {
 
 func TestMigrationFailureDoesNotStopGateway(t *testing.T) {
 	fresh(t)
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:0")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:0")
 	if err := settings.Save(settings.Settings{LAN: true, LANKey: "sk-magpie-old"}); err != nil {
 		t.Fatal(err)
 	}

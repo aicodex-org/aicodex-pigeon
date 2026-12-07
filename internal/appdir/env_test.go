@@ -34,10 +34,10 @@ func TestConfigNeverRelative(t *testing.T) {
 	t.Setenv(homeVar(), home)
 	t.Setenv("XDG_CONFIG_HOME", "relative/cfg")
 	t.Setenv("XDG_CACHE_HOME", "relative/cache")
-	if got, want := Config(), filepath.Join(home, ".config", "magpie"); got != want {
+	if got, want := Config(), filepath.Join(home, ".config", "pigeon"); got != want {
 		t.Errorf("Config() = %q, want %q", got, want)
 	}
-	if got, want := Cache(), filepath.Join(home, ".cache", "magpie"); got != want {
+	if got, want := Cache(), filepath.Join(home, ".cache", "pigeon"); got != want {
 		t.Errorf("Cache() = %q, want %q", got, want)
 	}
 	t.Setenv(homeVar(), "")
@@ -106,7 +106,7 @@ func TestTildeFolderVariables(t *testing.T) {
 		{"XDG_RUNTIME_DIR", "~/run", false},
 		{"APPDATA", "~/AppData/Roaming", false},
 		{"LOCALAPPDATA", "~/AppData/Local", false},
-		{"MAGPIE_BIN_DIR", "~/.local/bin", false},
+		{"PIGEON_BIN_DIR", "~/.local/bin", false},
 		{"CODEX_HOME", "~/.codex", false},
 		{"OPENCODE_CONFIG_DIR", "~/opencode", false},
 		{"OPENCHAMBER_DATA_DIR", "~", false},

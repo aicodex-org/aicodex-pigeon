@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -67,7 +68,7 @@ var openOnHost = func(u string) error {
 }
 
 // Web is a started `magpie web`: its address and the link that signs a
-// browser in, and with MAGPIE_WEB_SIGN_IN=lazycat the box's address its
+// browser in, and with PIGEON_WEB_SIGN_IN=lazycat the box's address its
 // administrators open the page at, signed in to the box (BoxLink).
 type Web struct {
 	Addr, Link, BoxLink string
@@ -82,14 +83,14 @@ var webReexec atomic.Bool
 
 // webRunKey hands a run's own key to the version it restarts into, so the
 // browser's cookie still opens the page (#111).
-const webRunKey = "MAGPIE_WEB_RUNKEY"
+const webRunKey = "PIGEON_WEB_RUNKEY"
 
 // StartWeb serves the page on addr (host:port), as the given version of
 // magpie, which keeps itself up to date as the app does. Every request needs the
 // key the link carries, taken once into a cookie other sites' pages can't
 // send with a POST (every change is one), so neither a page elsewhere nor
 // anyone else on the network reaches the settings and keys behind it. On a
-// LazyCat box, MAGPIE_WEB_SIGN_IN=lazycat lets the box's administrators in
+// LazyCat box, PIGEON_WEB_SIGN_IN=lazycat lets the box's administrators in
 // without it, signed in to the box (webBoxSignIn).
 func StartWeb(addr, version string) (*Web, error) {
 	Version = version
@@ -107,7 +108,7 @@ func StartWeb(addr, version string) (*Web, error) {
 	// where a browser turned away finds the key
 	where := "the k= in the link magpie printed when it started (docker logs shows it for a container, magpie daemon web for the service)"
 	if fixed {
-		where += ", or MAGPIE_WEB_KEY"
+		where += ", or PIGEON_WEB_KEY"
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -216,7 +217,7 @@ func (w *Web) Close() {
 // magpie has it.
 func ServedGateway() *gateway.Server { return served.Load() }
 
-// webKeyMin is the shortest MAGPIE_WEB_KEY taken: it is all that stands
+// webKeyMin is the shortest PIGEON_WEB_KEY taken: it is all that stands
 // between the network and the keys behind the page.
 const webKeyMin = 16
 
@@ -229,16 +230,16 @@ const webKeyMin = 16
 const webCookieAge = 400 * 24 * time.Hour
 
 // webKey is the key the link carries: a new one each run, unless
-// MAGPIE_WEB_KEY names one — for a page kept running as a service, which
+// PIGEON_WEB_KEY names one — for a page kept running as a service, which
 // browsers then stay signed in to across restarts. fixed says which.
 func webKey() (key string, fixed bool, err error) {
 	if k := os.Getenv(webRunKey); k != "" {
 		os.Unsetenv(webRunKey) // the run's alone, not its children's
-		if len(k) == 32 && strings.Trim(k, "0123456789abcdef") == "" && os.Getenv("MAGPIE_WEB_KEY") == "" {
+		if len(k) == 32 && strings.Trim(k, "0123456789abcdef") == "" && os.Getenv("PIGEON_WEB_KEY") == "" {
 			return k, false, nil
 		}
 	}
-	if k := os.Getenv("MAGPIE_WEB_KEY"); k != "" {
+	if k := os.Getenv("PIGEON_WEB_KEY"); k != "" {
 		if err := CheckWebKey(k); err != nil {
 			return "", false, err
 		}
@@ -254,16 +255,16 @@ func NewWebKey() string {
 	return hex.EncodeToString(b)
 }
 
-// CheckWebKey says what is wrong with k as a MAGPIE_WEB_KEY, nil when
+// CheckWebKey says what is wrong with k as a PIGEON_WEB_KEY, nil when
 // nothing is.
 func CheckWebKey(k string) error {
 	if len(k) < webKeyMin {
-		return fmt.Errorf("MAGPIE_WEB_KEY is %d characters; it needs at least %d", len(k), webKeyMin)
+		return fmt.Errorf("PIGEON_WEB_KEY is %d characters; it needs at least %d", len(k), webKeyMin)
 	}
 	// a cookie can't hold a space, ; " \ or a comma: the browser would
 	// be sent one that isn't the key, and turned away
 	if strings.Trim(k, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~") != "" {
-		return errors.New("MAGPIE_WEB_KEY takes letters, digits and - . _ ~ only (openssl rand -hex 16 makes one)")
+		return errors.New("PIGEON_WEB_KEY takes letters, digits and - . _ ~ only (openssl rand -hex 16 makes one)")
 	}
 	return nil
 }
@@ -396,7 +397,7 @@ func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.
 		}
 		why, short := "This browser isn't signed in at this address: it sent no sign-in cookie. Opening the link with the key once signs it in, at the address in the link (a name and an IP are two addresses, and a private window is a browser of its own). A browser keeps cookies per host, not per port, so another service on this host's other ports can take the sign-in away: by clearing its site data (a sign-out often does), or by filling the host's cookie limit.", "no cookie sent"
 		if len(sent) > 0 {
-			why, short = "This browser's sign-in cookie holds a key that isn't this magpie web's: the key changed after it signed in (MAGPIE_WEB_KEY changed, or a start without it made a new one).", "its cookie holds another key"
+			why, short = "This browser's sign-in cookie holds a key that isn't this magpie web's: the key changed after it signed in (PIGEON_WEB_KEY changed, or a start without it made a new one).", "its cookie holds another key"
 		}
 		lead := "the key is " + where + ". "
 		// on a LazyCat box the box's sign-in is the way in, with no
@@ -477,7 +478,7 @@ func webTurnedAwayAt(rw http.ResponseWriter, r *http.Request, back, why, where s
 const webPasskeyPart = `<div class="pk"><button type="button" id="pk" class="alt" hidden>Sign in with passkey</button><p id="pkno" class="note" hidden></p><p id="pkerr" class="note err" hidden></p></div>
 <script>(function(){
 var b=document.getElementById('pk'),no=document.getElementById('pkno'),er=document.getElementById('pkerr'),h=location.hostname;
-if(/^[0-9.]+$/.test(h)||h.indexOf(':')>=0||h.charAt(0)==='['||!window.isSecureContext){no.textContent='Passkeys need https at a name: open this page through tailscale serve, a proxy with TLS, or MAGPIE_TLS_CERT.';no.hidden=false;return}
+if(/^[0-9.]+$/.test(h)||h.indexOf(':')>=0||h.charAt(0)==='['||!window.isSecureContext){no.textContent='Passkeys need https at a name: open this page through tailscale serve, a proxy with TLS, or PIGEON_TLS_CERT.';no.hidden=false;return}
 if(!window.PublicKeyCredential||!navigator.credentials)return;
 function enc(a){a=new Uint8Array(a);var s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function dec(s){s=atob(s.replace(/-/g,'+').replace(/_/g,'/'));var a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
@@ -507,7 +508,7 @@ finally{b.disabled=false}
 // tokens copied (--bg, --card, --line, --fg, --fg-2, --accent and their
 // dark values), light or dark as the system is (jenryai on X: a server's
 // page turned away read as unstyled).
-const webTurnedAwayPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>magpie web</title>
+const webTurnedAwayPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>联软信鸽</title>
 <style>
 :root{--bg:#f4f4f6;--card:#fff;--line:#e3e3e8;--fg:#1c1c21;--fg-2:#4b4b53;--accent:#4f46e5;--accent-fg:#fff;--ring:rgba(79,70,229,.22);--edge:0 0 0 1px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.04);color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#1a1a1e;--card:#232327;--line:#333339;--fg:#ededf1;--fg-2:#b9b9c1;--accent:#a5b4fc;--accent-fg:#14142a;--ring:rgba(165,180,252,.25);--edge:inset 0 0 0 1px rgba(255,255,255,.06)}}
@@ -515,7 +516,7 @@ const webTurnedAwayPage = `<!doctype html><html lang="en"><head><meta charset="u
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{width:100%%;max-width:400px}
 .brand{display:flex;align-items:center;gap:6px;font-weight:600;letter-spacing:.01em;margin:0 0 14px 2px}
-.brand svg{display:block;overflow:visible}.brand .parts{display:none}
+.brand img{display:block}
 .card{background:var(--card);border-radius:12px;box-shadow:var(--edge);padding:20px}
 h1{font-size:17px;font-weight:600;margin:0 0 6px}
 .why{margin:0 0 16px;color:var(--fg-2);font-size:13px}
@@ -531,33 +532,23 @@ button:disabled{opacity:.6;cursor:default}
 .note.err{color:#d93025}
 @media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
 </style></head>
-<body><main><div class="brand">%s<span>magpie</span></div>
+<body><main><div class="brand">%s<span>联软信鸽</span></div>
 <div class="card"><h1>Sign in</h1><p class="why">%s</p>
 <form method="post" action="%s"><label for="key">Paste the key, %s:</label><input type="hidden" name="back" value="%s"><div class="row"><input type="password" id="key" name="key" autocomplete="current-password" autofocus required><button type="submit">Sign in</button></div></form>%s</div></main></body></html>`
 
-// webLogo is the brand's bird as index.html draws it, read once from the
-// build's own index.html so the two never differ; "" when it can't be found.
+// The sign-in page embeds the same mark as the window so it does not need
+// to fetch a protected asset before the browser is signed in.
 var webLogo = sync.OnceValue(func() string {
-	b, err := fs.ReadFile(assets, "assets/index.html")
+	b, err := fs.ReadFile(assets, "assets/"+defaultMark.Icon)
 	if err != nil {
 		return ""
 	}
-	s := string(b)
-	i := strings.Index(s, `<span class="logo"`)
-	if i < 0 {
-		return ""
-	}
-	j := strings.Index(s[i:], "<svg")
-	k := strings.Index(s[i:], "</svg>")
-	if j < 0 || k < j {
-		return ""
-	}
-	return s[i+j : i+k+len("</svg>")]
+	return `<img src="data:image/png;base64,` + base64.StdEncoding.EncodeToString(b) + `" alt="" width="18" height="18">`
 })
 
 // NetworkLinks are the links to the page, served on port, that other
 // machines open; key is the link's "/?k=…": PageAt when it names the
-// page's address, else MAGPIE_PUBLIC_URL's host (one with a port of its
+// page's address, else PIGEON_PUBLIC_URL's host (one with a port of its
 // own names the host the container's ports are published on, so the page
 // is there on its own port) or the gateway's own addresses.
 func NetworkLinks(port, key string) []string {
@@ -572,7 +563,7 @@ func NetworkLinks(port, key string) []string {
 }
 
 // PageAt is the page's own address behind a reverse proxy, without a
-// trailing slash: MAGPIE_WEB_URL, else MAGPIE_PUBLIC_URL when it names a
+// trailing slash: PIGEON_WEB_URL, else PIGEON_PUBLIC_URL when it names a
 // proxy, path and all: one with no port (https://magpie.example.com,
 // #372), or https while magpie itself serves plain http, where TLS ends
 // at a proxy and the port is the proxy's (https://magpie.example.com:666,
@@ -589,7 +580,7 @@ func PageAt() string {
 }
 
 // LANAddrs are this computer's addresses on the local network, for the
-// links to print when the page is served there: MAGPIE_PUBLIC_URL's host
+// links to print when the page is served there: PIGEON_PUBLIC_URL's host
 // when set (in a container, whose own addresses the network can't reach),
 // else the gateway's own (gateway.LANHosts), so Settings lists one
 // computer's addresses the same way twice.
@@ -624,7 +615,7 @@ func closesWhenDraining(h http.Handler) http.Handler {
 // webHandler is what `magpie web` on port serves: the page and its API
 // behind the key, or box's sign-in, compressed for the browser.
 func webHandler(port, key, where string, box boxSignIn, page http.Handler) http.Handler {
-	return webCompressed(webArtifactPages(webGuard("magpie_web_"+port, key, where, box, webArtifactLinks(webOwnPage(page)))))
+	return webCompressed(webArtifactPages(webGuard("pigeon_web_"+port, key, where, box, webArtifactLinks(webOwnPage(page)))))
 }
 
 // webOwnPage turns away a request for /api that another page sent with
@@ -638,7 +629,7 @@ func webHandler(port, key, where string, box boxSignIn, page http.Handler) http.
 // GET, HEAD and OPTIONS) is judged by net/http's CrossOriginProtection,
 // which takes the browser's Sec-Fetch-Site (same-origin, or none for what
 // the user did) and, from a browser too old to send it, an Origin that is
-// absent or names the request's own Host or MAGPIE_PUBLIC_URL. A read is
+// absent or names the request's own Host or PIGEON_PUBLIC_URL. A read is
 // turned away too when the browser says another origin sent it, so that
 // no GET route that does something (an import read once, a sign-in
 // started) is any page's to call, whether or not it answers.
@@ -670,7 +661,7 @@ func ownPageCheck() func(*http.Request) error {
 		// behind a proxy that passes on a Host of its own, the page's
 		// address is the one the user named
 		if err := cop.AddTrustedOrigin(u.Scheme + "://" + u.Host); err != nil {
-			log.Printf("magpie web: MAGPIE_PUBLIC_URL %s is no origin: %v", u, err)
+			log.Printf("magpie web: PIGEON_PUBLIC_URL %s is no origin: %v", u, err)
 		}
 	}
 	return func(r *http.Request) error {

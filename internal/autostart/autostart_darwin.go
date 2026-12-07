@@ -10,9 +10,10 @@ import (
 
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/lazyre"
+	"github.com/yetone/magpie/internal/product"
 )
 
-const label = "com.yetone.magpie"
+const label = product.BundleID
 
 func record() string {
 	home, _ := os.UserHomeDir()
@@ -96,6 +97,14 @@ var bundleID = lazyre.New(`<key>CFBundleIdentifier</key>\s*<string>([^<]+)</stri
 // names its own. A program outside an app, or an app whose Info.plist
 // can't be read, has none: the key then names nothing at all.
 func associated(exe string) string {
+	id := appBundleID(exe)
+	if id == "" {
+		return ""
+	}
+	return fmt.Sprintf("\t<key>AssociatedBundleIdentifiers</key>\n\t<array><string>%s</string></array>\n", html.EscapeString(id))
+}
+
+func appBundleID(exe string) string {
 	macos := filepath.Dir(exe)
 	if filepath.Base(macos) != "MacOS" {
 		return ""
@@ -108,7 +117,7 @@ func associated(exe string) string {
 	if m == nil {
 		return ""
 	}
-	return fmt.Sprintf("\t<key>AssociatedBundleIdentifiers</key>\n\t<array><string>%s</string></array>\n", html.EscapeString(html.UnescapeString(string(m[1]))))
+	return html.UnescapeString(string(m[1]))
 }
 
 // with a path in the first string: an empty one names nothing to run, and
@@ -122,15 +131,44 @@ var appDirs = func() []string {
 	return []string{"/Applications", filepath.Join(home, "Applications")}
 }
 
-// appFor is the app a copy with no GUI (magpie-cli-darwin) names at login:
-// magpie.app's program in /Applications, else in ~/Applications, where
-// install.sh puts it when /Applications can't be written.
+// appFor locates the desktop app for a terminal-only build. Prefer the
+// installer bundle name, then look for the earlier Pigeon preview.
 func appFor(string) string {
-	for _, d := range appDirs() {
-		p := filepath.Join(d, "magpie.app", "Contents", "MacOS", "magpie")
-		if gui, _ := showsTray(p); gui {
-			return p
+	dirs := appDirs()
+	for _, name := range []string{product.MacBundleName, product.Name + ".app"} {
+		for _, d := range dirs {
+			p := appProgram(d, name)
+			if gui, _ := showsTray(p); gui {
+				return p
+			}
 		}
+	}
+	return ""
+}
+
+func appProgram(dir, bundle string) string {
+	return filepath.Join(dir, bundle, "Contents", "MacOS", product.ID)
+}
+
+// renamedApp repairs only a missing standard preview path. A preview that
+// is still installed, a custom install path, or an unreadable file is left.
+func renamedApp(b []byte, exe string) string {
+	if !ourLabel.Match(b) {
+		return ""
+	}
+	for _, d := range appDirs() {
+		if exe != appProgram(d, product.Name+".app") {
+			continue
+		}
+		if _, err := os.Stat(exe); !os.IsNotExist(err) {
+			return ""
+		}
+		own, err := self()
+		bundle := filepath.Dir(filepath.Dir(filepath.Dir(own)))
+		if err == nil && filepath.Base(bundle) == product.MacBundleName && appBundleID(own) == product.BundleID {
+			return own
+		}
+		return ""
 	}
 	return ""
 }
@@ -152,9 +190,13 @@ func refresh() error {
 		return nil // not one magpie wrote
 	}
 	exe := html.UnescapeString(string(m[1]))
-	if gui, known := showsTray(exe); known && !gui && guiBuild {
-		if own, err := self(); err == nil {
-			exe = own
+	if guiBuild {
+		if renamed := renamedApp(b, exe); renamed != "" {
+			exe = renamed
+		} else if gui, known := showsTray(exe); known && !gui {
+			if own, err := self(); err == nil {
+				exe = own
+			}
 		}
 	}
 	if associated(exe) == "" && bytes.Contains(b, []byte("<key>AssociatedBundleIdentifiers</key>")) {

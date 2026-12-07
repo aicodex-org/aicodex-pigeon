@@ -75,7 +75,7 @@ func running(path string) { executable = func() (string, error) { return path, n
 func TestAnyBuildNamesTheAppInTheRunKey(t *testing.T) {
 	sandboxRun(t)
 	dir := filepath.Join(t.TempDir(), "My Programs", "magpie")
-	app, cli := filepath.Join(dir, "magpie.exe"), filepath.Join(dir, "magpie-cli.exe")
+	app, cli := filepath.Join(dir, "pigeon.exe"), filepath.Join(dir, "magpie-cli.exe")
 	fakePE(t, app, pe.IMAGE_SUBSYSTEM_WINDOWS_GUI)
 	fakePE(t, cli, pe.IMAGE_SUBSYSTEM_WINDOWS_CUI)
 	want := `"` + app + `" tray`
@@ -121,7 +121,7 @@ func TestAnyBuildNamesTheAppInTheRunKey(t *testing.T) {
 
 	// with no app to name (a magpie.exe that is a terminal build renamed
 	// isn't one), it says so and writes nothing
-	renamed := filepath.Join(t.TempDir(), "magpie.exe")
+	renamed := filepath.Join(t.TempDir(), "pigeon.exe")
 	fakePE(t, renamed, pe.IMAGE_SUBSYSTEM_WINDOWS_CUI)
 	installedApp = func() string { return renamed }
 	if err := Set(true); !errors.Is(err, ErrNoApp) {
@@ -137,10 +137,10 @@ func TestAnyBuildNamesTheAppInTheRunKey(t *testing.T) {
 func TestRefreshRepairsATerminalBuildsRunValue(t *testing.T) {
 	sandboxRun(t)
 	dir := filepath.Join(t.TempDir(), "My Programs", "magpie")
-	app, cli := filepath.Join(dir, "magpie.exe"), filepath.Join(dir, "magpie-cli.exe")
+	app, cli := filepath.Join(dir, "pigeon.exe"), filepath.Join(dir, "magpie-cli.exe")
 	fakePE(t, app, pe.IMAGE_SUBSYSTEM_WINDOWS_GUI)
 	fakePE(t, cli, pe.IMAGE_SUBSYSTEM_WINDOWS_CUI)
-	otherApp := filepath.Join(t.TempDir(), "magpie.exe")
+	otherApp := filepath.Join(t.TempDir(), "pigeon.exe")
 	fakePE(t, otherApp, pe.IMAGE_SUBSYSTEM_WINDOWS_GUI)
 	// a real console program's bytes: the test's own
 	own, err := os.Executable()

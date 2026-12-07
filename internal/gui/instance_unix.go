@@ -11,6 +11,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // heldInstance is the open lock file of the magpie that holds its
@@ -34,7 +36,7 @@ func instanceLock(dir, exe string) string {
 	if installedCopy(exe) {
 		exe = "installed"
 	}
-	sum := sha256.Sum256([]byte(dir + "\x00" + exe))
+	sum := sha256.Sum256([]byte(product.ID + "\x00" + dir + "\x00" + exe))
 	return filepath.Join(dir, "app-"+hex.EncodeToString(sum[:6])+".lock")
 }
 
@@ -43,7 +45,7 @@ func instanceLock(dir, exe string) string {
 // each upgrade).
 func installedCopy(exe string) bool {
 	exe = filepath.ToSlash(exe)
-	return strings.Contains(exe, ".app/Contents/MacOS/") || strings.Contains(exe, "/Cellar/magpie/") ||
+	return strings.Contains(exe, ".app/Contents/MacOS/") || strings.Contains(exe, "/Cellar/"+product.ID+"/") ||
 		strings.HasPrefix(exe, "/nix/store/") || strings.HasPrefix(exe, "/gnu/store/")
 }
 

@@ -16,25 +16,33 @@ import (
 )
 
 // magpie healthcheck, a container's HEALTHCHECK, passes only while a
-// magpie gateway answers at MAGPIE_ADDR.
+// magpie gateway answers at PIGEON_ADDR.
 func TestHealthcheck(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	magpie := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte(`{"name":"magpie","version":"dev"}`))
+		w.Write([]byte(`{"name":"magpie","product":"pigeon","version":"dev"}`))
 	}))
 	defer magpie.Close()
-	t.Setenv("MAGPIE_ADDR", strings.TrimPrefix(magpie.URL, "http://"))
+	t.Setenv("PIGEON_ADDR", strings.TrimPrefix(magpie.URL, "http://"))
 	if err := run([]string{"healthcheck"}); err != nil {
 		t.Fatal("magpie answering:", err)
+	}
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"name":"magpie","version":"v0.1.8000","pid":4242}`))
+	}))
+	defer upstream.Close()
+	t.Setenv("PIGEON_ADDR", strings.TrimPrefix(upstream.URL, "http://"))
+	if err := run([]string{"healthcheck"}); err == nil {
+		t.Error("upstream Magpie answers passed the Pigeon health check")
 	}
 
 	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"name":"nginx"}`))
 	}))
 	defer other.Close()
-	t.Setenv("MAGPIE_ADDR", strings.TrimPrefix(other.URL, "http://"))
+	t.Setenv("PIGEON_ADDR", strings.TrimPrefix(other.URL, "http://"))
 	if err := run([]string{"healthcheck"}); err == nil {
 		t.Error("something else answering passed")
 	}
@@ -45,7 +53,7 @@ func TestHealthcheck(t *testing.T) {
 	}
 	addr := ln.Addr().String()
 	ln.Close()
-	t.Setenv("MAGPIE_ADDR", addr)
+	t.Setenv("PIGEON_ADDR", addr)
 	if err := run([]string{"healthcheck"}); err == nil {
 		t.Error("nothing listening passed")
 	}
@@ -58,7 +66,7 @@ func TestMakeDirs(t *testing.T) {
 	for k, d := range map[string]string{"HOME": "home", "XDG_CONFIG_HOME": "config", "XDG_CACHE_HOME": "cache", "XDG_DATA_HOME": "data", "XDG_STATE_HOME": "state"} {
 		t.Setenv(k, filepath.Join(vol, d))
 	}
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:1")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:1")
 	if err := run([]string{"groups"}); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +81,7 @@ func TestMakeDirs(t *testing.T) {
 // (gateway.ListeningFile), for a command run in another shell.
 func writeListening(t *testing.T, addr string, pid int) {
 	t.Helper()
-	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "magpie")
+	dir := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "pigeon")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -90,14 +98,14 @@ func fakeServing(t *testing.T, pid int) string {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("USERPROFILE", os.Getenv("HOME"))
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	t.Setenv("MAGPIE_ADDR", "")
+	t.Setenv("PIGEON_ADDR", "")
 	ownSettingsPort(t)
 	m := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" {
 			w.Write([]byte(`{"state":"restarting","version":"v9.9.9"}`))
 			return
 		}
-		fmt.Fprintf(w, `{"name":"magpie","version":"v9.9.9","pid":%d,"serves":"web"}`, pid)
+		fmt.Fprintf(w, `{"name":"magpie","product":"pigeon","version":"v9.9.9","pid":%d,"serves":"web"}`, pid)
 	}))
 	t.Cleanup(m.Close)
 	return strings.TrimPrefix(m.URL, "http://")
@@ -106,7 +114,7 @@ func fakeServing(t *testing.T, pid int) string {
 // ownSettingsPort sets the sandbox's Settings to a port the test holds
 // and where nothing answers: each connection is closed as it comes, so
 // asking there fails at once, as asking a port nothing listens on does.
-// Without it the address a command falls back to, with no MAGPIE_ADDR and
+// Without it the address a command falls back to, with no PIGEON_ADDR and
 // no note believed, is the default 127.0.0.1:3425, and whatever holds that
 // on the machine (the user's magpie, an ssh forward, a CI runner's
 // service) answered for "nothing serves there" (#6223). The port is held
@@ -140,7 +148,7 @@ func ownSettingsPort(t *testing.T) {
 	}
 }
 
-// ljlwlcz on X: a service started with MAGPIE_ADDR=0.0.0.0:10100, and
+// ljlwlcz on X: a service started with PIGEON_ADDR=0.0.0.0:10100, and
 // `magpie healthcheck` run in a shell without it looked at 3425 and
 // exited 1. The running magpie's own note says where it listens.
 func TestHealthcheckFindsTheRunningGatewayWithoutMagpieAddr(t *testing.T) {
@@ -216,7 +224,7 @@ func TestStatusJSON(t *testing.T) {
 	}
 	// none running: said so, as JSON
 	writeListening(t, "127.0.0.1:1", 4242)
-	t.Setenv("MAGPIE_ADDR", "127.0.0.1:1")
+	t.Setenv("PIGEON_ADDR", "127.0.0.1:1")
 	out, err = runOut(t, "status", "--json")
 	if err != nil || !strings.Contains(out, `"running": false`) {
 		t.Errorf("nothing serving: %v %q", err, out)

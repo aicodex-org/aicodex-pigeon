@@ -42,6 +42,7 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/appdir"
+	"github.com/yetone/magpie/internal/product"
 )
 
 // Dirs are Claude Desktop's folders on one computer.
@@ -131,12 +132,12 @@ func Sets(goos, home string, getenv func(string) string) []Dirs {
 // IsolatedName is the folder of the Claude Desktop magpie can start on
 // its own (#5671): Desktop run with --user-data-dir set to it keeps all its
 // data there, its 3p mode's too, beside the user's own Claude and Claude-3p.
-const IsolatedName = "Claude-Magpie-3p"
+const IsolatedName = "Claude-" + product.Name + "-3p"
 
 // Isolated is that folder on goos for home, "" where Desktop can't run in
 // it: only macOS has it. Desktop's 3p folder there is its userData with
 // "-3p" added unless it ends so already (GY in 2.7032's and 4.4212's
-// index.pre.js), so --user-data-dir=…/Claude-Magpie-3p is that folder
+// index.pre.js), so --user-data-dir=…/Claude-Pigeon-3p is that folder
 // itself. On Windows the 3p folder is %LOCALAPPDATA%\Claude-3p whatever
 // the userData, and Desktop sets its userData to it in 3p mode, so a
 // second one would share the first's; Linux has no Desktop of

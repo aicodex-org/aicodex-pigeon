@@ -20,7 +20,7 @@ func desktopOnMagpie(t *testing.T, h, prof string) string {
 	p, p3 := desktopFiles(t, h)
 	write(t, p, `{"deploymentMode": "3p"}`)
 	write(t, p3, `{"deploymentMode": "3p"}`)
-	const id = "00000000-0000-4000-8000-6d6167706965"
+	const id = "00000000-0000-4000-8000-706967656f6e"
 	lib := filepath.Join(filepath.Dir(p3), "configLibrary")
 	write(t, filepath.Join(lib, "_meta.json"), `{"appliedId": "`+id+`", "entries": [{"id": "`+id+`", "name": "magpie"}]}`)
 	pf := filepath.Join(lib, id+".json")

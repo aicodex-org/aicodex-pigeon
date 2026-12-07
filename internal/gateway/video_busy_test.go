@@ -133,7 +133,7 @@ func TestImageMCPVideoBusyIsPending(t *testing.T) {
 	if err := settings.Save(st); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	h := lanGuard(s.Handler())
 	was, wasPoll := imageMCPWithin, imageMCPPoll
 	t.Cleanup(func() { imageMCPWithin, imageMCPPoll = was, wasPoll })

@@ -1,3 +1,16 @@
+<img src="internal/gui/icon-256.png" width="112" alt="Pigeon">
+
+# aicodex-pigeon | 联软信鸽
+
+Pigeon manages Agent models and providers through a shared local gateway. It uses its own app identity, ports, and settings directory so it can run on the same computer as Magpie.
+
+Build the macOS DMG with `make package-macos`. Use `make package-windows` for Windows setup EXEs and `make package-linux` for Debian packages. Make reads the default version from [release/version.yaml](release/version.yaml).
+
+[Build and install](docs/pigeon-install.md) · [简体中文](README.zh-CN.md) · [MIT License](LICENSE)
+
+<details>
+<summary>Upstream Magpie documentation</summary>
+
 <div align="center">
 
 <a href="https://usemagpie.ai"><img src="site/public/img/icon-256.png" width="112" alt="magpie"></a>
@@ -318,3 +331,5 @@ If magpie saved you from editing one more config file, **a ⭐ helps others find
 [MIT](LICENSE)
 
 magpie is not affiliated with [Apache Magpie](https://magpie.apache.org) or the [Apache Software Foundation](https://apache.org).
+
+</details>

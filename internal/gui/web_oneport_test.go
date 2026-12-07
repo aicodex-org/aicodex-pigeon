@@ -22,8 +22,8 @@ func onePortHome(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	t.Setenv("MAGPIE_ADDR", "")
-	t.Setenv("MAGPIE_PUBLIC_URL", "")
+	t.Setenv("PIGEON_ADDR", "")
+	t.Setenv("PIGEON_PUBLIC_URL", "")
 	t.Setenv("MAGPIE_TRUST_PROXY", "")
 }
 
@@ -60,7 +60,7 @@ func onePortCall(t *testing.T, h http.Handler, method, target, peer, host, cooki
 		r.Header.Set(hdr[i], hdr[i+1])
 	}
 	if cookie != "" {
-		r.AddCookie(&http.Cookie{Name: "magpie_web_3430", Value: cookie})
+		r.AddCookie(&http.Cookie{Name: "pigeon_web_3430", Value: cookie})
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
@@ -206,7 +206,7 @@ func TestWebOnePortServedElsewhere(t *testing.T) {
 	other := httptest.NewServer(gateway.New().Front())
 	t.Cleanup(other.Close)
 	u, _ := url.Parse(other.URL)
-	t.Setenv("MAGPIE_ADDR", u.Host)
+	t.Setenv("PIGEON_ADDR", u.Host)
 	prev := served.Swap(nil)
 	t.Cleanup(func() { served.Store(prev) })
 	var reached bool

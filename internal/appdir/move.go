@@ -4,7 +4,7 @@ package appdir
 // Mac's own disk to an external SSD; buhaodeshiyehao on X: personal data
 // kept on another disk). The folder magpie keeps its files in (Config) and
 // the one for what it can fetch again (Cache) go into a folder named
-// "magpie" in the one the user picks, as config and cache, and where each
+// "pigeon" in the one the user picks, as config and cache, and where each
 // was is left a link to it: a symlink, or on Windows a junction when the
 // user may not make symlinks (#973). Nothing else changes: every path magpie
 // reads is the one it always was, and so is every path magpie has written
@@ -43,11 +43,13 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // MoveName is the folder made in the one the user picks: config and cache
 // go into it.
-const MoveName = "magpie"
+const MoveName = product.ID
 
 const (
 	moveAsked  = "move-to.json"     // in Config: a move made at the next start
@@ -117,7 +119,7 @@ func readAsked() (*asked, error) {
 
 // Target is the folder magpie's folders go into when the user picks dir,
 // checked: an absolute folder that is there and can be written in, whose
-// "magpie" folder is empty or not there yet (or is where they are now),
+// "pigeon" folder is empty or not there yet (or is where they are now),
 // and that is neither in magpie's folders nor holds them. "" is home.
 func Target(dir string) (string, error) {
 	if Portable() != "" {
@@ -193,7 +195,7 @@ func emptyOrNone(dir string) error {
 	return nil
 }
 
-// AskMove has magpie's folders moved into the folder named "magpie" in
+// AskMove has magpie's folders moved into the folder named "pigeon" in
 // dir, or home for "", when magpie next starts. It checks the folder now,
 // so the user hears what is wrong with it before magpie quits.
 func AskMove(dir string) (string, error) {
