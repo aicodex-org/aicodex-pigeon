@@ -117,10 +117,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await viewIs(page, "settings");
         assert.equal(await focused(page), "setQ");
 
-        // "Always magpie" in the page's language, and in English in every
-        // language: Codex's sign-in, under Agents
+        // The current setting name and its old English name both find Codex's sign-in.
         const agents = await tr("Agents"), signIn = [[await tr("sign-in"), "Codex"]];
-        for (const q of [await tr("Always magpie"), "always magpie"]) {
+        const always = await tr("Always magpie");
+        assert.match(always, /Pigeon/);
+        for (const q of [always, "always magpie"]) {
           await page.locator("#setQ").fill(q);
           await page.waitForFunction(() => document.querySelector("#setElse .find-row"));
           assert.deepEqual((await found(page)).find(([p]) => p === agents), [agents, signIn], q);
@@ -141,7 +142,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.waitForFunction(() => document.querySelector('.row.agent[data-id="codex"] .field[data-key="login"]')?.classList.contains("find-lit"));
         await page.locator("#pop").waitFor({ state: "visible" });
         assert(await sq.evaluate((b) => b.classList.contains("open")), "the square's choices are open");
-        assert((await page.locator("#pop").textContent()).includes(await tr("Always magpie")), "Always magpie is one of them");
+        assert((await page.locator("#pop").textContent()).includes(await tr("Always magpie")), "Always Pigeon is one of them");
         shots.push([`${lang}-${width}-open`, await page.screenshot()]);
         await page.keyboard.press("Escape");
         await page.locator("#pop").waitFor({ state: "hidden" });

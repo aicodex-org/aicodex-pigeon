@@ -126,7 +126,7 @@ func TestSettingsHTTPSTrustRoute(t *testing.T) {
 		t.Fatalf("on: %s", out)
 	}
 	code, _, out := call("POST", "/api/settings/https/trust", `{"on":true}`, "192.168.1.5:5000")
-	if code == 200 || !strings.Contains(out, "trust magpie on the computer it runs on") {
+	if code == 200 || !strings.Contains(out, "trust Pigeon on the computer it runs on") {
 		t.Fatalf("from another computer: %d %s", code, out)
 	}
 	if gateway.MTLSStore().HasLocalCA() {

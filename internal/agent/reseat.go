@@ -92,6 +92,11 @@ func Reseat(change func() error) ([]Move, error) {
 	// would have followed it, whatever model of its own there is for it
 	for i := len(before) - 1; i >= 0; i-- {
 		p := before[i]
+		// A managed enterprise model going away is a visible interruption.
+		// Moving its conversations to another provider must be an explicit pick.
+		if provider.IsAICodexGatewayRef(p.ref) {
+			continue
+		}
 		if served(p.ref) {
 			continue
 		}

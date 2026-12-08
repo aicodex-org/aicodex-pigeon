@@ -523,6 +523,9 @@ func (a *Agent) Reapply() error {
 	if err := a.checkMagpieOwnership(); err != nil {
 		return err
 	}
+	if a.HasClaudeEnterpriseConnection() {
+		return a.reapplyClaudeEnterprise()
+	}
 	if a.Native != nil {
 		return a.Native.Connect()
 	}
@@ -698,6 +701,12 @@ func (e *NoModelsError) Error() string {
 	return "Add a provider or subscription in magpie first, then connect " + e.Agent
 }
 
+type UnavailableModelsError struct{ Said string }
+
+func (e *UnavailableModelsError) Error() string { return e.Said }
+
+const enterpriseAgentKeySaid = "AICodex Gateway models require a named local gateway key with access to the exact model. Configure it in the Agent."
+
 // AllHiddenError is Connect's answer when magpie has models but none of
 // them is left in the agent's lists: the only ones picked for it are gone
 // with their provider, or every one is turned off for it (#1989). Saying
@@ -780,9 +789,13 @@ func (a *Agent) Disconnected() bool { return stashShared()[a.ID+disconnectedKey]
 // (AllHiddenError); nil while one is left.
 func (a *Agent) noModelLeft() error {
 	shown, hidden := provider.CatalogFor(a.ListsFor())
+	shown, hidden = provider.DefaultAgentEntries(shown), provider.DefaultAgentEntries(hidden)
 	// nothing to connect it to yet: no provider or subscription added,
 	// which said only that it can't be connected (Tystem on Discord)
 	if len(shown)+len(hidden) == 0 {
+		if said := ModelSourceSaid(provider.Served()); said != "" {
+			return &UnavailableModelsError{Said: said}
+		}
 		return &NoModelsError{Agent: a.Name}
 	}
 	// magpie has models, and every one of them is taken out of the
@@ -793,6 +806,23 @@ func (a *Agent) noModelLeft() error {
 		return &AllHiddenError{Agent: a.Name}
 	}
 	return nil
+}
+
+// ModelSourceSaid is an i18n key describing why an existing source might
+// not supply a model for automatic Agent wiring.
+func ModelSourceSaid(served []provider.Entry) string {
+	if slices.ContainsFunc(served, func(e provider.Entry) bool {
+		return e.Group == "" && e.Provider != nil && e.Provider.IsAICodexGateway()
+	}) {
+		return enterpriseAgentKeySaid
+	}
+	if status := provider.GetAICodexGatewayStatus(); status.Enabled && status.ModelCount == 0 {
+		return "No AICodex Gateway models available · check the provider's sign-in and model list"
+	}
+	if len(served) > 0 {
+		return "No models available for automatic connection · check Providers and Routes"
+	}
+	return ""
 }
 
 func (a *Agent) connect() (Connection, error) {
@@ -871,6 +901,11 @@ func (a *Agent) connect() (Connection, error) {
 	sameRank, alikeRank := -1, -1
 	for _, o := range opts {
 		if o.Value == magpieID {
+			if a.ID != CursorLocalID {
+				if err, blocked := a.noModelLeft().(*UnavailableModelsError); blocked {
+					return Connection{}, err
+				}
+			}
 			if err := a.Apply(f.Key, magpieID); err != nil {
 				return Connection{}, err
 			}
@@ -973,8 +1008,11 @@ func connectWas(v string, opts []Option) string {
 // each one magpie set that reads as magpie set it (an effort). What magpie
 // remembered setting is forgotten.
 func (a *Agent) Disconnect() (err error) {
+	if a.HasClaudeEnterpriseConnection() {
+		return a.DisconnectClaudeEnterprise()
+	}
 	if a.ManagedByMagpie() {
-		return nil
+		return a.revokeOrphanWorkBuddyKey()
 	}
 	defer func() { a.rewired(err) }()
 	if a.Native != nil {
@@ -990,7 +1028,7 @@ func (a *Agent) Disconnect() (err error) {
 		// connected: that goes, as at the end of a Disconnect (Alex on
 		// Discord: Disconnect said done and Nowledge Mem stayed there)
 		a.forgetSetUp()
-		return nil
+		return a.revokeOrphanWorkBuddyKey()
 	}
 	// on magpie through agents it runs that the user connected
 	// themselves: theirs to disconnect, said before anything is written

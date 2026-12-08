@@ -718,6 +718,42 @@ rule. This changes the trace, not the candidates' routing order.
 `TestTraceSharedGroupKeepsItsNestedRulePath` and
 `TestRuleNamingARotateGroupKeepsItsTurns` hold these boundaries.
 
+## AICodex Gateway routes
+
+Give a local Agent a named gateway Key and explicitly allow its AICodex
+provider/model references. The Agent uses this Key against Pigeon's normal
+gateway address. The upstream credential is added by the provider after
+Pigeon checks the caller and applies its existing masking policy. The model
+gateway receives the upstream model ID. The local Usage page records the
+calls that pass through Pigeon.
+
+When the user selects enterprise models on the Agent page, Pigeon can
+issue a dedicated key scoped to the selected exact model references. The
+key is usable through its owner's `/agent/<id>` loopback endpoint for
+model listing and the owner's inference protocol. Claude Code and cc-haha
+use Messages, Codex uses Responses over HTTP or WebSocket, and DevEco Code,
+WorkBuddy and WorkBuddy AI use Chat Completions. A changed scope rotates
+the credential, a failed config write restores the previous grant, and
+disconnect revokes the credential. The desktop login credential stays in
+Pigeon.
+
+The model list and inference routes require the same explicit enterprise
+permission from a local authenticated Key. The enterprise path stays bound
+to its authorized provider and models. Disabled or unavailable enterprise
+routes fail in place, so a restart or retry cannot silently move a request
+to a different supplier. Pigeon translates local Anthropic Messages to the
+selected model's advertised Chat Completions or Responses endpoint and
+renders the reply as Messages. The same model authorization applies to
+`/v1/messages/count_tokens`, which estimates the count in Pigeon. The
+translation keeps function tools on the selected route and leaves out
+auxiliary advisor, vision or search calls to another supplier. HTTP/SSE
+is used upstream for Responses. Inference turns on a local Responses
+WebSocket pass through the protected request path.
+
+The route policy is in [`aicodex_route.go`](../../internal/gateway/aicodex_route.go).
+See [providers and accounts](providers-accounts.md#aicodex-gateway) for address,
+sign-in and model catalog ownership.
+
 ## Constraints and failure behavior
 
 - A request `serve` answers itself before routing it (`turnedAway`: an unknown or switched-off model, a paused key, an account outside a key's accounts, every account held at its usage cap, a sealed subagent task and the rest) gets a finished row on the Routing page with its status and reason (`turnedAwayRoute` in [`turned_away_route.go`](../../internal/gateway/turned_away_route.go)) beside its usage row. Before, it had the usage row only. A Codex compaction held at the cap set in magpie answered "You've hit your usage limit" every turn, and the Routing page showed nothing (canlee886 on X; `TestTurnedAwayRequestHasARoute`, `TestCodexPathCappedLeavingModelCompactsLocally`).

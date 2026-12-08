@@ -1043,6 +1043,9 @@ type excludedJSON struct {
 type providersJSON struct {
 	Providers []providerJSON `json:"providers"`
 	Presets   []presetJSON   `json:"presets"`
+	// AICodexGateway also describes a configured provider before it has a
+	// credential or an authorized model to include in Providers.
+	AICodexGateway provider.AICodexGatewayStatus `json:"aicodexGateway"`
 	// PluginPartners are the partners whose product is a plugin: the
 	// Plugins page lists them first in Discover
 	PluginPartners []pluginPartnerJSON `json:"pluginPartners,omitempty"`
@@ -1909,6 +1912,7 @@ func providersState() providersJSON {
 	provider.FetchNewBehind(8 * time.Second)
 	agents := agent.DetectedIn(heldAgents())
 	s := providersJSON{Providers: []providerJSON{}, Presets: []presetJSON{}, Excluded: []excludedJSON{}}
+	s.AICodexGateway = provider.GetAICodexGatewayStatus()
 	s.OnPlugins = provider.OnPlugins()
 	s.Movable = provider.MovableIDs()
 	// a retired built-in whose plugin is installed is the plugin's, moved
@@ -2079,7 +2083,7 @@ func failMove(rw http.ResponseWriter, err error) {
 
 // errRetired answers a move back to a built-in subscription, which magpie
 // no longer runs: its plugin does.
-var errRetired = errors.New("magpie's built-in subscriptions are retired: their community plugins run them")
+var errRetired = errors.New("Pigeon's built-in subscriptions are retired: their community plugins run them")
 
 // moveProvider and adoptProvider are provider.Move and Adopt, for tests
 // to stand in for.
@@ -2096,7 +2100,7 @@ func moveContext(r *http.Request) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Minute)
 }
 
-// sponsorMail is where the Add sheet's "Become a sponsor" writes to, the
+// sponsorMail is where Plugins Discover's "Become a sponsor" writes to, the
 // same address and subject as usemagpie.ai's; /api/open opens this one
 // mailto: link and no other
 const sponsorMail = "mailto:yetoneful@gmail.com?subject=Sponsoring%20magpie"
@@ -2107,6 +2111,7 @@ var appLink = agent.OpenAppLink
 
 func providerRoutes(mux *http.ServeMux, w Windows) {
 	importAppsRoutes(mux)
+	aicodexGatewayRoutes(mux, w)
 	pluginRoutes(mux, w)
 	traceRoutes(mux)
 	contextRoutesAPI(mux)
@@ -2239,6 +2244,10 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 		}
 		var ids []string
 		for _, id := range in.IDs {
+			if strings.EqualFold(strings.TrimSpace(id), provider.AICodexGatewayID) {
+				fail(rw, errors.New("use the AICodex Gateway card to change its settings"))
+				return
+			}
 			if id != "" && !slices.Contains(ids, id) {
 				ids = append(ids, id)
 			}
@@ -2633,6 +2642,10 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			return
 		}
 		in := req.Provider
+		if strings.EqualFold(strings.TrimSpace(in.ID), provider.AICodexGatewayID) || strings.EqualFold(strings.TrimSpace(req.From), provider.AICodexGatewayID) {
+			fail(rw, errors.New("use the AICodex Gateway card to change its settings"))
+			return
+		}
 		if !provider.BillingOK(in.Billing) {
 			fail(rw, fmt.Errorf("billing is plan, payg or empty, not %q", in.Billing))
 			return
@@ -3639,9 +3652,13 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			// through catalog.Changed, and the agents on one of its models
 			// are moved to another
 			var err error
-			if moved, err = agent.Reseat(func() error {
-				return provider.SetOff(in.ID, r.PathValue("action") == "off")
-			}); err != nil {
+			change := func() error { return provider.SetOff(in.ID, r.PathValue("action") == "off") }
+			if p, _ := provider.Find(in.ID); p != nil && p.IsAICodexGateway() {
+				err = change() // Keep enterprise model references on the selected provider.
+			} else {
+				moved, err = agent.Reseat(change)
+			}
+			if err != nil {
 				fail(rw, err)
 				return
 			}
@@ -3995,6 +4012,10 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 			ask := *p
 			if req.Typed {
 				ask = withCerts(typed(*p, in, req.Proxy, req.InsecureTLS, req.HTTP1), p, req.ClientCert, req.ClientKey, req.ServerCA, req.ServerPin, req.Resolve, req.Addresses)
+				if p.ID == provider.AICodexGatewayKeyID && (ask.Key != p.Key || ask.Base(provider.Chat) != p.Base(provider.Chat) || ask.Base(provider.Responses) != p.Base(provider.Responses)) {
+					fail(rw, errors.New("Save the AICodex Gateway address and API key before refreshing models."))
+					return
+				}
 			}
 			// the list before, for how the fetched one differs from it
 			before, had := p.ListedIDs()
@@ -4714,7 +4735,7 @@ func providerRoutes(mux *http.ServeMux, w Windows) {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		// and System Settings' Login Items, where Open at login is allowed
 		// again: that one pane, not System Settings' scheme at large; and
-		// the Add sheet's "Become a sponsor", that one address, not mailto:
+		// Plugins Discover's "Become a sponsor", that one address, not mailto:
 		if in.URL == sponsorMail || strings.HasPrefix(in.URL, "https://") || strings.HasPrefix(in.URL, "http://") || strings.HasPrefix(in.URL, agent.CindyScheme) || strings.HasPrefix(in.URL, agent.LodyScheme) || strings.HasPrefix(in.URL, agent.AionUiScheme) || strings.HasPrefix(in.URL, agent.CherryStudioScheme) || in.URL == autostart.LoginItemsURL {
 			open := w.OpenURL
 			// an app's import link is handed over only when something

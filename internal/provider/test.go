@@ -72,6 +72,9 @@ type Result struct {
 // serves, signed with a key made for it and asking for a model that key
 // sees, and reports what came back.
 func (p Provider) Test(ctx context.Context) []Result {
+	if p.ID == AICodexGatewayKeyID {
+		return p.testAICodexKey(ctx, nil)
+	}
 	out := p.test(ctx)
 	if rs := p.testOtherPlace(ctx, out); rs != nil {
 		return rs
@@ -596,6 +599,9 @@ func tinyDrawing(q Provider, model string) (url, body string) {
 // on the endpoint it's served on and with a key that sees it: whether each
 // answers, not only whether the vendor does. Results are in models' order.
 func (p Provider) TestModels(ctx context.Context, models []string) []Result {
+	if p.ID == AICodexGatewayKeyID && len(models) > 0 {
+		return p.testAICodexKey(ctx, models)
+	}
 	ctx = withUnreached(p.ownRequests(p.Via(ctx), probelog.KindTest))
 	out := make([]Result, len(models))
 	sem := make(chan struct{}, 4)
@@ -1293,7 +1299,13 @@ func probeOnce(ctx context.Context, p Provider, proto Protocol, url string, body
 		// the test is told the error (WaitHeader, plugins#827)
 		req.Header.Set(WaitHeader, strconv.Itoa(int(wait/time.Second)))
 	}
-	if err := p.Sign(ctx, req, proto, body); err != nil {
+	keyProbe, _ := ctx.Value(aicodexKeyProbeContext{}).(bool)
+	if keyProbe {
+		if err := p.signAICodexKeyProbe(req, proto); err != nil {
+			r.Error = err.Error()
+			return r
+		}
+	} else if err := p.Sign(ctx, req, proto, body); err != nil {
 		r.Error = err.Error()
 		return r
 	}
@@ -1325,7 +1337,13 @@ func probeOnce(ctx context.Context, p Provider, proto Protocol, url string, body
 	var tries []try
 	send := func(q *http.Request) (*http.Response, error) {
 		t := try{url: q.URL.String(), start: time.Now()}
-		res, err := p.Do(http.DefaultClient, q)
+		var res *http.Response
+		var err error
+		if keyProbe {
+			res, err = aicodexModelClient(wait).Do(q)
+		} else {
+			res, err = p.Do(http.DefaultClient, q)
+		}
 		if t.err = err; err == nil {
 			t.status = res.StatusCode
 		}

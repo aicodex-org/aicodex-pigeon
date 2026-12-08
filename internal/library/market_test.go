@@ -229,7 +229,7 @@ func TestIcons(t *testing.T) {
 func TestOffered(t *testing.T) {
 	sandbox(t)
 	for u, want := range map[string]bool{
-		featured[0].Icon:                          true,
+		pigeonMarketIcon:                          false, // served directly from the app's assets
 		gh("someone"):                             true,
 		"https://github.com/a/b.png?size=96":      false, // not an owner's
 		"http://github.com/someone.png?size=96":   false,
@@ -485,6 +485,32 @@ func TestMagpieBrowserIsOptIn(t *testing.T) {
 	}
 }
 
+func TestPigeonMCPDisplayNamesPreserveServerNames(t *testing.T) {
+	h := sandbox(t)
+	exe := filepath.Join(h, "bin", "pigeon")
+	thisMagpie(t, exe)
+	write(t, exe, "")
+	seedLibrary(t,
+		Server{Name: browserServerName, Transport: "stdio", Command: exe, Args: []string{"mcp", "browser"}},
+		Server{Name: "my-private-browser", Transport: "stdio", Command: exe, Args: []string{"mcp", "browser"}},
+		Server{Name: searchServerName, Transport: "stdio", Command: "node", Args: []string{"mcp", "search"}},
+	)
+	view, err := ReadMCP(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{browserServerName: "Pigeon Browser", "my-private-browser": "", searchServerName: ""}
+	for _, s := range view.Servers {
+		if label, ok := want[s.Name]; !ok || s.DisplayName != label {
+			t.Errorf("%q: display name %q, want %q", s.Name, s.DisplayName, label)
+		}
+		delete(want, s.Name)
+	}
+	if len(want) != 0 {
+		t.Errorf("missing server names: %v", want)
+	}
+}
+
 // Magpie Web Search is magpie's own too, `magpie mcp search` (lutra_fs on
 // Discord: Settings named the search MCP, the Library didn't have it),
 // given only to the agents picked for it: a search costs what the search
@@ -497,7 +523,7 @@ func TestMagpieWebSearchIsOptIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := slices.IndexFunc(list, func(m MarketServer) bool { return m.ID == searchServerName })
-	if i < 0 || !list[i].OptIn || list[i].Have != searchServerName || list[i].Title != "Magpie Web Search" {
+	if i < 0 || !list[i].OptIn || list[i].Have != searchServerName || list[i].Title != "Pigeon Web Search" {
 		t.Fatalf("market: %+v", list)
 	}
 	l, err := load()
@@ -539,7 +565,7 @@ func TestMagpieImageRecognitionIsOptIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	i := slices.IndexFunc(list, func(m MarketServer) bool { return m.ID == visionServerName })
-	if i < 0 || list[i].Have != visionServerName || list[i].Title != "Magpie Image Recognition" {
+	if i < 0 || list[i].Have != visionServerName || list[i].Title != "Pigeon Image Recognition" {
 		t.Fatalf("market: %+v", list)
 	}
 	l, err := load()

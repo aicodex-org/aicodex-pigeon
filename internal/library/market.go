@@ -92,6 +92,33 @@ func localServer(id, title, publisher, icon, homepage, desc, command string, arg
 		Transport: "stdio", Runs: command, Featured: true, Inputs: inputs, server: Server{Name: id, Transport: "stdio", Command: command, Args: args}}
 }
 
+const pigeonMarketIcon = "/icons/pigeon-favicon.png"
+
+func pigeonServer(id, capability, command, description string) MarketServer {
+	return localServer(id, product.Name+" "+capability, product.Name, pigeonMarketIcon,
+		"https://github.com/aicodex-org/aicodex-pigeon", description, magpieCommand, []string{"mcp", command})
+}
+
+// pigeonServerTitle names an installed built-in whose configuration still
+// uses its original ID. An MCP server renamed by the user uses their name.
+func pigeonServerTitle(s *Server) string {
+	if s.Remote() || len(s.Args) != 2 || s.Args[0] != "mcp" {
+		return ""
+	}
+	for _, m := range featured {
+		if m.ID != s.Name || m.Publisher != product.Name || !slices.Equal(m.server.Args, s.Args) {
+			continue
+		}
+		if ownServer(s) {
+			return m.Title
+		}
+		if exe, err := selfExe(); err == nil && exe != "" && exe == s.Command {
+			return m.Title
+		}
+	}
+	return ""
+}
+
 func secretEnv(key, label, where string) Input {
 	return Input{Key: key, Where: "env", Label: label, Description: where, Secret: true, Required: true}
 }
@@ -191,8 +218,8 @@ const selfServerName = "magpie-image"
 // in the project. It costs what the model does, so it is given only to the
 // agents picked for it.
 func selfServer() MarketServer {
-	m := localServer(selfServerName, "Magpie Image", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Generate and edit images with the image model set in Magpie (Settings › Models › Images), and make short videos with a video model set up in Magpie (Grok Imagine, Seedance), saved in the project.", magpieCommand, []string{"mcp", "image"})
+	m := pigeonServer(selfServerName, "Image", "image",
+		"Generate and edit images with the image model set in Magpie (Settings › Models › Images), and make short videos with a video model set up in Magpie (Grok Imagine, Seedance), saved in the project.")
 	m.OptIn = true
 	return m
 }
@@ -205,8 +232,8 @@ const browserServerName = "magpie-browser"
 // sets up (gateway/browser.go). It acts as the user wherever they are
 // signed in, so it is given only to the agents picked for it.
 func browserServer() MarketServer {
-	m := localServer(browserServerName, "Magpie Browser", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Use your own browser: your tabs, signed in to the sites you use. Open pages, click, type, upload, read and take screenshots, through the Magpie Browser extension.", magpieCommand, []string{"mcp", "browser"})
+	m := pigeonServer(browserServerName, "Browser", "browser",
+		"Use your own browser: your tabs, signed in to the sites you use. Open pages, click, type, upload, read and take screenshots, through the Magpie Browser extension.")
 	m.OptIn = true
 	return m
 }
@@ -223,8 +250,8 @@ const searchServerName = "magpie-web-search"
 // or the search API it asks charges, and an agent mostly has a search of
 // its own, so it is given only to the agents picked for it.
 func searchServer() MarketServer {
-	m := localServer(searchServerName, "Magpie Web Search", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Search the web with the search set in Magpie (Settings › Models › Web search), and read a page by its URL.", magpieCommand, []string{"mcp", "search"})
+	m := pigeonServer(searchServerName, "Web Search", "search",
+		"Search the web with the search set in Magpie (Settings › Models › Web search), and read a page by its URL.")
 	m.OptIn = true
 	return m
 }
@@ -243,8 +270,8 @@ const visionServerName = "magpie-vision"
 // most agents' models see for themselves, so it is given only to the
 // agents picked for it.
 func visionServer() MarketServer {
-	m := localServer(visionServerName, "Magpie Image Recognition", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Read an image (a file, a URL, a screenshot) with the image recognition model set in Magpie (Settings › Models › Images), for a model that can't see.", magpieCommand, []string{"mcp", "vision"})
+	m := pigeonServer(visionServerName, "Image Recognition", "vision",
+		"Read an image (a file, a URL, a screenshot) with the image recognition model set in Magpie (Settings › Models › Images), for a model that can't see.")
 	m.OptIn = true
 	return m
 }
@@ -261,8 +288,8 @@ const memoryServerName = "magpie-memory"
 // shared and costs nothing, so, unlike magpie's other servers, it is given
 // to every agent that can take it.
 func memoryServer() MarketServer {
-	return localServer(memoryServerName, "Magpie Memory", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Memory shared by every agent: your preferences, rules and what each project needs, kept in Magpie. Agents search it when they start a task and before asking again, and save what you ask them to remember.", magpieCommand, []string{"mcp", "memory"})
+	return pigeonServer(memoryServerName, "Memory", "memory",
+		"Memory shared by every agent: your preferences, rules and what each project needs, kept in Magpie. Agents search it when they start a task and before asking again, and save what you ask them to remember.")
 }
 
 // sessionsServerName is the name Magpie Sessions' server is written
@@ -275,8 +302,8 @@ const sessionsServerName = "magpie-sessions"
 // SessionsMCPPath (cryingLiu on X). An agent given it reads the user's
 // other conversations, so it is given only to the agents picked for it.
 func sessionsServer() MarketServer {
-	m := localServer(sessionsServerName, "Magpie Sessions", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Search and read what was said in every agent's sessions on this computer: an earlier conversation, decision or fix, from Claude Code, Codex or any agent Magpie reads.", magpieCommand, []string{"mcp", "sessions"})
+	m := pigeonServer(sessionsServerName, "Sessions", "sessions",
+		"Search and read what was said in every agent's sessions on this computer: an earlier conversation, decision or fix, from Claude Code, Codex or any agent Magpie reads.")
 	m.OptIn = true
 	return m
 }
@@ -292,8 +319,8 @@ const settingsServerName = "magpie-settings"
 // (gandli on X). An agent given it changes what other agents run on, so
 // it is given only to the agents picked for it.
 func settingsServer() MarketServer {
-	m := localServer(settingsServerName, "Magpie Settings", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Read how Magpie is set up (agents and their models, providers, routing groups, settings) and change an agent's model or a model setting when you ask. No key or sign-in is read, and nothing is removed.", magpieCommand, []string{"mcp", "settings"})
+	m := pigeonServer(settingsServerName, "Settings", "settings",
+		"Read how Magpie is set up (agents and their models, providers, routing groups, settings) and change an agent's model or a model setting when you ask. No key or sign-in is read, and nothing is removed.")
 	m.OptIn = true
 	return m
 }
@@ -307,7 +334,7 @@ func settingsServer() MarketServer {
 // on X).
 func evermeServer() MarketServer {
 	m := localServer("everme-memory", "EverMe Memory", "EverMind", gh("EverMind-AI"), "https://github.com/EverMind-AI/EverMe",
-		"Cross-device, cross-agent memory from EverMe, as a second memory beside Magpie Memory: agents search it and save facts to it.", "npx", []string{"-y", "@everme/memory-mcp"},
+		"Cross-device, cross-agent memory from EverMe, as a second memory beside Pigeon Memory: agents search it and save facts to it.", "npx", []string{"-y", "@everme/memory-mcp"},
 		Input{Key: "EVERME_AGENT_ID", Where: "env", Label: "Agent ID", Description: "agt_… , from EverMe (evercli auth login)", Placeholder: "agt_…", Required: true},
 		Input{Key: "EVERME_AGENT_TOKEN", Where: "env", Label: "Agent token", Description: "evt_… , never an emk_ account key", Placeholder: "evt_…", Secret: true, Required: true})
 	m.server.Env = map[string]string{"EVERME_API_BASE": "https://api.everme.evermind.ai"}
@@ -321,7 +348,7 @@ func evermeServer() MarketServer {
 // address, both edited after adding (OipsAnthony on X).
 func nowledgeServer() MarketServer {
 	return remoteServer("nowledge-mem", "Nowledge Mem", "Nowledge", gh("nowledge-co"), "http://127.0.0.1:14242/mcp",
-		"Nowledge Mem's graph memory, as a second memory beside Magpie Memory. Mem must be running on this computer; for a remote Mem, edit the address and add its API key.", false,
+		"Nowledge Mem's graph memory, as a second memory beside Pigeon Memory. Mem must be running on this computer; for a remote Mem, edit the address and add its API key.", false,
 		Input{Key: "Authorization", Where: "header", Label: "API key", Description: "Optional — only for a Mem reached over Access Anywhere", Placeholder: "nmem_…", Secret: true, format: "Bearer {}"})
 }
 

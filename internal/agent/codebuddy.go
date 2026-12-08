@@ -61,7 +61,7 @@ func codebuddyIn(at place) *Agent {
 	}
 	// joined: magpie's models are in models.json, so in CodeBuddy's /model
 	// (and the IDE's picker) whichever model settings.json starts on
-	joined := func() bool { return workbuddyWired(path) }
+	joined := func() bool { return workbuddyWired(path, "codebuddy") }
 	// the IDE alone is CodeBuddy here, its CLI not installed
 	ide := func() bool { return at.spell == nil && (&Agent{ID: "codebuddy"}).HasApp() }
 	return &Agent{
@@ -69,7 +69,7 @@ func codebuddyIn(at place) *Agent {
 		UA: []string{"codebuddy"}, Spelled: prefixed,
 		Bin: "codebuddy", Dir: dir, Path: path, sign: ide,
 		Sync: func() error {
-			if !workbuddyWired(path) {
+			if !joined() {
 				return nil
 			}
 			return write(true)

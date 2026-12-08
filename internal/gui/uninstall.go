@@ -28,7 +28,7 @@ func uninstallRoutes(mux *http.ServeMux, w Windows) {
 	web := isWeb(w)
 	refuse := func(rw http.ResponseWriter) bool {
 		if web {
-			http.Error(rw, "magpie is uninstalled from the computer it runs on, with magpie uninstall there", http.StatusForbidden)
+			http.Error(rw, "run pigeon uninstall on the computer Pigeon runs on", http.StatusForbidden)
 		}
 		return web
 	}
@@ -51,7 +51,7 @@ func uninstallRoutes(mux *http.ServeMux, w Windows) {
 			return
 		}
 		if err := uninstallData(); err != nil {
-			fail(rw, errors.New("magpie's files can't be removed after it quits: "+err.Error()))
+			fail(rw, errors.New("Pigeon's files can't be removed after it quits: "+err.Error()))
 			return
 		}
 		rw.WriteHeader(http.StatusNoContent)

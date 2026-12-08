@@ -15,18 +15,13 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
 const { openPart } = require("./reader.cjs");
-const { strings } = require("./strings.cjs");
+const { renderedStrings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
-const { I18N } = strings();
-const tr = (lang, k, vars = {}) => {
-  const s = lang === "en" ? k : I18N[lang][k];
-  assert.equal(typeof s, "string", `${lang} has ${JSON.stringify(k)}`);
-  return s.replace(/\{(\w+)\}/g, (_, v) => vars[v]);
-};
+const tr = renderedStrings();
 
-const home = { config: "~/.config/magpie", cache: "~/.cache/magpie" };
-const disk = "/Volumes/Samsung T7 Shield with a long name to wrap/magpie";
+const home = { config: "~/.config/pigeon", cache: "~/.cache/pigeon" };
+const disk = "/Volumes/Samsung T7 Shield with a long name to wrap/pigeon";
 
 function serve(lang, posts, state) {
   const settings = {
@@ -68,7 +63,7 @@ function serve(lang, posts, state) {
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const width of [1100, 420]) {
     for (const lang of ["en", "zh", "zh-TW", "ja", "de"]) {
-      const w = (k, vars) => tr(lang, k, vars);
+      const w = (k, vars) => tr(k, lang, vars);
       test(`${engine} ${width}px ${lang}: Data folder moves after saying so, and says where it is`, async (t) => {
         const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
         const page = await (await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: "reduce" })).newPage();
@@ -94,9 +89,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await row.waitFor({ state: "visible" });
         // the app opened again on the server's view now
         const reopen = async () => {
-          await page.reload();
-          await page.locator("#prefs").click();
-          await openPart(page, "sync");
+          await page.goto("http://magpie.test/?view=settings&tab=sync");
           await row.waitFor({ state: "visible" });
         };
         assert.equal(await row.locator(".name").textContent(), w("Data folder"));
@@ -109,6 +102,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const ask = page.locator(".data-folder-ask");
         await ask.waitFor({ state: "visible" });
         assert.equal(await ask.locator(".ehead b").textContent(), w("Move magpie's files to another disk?"));
+        assert.match(await ask.locator(".lib-confirm").first().textContent(), /\bpigeon\b/);
         await ask.locator("button", { hasText: w("Cancel") }).click();
         await ask.waitFor({ state: "detached" });
         assert.deepEqual(posts, []);
@@ -139,7 +133,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
 
         // moved: the folder on the disk, and Move back, which asks too;
         // the last failure said under it
-        state.view = { ...home, configAt: disk + "/config", cacheAt: disk + "/cache", moved: disk, error: "/Volumes/X/magpie has files in it already: pick another folder, or empty it" };
+        state.view = { ...home, configAt: disk + "/config", cacheAt: disk + "/cache", moved: disk, error: "/Volumes/X/pigeon has files in it already: pick another folder, or empty it" };
         await reopen();
         assert.equal(await row.locator(".data-folder-dir").textContent(), disk);
         const bad = row.locator(".data-folder-said.bad");

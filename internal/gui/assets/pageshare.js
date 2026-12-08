@@ -26,7 +26,7 @@ window.pageShare = async function (spec, save, params) {
     if (save) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(png);
-      a.download = (name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\.png$/i, "").trim() || "magpie") + ".png";
+      a.download = (name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\.png$/i, "").trim() || "pigeon") + ".png";
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
       return { path: "" };

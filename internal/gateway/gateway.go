@@ -2693,6 +2693,9 @@ func (s *Server) countTokens(w http.ResponseWriter, r *http.Request) {
 	// function (nameless_calls.go)
 	body = toolBlocksPaired(namelessBlocksOut(body))
 	named := unprefixed(model)
+	if countAICodexTokens(w, r, named, body) {
+		return
+	}
 	stood := false // put on another model, as serve says it moved it
 	if m := s.t3ThreadTo(r, model); m != "" {
 		model = m // T3 Code's side call, on its thread's model
@@ -2933,6 +2936,10 @@ func (s *Server) handle(from provider.Protocol) http.HandlerFunc {
 			writeError(w, from, 400, err.Error())
 			return
 		}
+		if !aicodexSocketMatches(r, model) {
+			writeError(w, from, http.StatusBadRequest, "AICodex Gateway login or model changed; start a new connection")
+			return
+		}
 		noteAsked(r.Context(), model)
 		// agy set to a model magpie doesn't serve, falling back to
 		// another one (agyFellBack)
@@ -3015,8 +3022,9 @@ func (s *Server) handle(from provider.Protocol) http.HandlerFunc {
 			provider.SawClient(provider.ClientClaudeCode, seen)
 		}
 		// Codex with magpie as its provider asks for a thread's title
-		// here (#743)
-		if from == provider.Responses {
+		// here (#743). A direct enterprise selection keeps every turn on
+		// that selection, including turns recognized as side tasks.
+		if from == provider.Responses && !provider.IsAICodexGatewayRef(model) {
 			// on the conversation's model, not the one the app chose
 			// for it (codexSideTo)
 			session := func() string { return s.codexSideSession(r, body) }
@@ -3154,6 +3162,10 @@ func estimate(req *Request) int {
 
 // serve routes one parsed-enough request to its provider.
 func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Protocol, body []byte) {
+	if auxiliary, _ := r.Context().Value(aicodexAuxiliaryKey{}).(bool); auxiliary {
+		writeError(w, from, http.StatusForbidden, errAICodexRoute.Error())
+		return
+	}
 	start := time.Now()
 	// the agent's request as it came, for the first serve alone: magpie's
 	// own asks in its name go as magpie makes them (plugin_as_sent.go)
@@ -3331,6 +3343,15 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 	// the group's, as "group/<id>" is, rather than one provider's that
 	// serves it: the Routing view shows the group it went to
 	asked = call.Model
+	enterprise, _ := r.Context().Value(aicodexAskedKey{}).(aicodexAsked)
+	if enterprise.model == "" && provider.IsAICodexGatewayRef(asked) {
+		// A model selected by an internal helper cannot borrow the
+		// enterprise permission of the request that caused that helper.
+		call.Status, call.Error = http.StatusForbidden, errAICodexRoute.Error()
+		writeError(w, from, call.Status, call.Error)
+		turnedAway()
+		return
+	}
 	// a stand-in below that puts the request on another model says so
 	// on its route, and why (Route.Moved)
 	var moved *ModelMove
@@ -3495,6 +3516,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 	if subagent.Moved() {
 		call.Model, asked = subagent.Asked, subagent.To
 	}
+	if enterprise.model != "" {
+		// An explicit enterprise route cannot be replaced by an agent's
+		// default, side-task model or provider fallback.
+		call.Model, asked, moved = enterprise.model, enterprise.model, nil
+		subagent, desktopPick, claudePick = nil, nil, nil
+	}
 	subagentEffort := desktopSubagentEffort(r, agent, body, desktopPick)
 	if subagentEffort != "" {
 		askedEffort = subagentEffort
@@ -3593,6 +3620,22 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 		turnedAway()
 		return
 	}
+	if enterprise.model != "" || p.IsAICodexGateway() {
+		who := access.Caller(r.Context())
+		if enterprise.model == "" || !p.IsAICodexGateway() || !aicodexCaller(r, who, p, model) || enterprise.history != aicodexHistoryFor(p, model) {
+			call.Status, call.Error = http.StatusForbidden, errAICodexRoute.Error()
+			writeError(w, from, call.Status, call.Error)
+			turnedAway()
+			return
+		}
+		if !aicodexAcceptsInference(r, from) {
+			call.Status, call.Error = http.StatusBadRequest, "AICodex Gateway accepts Chat Completions, Responses and Messages inference"
+			writeError(w, from, call.Status, call.Error)
+			turnedAway()
+			return
+		}
+		r = r.WithContext(context.WithValue(r.Context(), aicodexRouteKey{}, aicodexRoute{providerID: p.ID, model: model, history: enterprise.history}))
+	}
 	if p.OnlyDecides(model) {
 		// Jev answers questions about a message, not the message
 		call.Status, call.Error = 400, "a decision model"
@@ -3626,7 +3669,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 				writeError(w, from, call.Status, err.Error())
 				return
 			}
-			if to := maskRouteFor(r, hits); to != "" {
+			if to := maskRouteFor(r, hits); to != "" && enterprise.model == "" {
 				// masking would change it, and the user set a model of
 				// their own for that (Settings › Privacy, jessyoungyu on
 				// X): it goes there as written, the masked copy and its
@@ -3837,7 +3880,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 	}
 	// Unless a model that sees describes them to it (vision.go).
 	seeing := sync.OnceValues(func() (string, bool) {
-		if describing(r.Context()) {
+		if enterprise.model != "" || describing(r.Context()) {
 			return "", false
 		}
 		return seer()
@@ -3955,7 +3998,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 			return kept
 		}
 		cands, pl = s.planPaused(p, model, from, pausedIn)
-		if onlyEveryOnes(cands) && len(pl.capped) > 0 && !p.CapStop && !namedProvider(r, call.Model) || handedOnOf(r) != nil {
+		if !p.IsAICodexGateway() && (onlyEveryOnes(cands) && len(pl.capped) > 0 && !p.CapStop && !namedProvider(r, call.Model) || handedOnOf(r) != nil) {
 			// every account held at the usage cap the user set, or Codex's
 			// own sign-in handed on (codexFallBack), and no fallback of its
 			// own left (those every provider goes on to come after these):
@@ -5796,6 +5839,21 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 			try.Status, try.Error, try.Fail = call.Status, call.Error, failCanceled
 			watched.attempt(call, try, c.p.ID, sent, hw, capture)
 			s.trace.update(tr, func(t *Route) { t.Tries[len(t.Tries)-1] = try })
+			break
+		}
+		if c.p.IsAICodexGateway() && (call.Status >= 400 || call.Error != "" || hw.failure != 0) {
+			// A billable enterprise POST, including one whose response broke
+			// on the way back, is never replayed by the routing engine.
+			try.Fail = failureOf(c, call.Status, []byte(call.Error))
+			watched.attempt(call, try, c.p.ID, sent, hw, capture)
+			s.trace.update(tr, func(t *Route) { t.Tries[len(t.Tries)-1] = try })
+			if !hw.passing {
+				if hw.failure != 0 {
+					failTo(w, kept, from, call.Status, call.Error)
+				} else {
+					hw.releaseWithQuotaReset(time.Time{})
+				}
+			}
 			break
 		}
 		if hw.stuck != "" {
@@ -7689,6 +7747,11 @@ func (s *Server) forward(ctx context.Context, p provider.Provider, to provider.P
 	if _, err := keySlot(ctx); err != nil {
 		return nil, err
 	}
+	if _, bound := ctx.Value(aicodexRouteKey{}).(aicodexRoute); bound || p.IsAICodexGateway() {
+		// Enterprise requests use the signed HTTP route. Generic vendor
+		// request reshaping retries and passthrough cannot change this.
+		return s.forwardOnce(ctx, p, to, path, body, in)
+	}
 	if sendingAsSent(ctx) {
 		// as the agent sent it, nothing refitted (plugin_as_sent.go)
 		res, err = s.forwardAsSent(ctx, p, to, path, body, in)
@@ -7829,6 +7892,10 @@ func (s *Server) forward(ctx context.Context, p provider.Provider, to provider.P
 
 // forwardOnce is one request to the provider, as forward makes it.
 func (s *Server) forwardOnce(ctx context.Context, p provider.Provider, to provider.Protocol, path string, body []byte, in http.Header) (*http.Response, error) {
+	ctx, err := aicodexSignContext(ctx, p, to, path)
+	if err != nil {
+		return nil, err
+	}
 	reqCtx := ctx
 	ctx = s.metered(p.Via(ctx), p, "")
 	body = deepseekToolPatterns(p, to, body)
@@ -11754,7 +11821,8 @@ func (s *Server) translate(w http.ResponseWriter, r *http.Request, p provider.Pr
 	}
 	// Claude Code's advisor, run by magpie for a model whose upstream
 	// can't (advisor_serve.go)
-	advised := advisedHere(r, p, from, to, model, body, wiresOf(r.Context()))
+	enterprise := p.IsAICodexGateway()
+	advised := !enterprise && advisedHere(r, p, from, to, model, body, wiresOf(r.Context()))
 	request, err := parseTranslated(p, from, to, body, advised)
 	if err != nil {
 		return writeError(w, from, 400, err.Error()), err.Error()
@@ -11808,7 +11876,9 @@ func (s *Server) translate(w http.ResponseWriter, r *http.Request, p provider.Pr
 		zenPrompt(request, p, model)
 		request.openCodeOut = p.OpenCodeOutput(model)
 	}
-	search := request.WebSearch && !searching(r.Context()) && canSearchFor(p) && (!searchesFor(p, to, model, request) || magpieSearches(r.Context(), p))
+	// Enterprise translation keeps the direct model route. A configured
+	// server-side search or advisor could send its input elsewhere.
+	search := !enterprise && request.WebSearch && !searching(r.Context()) && canSearchFor(p) && (!searchesFor(p, to, model, request) || magpieSearches(r.Context(), p))
 	if search || request.Advisor != "" {
 		ask := antigravityRound(w, p, s.askTranslated(p, to, model, r.Header, w.Header()))
 		if zen != nil {

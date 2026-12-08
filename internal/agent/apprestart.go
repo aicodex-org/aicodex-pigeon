@@ -429,7 +429,7 @@ func (a *Agent) appReads() (files []string, reads func() string) {
 			return b.String()
 		}
 	case "workbuddy", "workbuddy-ai":
-		return []string{a.Path}, func() string { return workbuddyPart(a.Path) }
+		return []string{a.Path}, func() string { return workbuddyPart(a.Path, a.ID) }
 	case "openmausbot":
 		return []string{a.Path}, func() string { return ombPart(a.Path) }
 	case "pi-desktop":

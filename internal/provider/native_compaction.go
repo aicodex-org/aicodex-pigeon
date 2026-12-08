@@ -14,6 +14,9 @@ import (
 // Responses. Another signed-in agent's, or a plugin's, is asked in its own
 // client's format, which has no such item.
 func (p Provider) CarriesCompaction() bool {
+	if p.IsAICodexGateway() {
+		return false
+	}
 	if p.Account != nil {
 		return !p.IsPlugin() && (p.Account.Agent == "codex" || p.Account.Agent == "copilot") && p.Base(Responses) != ""
 	}

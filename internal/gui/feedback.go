@@ -10,6 +10,7 @@ import (
 
 	"github.com/yetone/magpie/internal/lazyre"
 	"github.com/yetone/magpie/internal/proc"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/rosetta"
 	"github.com/yetone/magpie/internal/winarm"
 )
@@ -80,7 +81,7 @@ func diagnostics(surface string) string {
 		surface = "app"
 	}
 	return strings.Join([]string{
-		"magpie " + Version,
+		product.Name + " " + Version,
 		"OS: " + osVersion(),
 		"Arch: " + archNote(),
 		"Opened in: " + surface,

@@ -3060,7 +3060,7 @@ func codexOtherModel() string {
 	shown, _ := provider.CatalogFor("codex")
 	for _, es := range [][]provider.Entry{shown, provider.Catalog()} {
 		for _, e := range es {
-			if a := e.Provider.Account; e.Group == "" && e.ID != "" && isMagpie(e.ID) && !provider.IsGroupRef(e.ID) && (a == nil || a.Agent != "codex") {
+			if a := e.Provider.Account; e.Group == "" && e.ID != "" && !e.Provider.IsAICodexGateway() && isMagpie(e.ID) && !provider.IsGroupRef(e.ID) && (a == nil || a.Agent != "codex") {
 				return e.ID
 			}
 		}

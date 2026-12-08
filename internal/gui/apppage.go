@@ -148,7 +148,7 @@ var appPageServer = &appPage{wake: make(chan struct{}, 1)}
 
 // appPageWhere is where a browser turned away from the app's page finds
 // the key: no magpie web printed one (jenryai on X).
-const appPageWhere = "the k= in the link in the magpie app's Settings › Network and sharing › Browser access"
+const appPageWhere = "the k= in the link in Pigeon's Settings › Network and sharing › Browser access"
 
 // appPageRetry is how often a busy port is tried again.
 var appPageRetry = 4 * time.Second
@@ -257,7 +257,7 @@ func busySays(port int, err error) string {
 	if proc.PortReserved(err) {
 		return errPortBlocked(port, err).Error()
 	}
-	return fmt.Sprintf("port %d can't be taken (%v): magpie tries again every few seconds", port, err)
+	return fmt.Sprintf("port %d can't be taken (%v): Pigeon tries again every few seconds", port, err)
 }
 
 // appPageJSON is GET /api/web-page: the choice, and what came of it.

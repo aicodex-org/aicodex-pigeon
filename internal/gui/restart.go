@@ -93,7 +93,7 @@ func restartRoutes(mux *http.ServeMux, w Windows) {
 		_ = json.NewDecoder(r.Body).Decode(&in) // nothing sent: no tab to come back to
 		app, ok := restartAppFrom(w, in.View)
 		if !ok {
-			fail(rw, errors.New("magpie couldn't start again: quit it and open it again"))
+			fail(rw, errors.New("Pigeon couldn't restart: quit it and open it again"))
 			return
 		}
 		rw.WriteHeader(http.StatusNoContent)

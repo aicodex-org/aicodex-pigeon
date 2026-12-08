@@ -113,7 +113,7 @@ func (s *Server) sessionsMCPCall(r *http.Request, m mcpMessage) (any, map[string
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": sessionsServerName, "title": "Magpie Sessions", "version": Version},
+			"serverInfo":      map[string]any{"name": sessionsServerName, "title": sessionsMCPTitle, "version": Version},
 			"instructions":    "What was said in every coding agent's sessions on this computer. Search it for an earlier conversation, decision or fix, in this agent or another, and read the session it is in.",
 		}, nil
 	case "ping":

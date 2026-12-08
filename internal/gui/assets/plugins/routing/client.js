@@ -123,7 +123,7 @@ function routingPage(part) {
   logo.setAttribute("class", "rt-bird");
   logo.innerHTML = '<use href="#bird"/>';
   const hubSub = el("small"), chip = el("i");
-  hub.append(logo, el("b", "", "magpie"), hubSub, chip);
+  hub.append(logo, el("b", "", t("Pigeon")), hubSub, chip);
   const list = el("ol", "rt-accts");
   // the magpies fly over the nodes, the wires run under them
   const sky = document.createElementNS(NS, "svg");
@@ -10667,7 +10667,7 @@ function routingPage(part) {
     const src = el("div", "rt-node rt-src rt-gf-src"), who = el("small", "", match.length ? match[0] + (match.length > 1 ? " …" : "") : "");
     src.append(ag, el("b", "", t("Your agent")), who);
     const hub = el("div", "rt-node rt-hub"), pill = el("i", "", sim ? how : t("Rules"));
-    hub.append(logo, el("b", "", "magpie"), pill);
+    hub.append(logo, el("b", "", t("Pigeon")), pill);
     const list = el("ol", "rt-gf-rows");
     const row = (no, lead, end) => {
       const li = el("li");

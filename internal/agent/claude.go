@@ -2865,12 +2865,20 @@ func claudeIn(at place) *Agent {
 	// field's Set, Sync and Unwire. Follow writes only once routed, so a
 	// first look there leaves it for the next one, as reads do.
 	ask := func() { claudeAsk(at, path, env("ANTHROPIC_BASE_URL")) }
+	var self *Agent
+	enterprise := func() bool { return at.id == "" && self.HasClaudeEnterpriseConnection() }
 	for i := range fields {
 		s := fields[i].Set
-		fields[i].Set = func(v string) error { ask(); return s(v) }
+		own := fields[i].Own
+		fields[i].Set = func(v string) error {
+			if !own && enterprise() {
+				return errClaudeEnterpriseActive
+			}
+			ask()
+			return s(v)
+		}
 	}
 
-	var self *Agent
 	self = &Agent{
 		ID: "claude", Name: "Claude Code", Icon: "claudecode-color", Aliases: []string{"cc", "claude-code"},
 		UA:  []string{"claude-cli", "claude-code"},
@@ -2878,6 +2886,7 @@ func claudeIn(at place) *Agent {
 		synced: claudeSynced, syncedKeys: claudeSyncedKeys,
 		claudeSettings: &ClaudeSettings{path: path, distro: at.wsl, id: at.id},
 		Fields:         fields,
+		Beside:         enterprise,
 		ModelAliases:   claudeAliases,
 		Telemetry:      claudeTelemetry(at, path),
 		// Claude Code as it was before magpie: its default puts it back as
@@ -2926,6 +2935,9 @@ func claudeIn(at place) *Agent {
 		// the catalog's models, with their levels, as Claude Code is told
 		// them, while magpie's are the ones it has
 		Sync: func() error {
+			if enterprise() {
+				return nil
+			}
 			ask()
 			if !routed() {
 				if err := dropStray(); err != nil {
@@ -3015,6 +3027,9 @@ func claudeIn(at place) *Agent {
 		// older magpie's ANTHROPIC_MODEL, which held every session to that
 		// one, comes out
 		Follow: func() error {
+			if enterprise() {
+				return nil
+			}
 			main := mainModel()
 			bare := strings.TrimSuffix(main, "[1m]")
 			if !routed() || !isMagpie(bare) {
@@ -3035,6 +3050,9 @@ func claudeIn(at place) *Agent {
 			return set(bare)
 		},
 		Check: func() string {
+			if enterprise() {
+				return self.claudeEnterpriseCheck()
+			}
 			if !isMagpie(get()) {
 				return ""
 			}
@@ -3078,6 +3096,12 @@ func claudeIn(at place) *Agent {
 		// writes, or a provider switch in managed settings, .claude.json or
 		// the shell: setting Claude Code again can't change either
 		Outside: func() string {
+			if enterprise() {
+				if err := claudeEnterpriseOverrides(path); err != nil {
+					return err.Error()
+				}
+				return ""
+			}
 			if !isMagpie(get()) {
 				return ""
 			}

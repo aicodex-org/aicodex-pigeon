@@ -32,6 +32,9 @@ func ownMCPNames(t *testing.T, s *Server) map[string]string {
 	}
 	out := map[string]string{}
 	for _, m := range got.Servers {
+		if !strings.HasPrefix(m.Title, "Pigeon ") {
+			t.Errorf("%q: display title %q", m.Name, m.Title)
+		}
 		out[m.Name] = m.Path
 	}
 	return out

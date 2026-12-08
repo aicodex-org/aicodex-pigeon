@@ -20,6 +20,7 @@ import (
 	"golang.org/x/crypto/scrypt"
 
 	"github.com/yetone/magpie/internal/edit"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/settings"
 )
 
@@ -340,7 +341,7 @@ func (p *passkeyPage) signIn(rw http.ResponseWriter, r *http.Request) (passkeyCr
 	s, err := loadPasskeys()
 	if err != nil {
 		log.Printf("magpie web: passkeys can't be read: %v", err)
-		return passkeyCred{}, back, errors.New("magpie can't read its passkeys")
+		return passkeyCred{}, back, errors.New("Pigeon can't read its passkeys")
 	}
 	want := base64.RawURLEncoding.EncodeToString(id)
 	i := -1
@@ -351,18 +352,18 @@ func (p *passkeyPage) signIn(rw http.ResponseWriter, r *http.Request) (passkeyCr
 		}
 	}
 	if i < 0 {
-		return passkeyCred{}, back, errors.New("this passkey isn't one this magpie knows: it was removed, or made for another magpie")
+		return passkeyCred{}, back, errors.New("this passkey was removed or belongs to another Pigeon instance")
 	}
 	c := s.Passkeys[i]
 	if u := keyUnder(s.Salt, p.key); u == "" || subtle.ConstantTimeCompare([]byte(c.Under), []byte(u)) != 1 {
-		return passkeyCred{}, back, errors.New("this passkey was made under a key this magpie no longer has: sign in with the key, then add a passkey again")
+		return passkeyCred{}, back, errors.New("the key for this passkey is no longer available in Pigeon: sign in with the key, then add a passkey again")
 	}
 	if c.Origin != origin {
 		return passkeyCred{}, back, fmt.Errorf("this passkey was made at %s, not %s", c.Origin, origin)
 	}
 	spki, err := base64.StdEncoding.DecodeString(c.PublicKey)
 	if err != nil {
-		return passkeyCred{}, back, errors.New("magpie can't read this passkey's public key")
+		return passkeyCred{}, back, errors.New("Pigeon can't read this passkey's public key")
 	}
 	if err := verifyAssertion(spki, c.Alg, adb, cdj, sig); err != nil {
 		return passkeyCred{}, back, err
@@ -478,7 +479,7 @@ func (p *passkeyPage) routes() http.Handler {
 			params = append(params, map[string]any{"type": "public-key", "alg": a})
 		}
 		ch := p.chals.make("create", p.key)
-		name := "magpie"
+		name := product.Name
 		writeJSON(rw, map[string]any{
 			"challenge": base64.RawURLEncoding.EncodeToString(ch),
 			"rp":        map[string]string{"id": rpID, "name": name},
@@ -561,7 +562,7 @@ func (p *passkeyPage) add(r *http.Request, in passkeyAnswer) error {
 	n := 0
 	for _, c := range s.Passkeys {
 		if c.ID == id {
-			return errors.New("magpie has this passkey already")
+			return errors.New("Pigeon has this passkey already")
 		}
 		if c.Under == under {
 			n++

@@ -396,8 +396,12 @@ func buildModels(agent string) []catalog.Model {
 	// the providers built once for all the models' prices, not for each:
 	// dsh's round at every start built them for each of hundreds
 	defer provider.Hold()()
-	var out []catalog.Model
 	agent, shown := catalogShown(agent)
+	return modelsFromEntries(agent, shown)
+}
+
+func modelsFromEntries(agent string, shown []provider.Entry) []catalog.Model {
+	var out []catalog.Model
 	labels := provider.LabelsFor(agent, shown)
 	// a model magpie describes images to takes them (provider.Described)
 	seen := describedNow()

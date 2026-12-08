@@ -71,7 +71,7 @@ async function until(ok, ms = 8000, page) {
   }
 }
 
-const english = ["How masking works", "Little Magpie", "Over the network", "notebook", "Model service", "Letter to the provider", "Your computer",
+const english = ["How masking works", "Little Pigeon", "Over the network", "notebook", "Model service", "Letter to the provider", "Your computer",
   "Sign in to github.com", "Signed in to github.com", "Nothing in it yet", "Signing in on your computer", "on your computer", "placeholders"];
 const wide = (page) => page.evaluate(() => {
   const over = [...document.querySelectorAll("#view-masking *")].filter((n) => n.getClientRects().length && n.getBoundingClientRect().right > innerWidth + 1).map((n) => n.className?.baseVal ?? n.className);
@@ -87,6 +87,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const row = page.locator("#mdRow");
         assert.equal(await row.getAttribute("aria-expanded"), "false");
         assert(await page.locator("#mdBody").isHidden(), "folded at first");
+        if (lang === "en") assert.match(await row.locator(".md-sub").textContent(), /Little Pigeon/);
         // it sits between the card and the requests
         assert.deepEqual(await page.evaluate(() => [document.querySelector("#maskDemo").previousElementSibling?.id, document.querySelector("#maskDemo").nextElementSibling?.id]), ["maskCard", "maskList"]);
         // with the same room above it as the list has below it

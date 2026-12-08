@@ -988,6 +988,9 @@ func (a *Agent) Spell(key, v string) (string, error) {
 			}
 		}
 	}
+	if provider.IsAICodexGatewayRef(ref) {
+		return "", &UnavailableModelsError{Said: enterpriseAgentKeySaid}
+	}
 	if prefixed {
 		return "", fmt.Errorf("%s isn't a model in magpie's catalog (magpie models lists them)", ref)
 	}
@@ -1015,7 +1018,7 @@ func (a *Agent) notOffered(ref string, opts []Option) error {
 	}
 	ids := []string{ref, provider.RenamedRef(ref), provider.PublicRef(ref)}
 	shown, _ := provider.CatalogFor(a.ListsFor())
-	if slices.ContainsFunc(shown, func(e provider.Entry) bool { return slices.Contains(ids, e.ID) }) {
+	if slices.ContainsFunc(provider.DefaultAgentEntries(shown), func(e provider.Entry) bool { return slices.Contains(ids, e.ID) }) {
 		return nil // shown the agent: a field may offer fewer (Claude Desktop's tiers)
 	}
 	every := provider.AgentsOff()

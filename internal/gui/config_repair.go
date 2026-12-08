@@ -76,7 +76,7 @@ func repairConfig(prompt bool) error {
 			if !prompt || !canElevate() {
 				return fmt.Errorf("%s belongs to another user, and no administrator prompt can be shown here: run `sudo %s` in a terminal", b, script)
 			}
-			if err := asAdmin("magpie needs "+b+" to be yours again to save its settings.", script); err != nil {
+			if err := asAdmin("Pigeon needs "+b+" to be yours again to save its settings.", script); err != nil {
 				return err
 			}
 		}

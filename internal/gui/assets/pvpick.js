@@ -39,7 +39,7 @@ window.pickedProviderRow = function (p) {
   return row;
 };
 // the rows shown, in the page's order: the search and the fold hide some
-const pvShownRows = () => [...document.querySelectorAll(PV_ROWS)].filter((r) => !r.hidden && !r.parentElement.hidden);
+const pvShownRows = () => [...document.querySelectorAll(PV_ROWS)].filter((r) => r.dataset.id !== AICODEX_GATEWAY && !r.hidden && !r.parentElement.hidden);
 window.pickProvider = function (id, on, range) {
   if (!pvSel) return;
   const ids = pvShownRows().map((r) => r.dataset.id), i = ids.indexOf(id), j = range ? ids.indexOf(pvSelLast) : -1;
@@ -65,14 +65,15 @@ window.endPicking = function () {
 // drawn is swapped for its picking row, shown or hidden as the search left
 // it, before the bar is drawn
 window.pvSelBar = function () {
-  for (const id of pvSel) if (!providers.providers.some((p) => p.id === id)) pvSel.delete(id);
-  if (providers.providers.length < 2 && !pvSel.size) {
+  const selectable = providers.providers.filter((p) => p.id !== AICODEX_GATEWAY);
+  for (const id of pvSel) if (!selectable.some((p) => p.id === id)) pvSel.delete(id);
+  if (selectable.length < 2 && !pvSel.size) {
     pvSel = null;
-    $("#pvSelect").hidden = providers.providers.length < 2;
+    $("#pvSelect").hidden = true;
     return unbar();
   }
   for (const r of document.querySelectorAll(PV_ROWS)) {
-    const p = providers.providers.find((x) => x.id === r.dataset.id);
+    const p = selectable.find((x) => x.id === r.dataset.id);
     if (!p) continue;
     const n = pickedProviderRow(p);
     n.hidden = r.hidden;

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// The Add sheet's "Become a sponsor" opens a mail to the owner, the same
+// Plugins Discover's "Become a sponsor" opens a mail to the owner, the same
 // one usemagpie.ai's link writes; /api/open opens that one mailto: link,
 // not any address a page names.
 func TestSponsorMailOpensThatAddressOnly(t *testing.T) {

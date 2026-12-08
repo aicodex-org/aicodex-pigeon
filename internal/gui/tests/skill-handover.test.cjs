@@ -62,16 +62,16 @@ function server(lang, posts, st) {
 const scrolls = (page) => page.evaluate(() => [...document.querySelectorAll("*")].filter((e) => e.scrollTop).map((e) => (e.id || e.className) + ":" + e.scrollTop).concat("doc:" + document.scrollingElement.scrollTop).join(" "));
 
 const words = {
-  en: { one: "Manage in magpie", all: "Manage 2 in magpie", ask: "Manage orca in magpie?", askAll: "Manage 2 skills in magpie?", go: "Move into the library", cancel: "Cancel",
-    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca is in magpie's library now", doneAll: "2 skills are in magpie's library now" },
-  zh: { one: "交给 magpie 管理", all: "将 2 个交给 magpie 管理", ask: "将 orca 交给 magpie 管理？", askAll: "将 2 个技能交给 magpie 管理？", go: "移入资源库", cancel: "取消",
-    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca 已交给 magpie 的资源库管理", doneAll: "2 个技能已交给 magpie 的资源库管理" },
-  "zh-TW": { one: "交給 magpie 管理", all: "將 2 個交給 magpie 管理", ask: "將 orca 交給 magpie 管理？", askAll: "將 2 個技能交給 magpie 管理？", go: "移入資源庫", cancel: "取消",
-    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca 已交給 magpie 的資源庫管理", doneAll: "2 個技能已交給 magpie 的資源庫管理" },
-  ja: { one: "magpie で管理", all: "2 件を magpie で管理", ask: "orca を magpie で管理しますか？", askAll: "2 件のスキルを magpie で管理しますか？", go: "ライブラリへ移す", cancel: "キャンセル",
-    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca は magpie のライブラリで管理されています", doneAll: "2 件のスキルが magpie のライブラリで管理されています" },
-  de: { one: "In magpie verwalten", all: "2 in magpie verwalten", ask: "orca in magpie verwalten?", askAll: "2 Skills in magpie verwalten?", go: "In die Bibliothek verschieben", cancel: "Abbrechen",
-    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca wird jetzt in der Bibliothek von magpie verwaltet", doneAll: "2 Skills werden jetzt in der Bibliothek von magpie verwaltet" },
+  en: { one: "Manage in Pigeon", all: "Manage 2 in Pigeon", ask: "Manage orca in Pigeon?", askAll: "Manage 2 skills in Pigeon?", go: "Move into the library", cancel: "Cancel",
+    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca is in Pigeon's library now", doneAll: "2 skills are in Pigeon's library now" },
+  zh: { one: "交给 Pigeon 管理", all: "将 2 个交给 Pigeon 管理", ask: "将 orca 交给 Pigeon 管理？", askAll: "将 2 个技能交给 Pigeon 管理？", go: "移入资源库", cancel: "取消",
+    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca 已交给 Pigeon 的资源库管理", doneAll: "2 个技能已交给 Pigeon 的资源库管理" },
+  "zh-TW": { one: "交給 Pigeon 管理", all: "將 2 個交給 Pigeon 管理", ask: "將 orca 交給 Pigeon 管理？", askAll: "將 2 個技能交給 Pigeon 管理？", go: "移入資源庫", cancel: "取消",
+    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca 已交給 Pigeon 的資源庫管理", doneAll: "2 個技能已交給 Pigeon 的資源庫管理" },
+  ja: { one: "Pigeon で管理", all: "2 件を Pigeon で管理", ask: "orca を Pigeon で管理しますか？", askAll: "2 件のスキルを Pigeon で管理しますか？", go: "ライブラリへ移す", cancel: "キャンセル",
+    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca は Pigeon のライブラリで管理されています", doneAll: "2 件のスキルが Pigeon のライブラリで管理されています" },
+  de: { one: "In Pigeon verwalten", all: "2 in Pigeon verwalten", ask: "orca in Pigeon verwalten?", askAll: "2 Skills in Pigeon verwalten?", go: "In die Bibliothek verschieben", cancel: "Abbrechen",
+    where: "~/.agents/skills/orca", lib: "~/.magpie/library/skills/orca", link: "~/aimer/grill", done: "orca wird jetzt in der Bibliothek von Pigeon verwaltet", doneAll: "2 Skills werden jetzt in der Bibliothek von Pigeon verwaltet" },
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -117,7 +117,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await sheet.waitFor();
         assert.equal((await sheet.locator(".ehead b").textContent()).trim(), w.ask);
         const said = (await sheet.locator(".lib-confirm").allTextContents()).join(" ");
-        for (const x of [w.where, w.lib, "Codex", "Gemini CLI", "magpie library skill hand-back orca"]) assert(said.includes(x), `the sheet doesn't say ${x}: ${said}`);
+        for (const x of [w.where, w.lib, "Codex", "Gemini CLI", "pigeon library skill hand-back orca"]) assert(said.includes(x), `the sheet doesn't say ${x}: ${said}`);
         await sheet.locator(".bar button", { hasText: w.cancel }).click();
         await sheet.waitFor({ state: "detached" });
         assert.deepEqual(posts, [], "Cancel posts nothing");
@@ -139,7 +139,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await row("orca").waitFor();
           await row("orca").locator(".lib-handover").click();
           await sheet.waitFor();
-          assert.match((await sheet.locator(".lib-confirm").allTextContents()).join(" "), /That setting goes off: magpie's links there are taken away/);
+          assert.match((await sheet.locator(".lib-confirm").allTextContents()).join(" "), /That setting goes off: Pigeon's links there are taken away/);
           await sheet.locator(".bar button", { hasText: w.cancel }).click();
           await sheet.waitFor({ state: "detached" });
           st.shared = false;

@@ -230,9 +230,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.deepEqual(await card.locator(".mo-col.agent .nm").allTextContents(), ["Claude Code", "Codex"]);
         assert.deepEqual(await card.locator(".mo-col.provider .nm").allTextContents(), ["Anthropic", "OpenAI"]);
         await card.locator(".mo-flow path.mo-th.out").first().waitFor({ state: "attached" });
-        // magpie's bird on the line through this computer, and the words
-        // that say magpie masked them, for a screenshot shared elsewhere
+        // Pigeon's mark on the line through this computer, and the words
+        // that say Pigeon masked them, for a screenshot shared elsewhere
         assert.equal(await card.locator(".msk-hub use").getAttribute("href"), "#bird");
+        const product = { zh: "联软信鸽", "zh-TW": "聯軟信鴿" }[lang] || "Pigeon";
+        assert.equal(await card.locator(".msk-hub").getAttribute("title"), product);
         const hub = await card.locator(".msk-hub").boundingBox(), mid = await card.locator(".mo-mid").boundingBox();
         assert(Math.abs(hub.x + hub.width / 2 - (mid.x + mid.width / 2)) < 1.5, "the bird sits on the centre line");
         // and in the middle of its ring (the lines' svg rule once pinned it
@@ -257,7 +259,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           const of = nodes.filter((n) => n.side === side);
           assert(of.every((n) => Math.abs(n.ic.x - of[0].ic.x) < 0.5 && Math.abs(n.nm - of[0].nm) < 0.5), `${side}s' logos in one column, names on one edge: ${JSON.stringify(of)}`);
         }
-        assert.match(await card.locator(".mo-cap").textContent(), /magpie/);
+        assert.match(await card.locator(".mo-cap").textContent(), /Pigeon/);
         assert.equal(await page.evaluate(() => [...document.querySelectorAll("#maskCard, #maskCard *")].some((n) => /gradient/.test(getComputedStyle(n).backgroundImage))), false, "flat: no gradient");
         // short: the list starts in the first screen
         assert((await list.locator(".msk-row").first().boundingBox()).y < 760, "the requests show without a scroll");

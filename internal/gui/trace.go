@@ -693,7 +693,7 @@ func traceRoutes(mux *http.ServeMux) {
 		if err != nil {
 			rw.Header().Set("Content-Type", "application/json")
 			rw.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(rw).Encode(map[string]string{"error": "This report is no longer kept: magpie keeps the last 5."})
+			_ = json.NewEncoder(rw).Encode(map[string]string{"error": "This report is no longer kept: Pigeon keeps the last 5."})
 			return
 		}
 		writeJSON(rw, map[string]string{"text": text})

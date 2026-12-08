@@ -44,7 +44,7 @@ func TestTUIAddsARemoteMagpieWithItsAddress(t *testing.T) {
 	m = typeIn(m, "sk-magpie-test")
 	m = press(t, m, "enter")
 	// nothing answers there: added, and said why it has no models
-	wantFlash(t, m, false, "added Remote magpie · no model list")
+	wantFlash(t, m, false, "added Remote Pigeon · no model list")
 	p, err := provider.Find("remote-magpie")
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +105,7 @@ func TestTUIAddListSaysRemoteMagpieIsAnotherComputers(t *testing.T) {
 		if o.Value != provider.RemoteMagpiePreset {
 			continue
 		}
-		if o.Note != "Remote magpie · another computer's magpie, shared on its network" {
+		if o.Note != "Remote Pigeon · another computer's magpie, shared on its network" {
 			t.Fatalf("Remote magpie is listed as %q", o.Note)
 		}
 		return
@@ -161,7 +161,7 @@ func TestTUIFetchesAProvidersModels(t *testing.T) {
 	m = press(t, m, "enter")
 	m = typeIn(m, "sk-magpie-test")
 	m = press(t, m, "enter")
-	wantFlash(t, m, true, "added Remote magpie · 2 models from its list · 2 for agents")
+	wantFlash(t, m, true, "added Remote Pigeon · 2 models from its list · 2 for agents")
 	p, err := provider.Find("remote-magpie")
 	if err != nil {
 		t.Fatal(err)
@@ -178,7 +178,7 @@ func TestTUIFetchesAProvidersModels(t *testing.T) {
 	set(false, "custom/qwen3.6-max", "custom/glm-5.3", "custom/kimi-k3")
 	m = at(m, "remote-magpie")
 	m = press(t, m, "m")
-	wantFlash(t, m, true, "Remote magpie: 3 models from its list · 3 for agents")
+	wantFlash(t, m, true, "Remote Pigeon: 3 models from its list · 3 for agents")
 	if !strings.Contains(m.View(), "3 models") {
 		t.Fatalf("the row doesn't say 3 models after m:\n%s", m.View())
 	}
@@ -204,7 +204,7 @@ func TestTUIFetchesAProvidersModels(t *testing.T) {
 		t.Fatalf("listed before it was fetched:\n%s", m.View())
 	}
 	m = press(t, m, "ctrl+r")
-	wantFlash(t, m, true, "Remote magpie: 4 models from its list")
+	wantFlash(t, m, true, "Remote Pigeon: 4 models from its list")
 	if m.mode != modePick || !strings.Contains(m.View(), "custom/ling-3.1-flash-free") {
 		t.Fatalf("the models view doesn't list what ctrl+r fetched:\n%s", m.View())
 	}

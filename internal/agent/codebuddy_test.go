@@ -201,13 +201,13 @@ func TestCodeBuddyModelPickedInCLI(t *testing.T) {
 		if err := a.Pick("model", "gpt-5"); err != nil {
 			t.Fatal(err)
 		}
-		if !a.Wired() || !workbuddyWired(models) || readJSON(t, settings)["model"] != "gpt-5" {
+		if !a.Wired() || !workbuddyWired(models, "codebuddy") || readJSON(t, settings)["model"] != "gpt-5" {
 			t.Fatalf("wsl %v: own picked in magpie: wired %v\n%s", wsl, a.Wired(), readFile(models))
 		}
 		if err := a.Disconnect(); err != nil {
 			t.Fatal(err)
 		}
-		if s := readJSON(t, settings); a.Wired() || workbuddyWired(models) || s["model"] != "gpt-5" || s["language"] != "中文" {
+		if s := readJSON(t, settings); a.Wired() || workbuddyWired(models, "codebuddy") || s["model"] != "gpt-5" || s["language"] != "中文" {
 			t.Fatalf("wsl %v: disconnected: wired %v, settings %v\n%s", wsl, a.Wired(), s, readFile(models))
 		}
 	}

@@ -30,7 +30,7 @@ const file = async (route, url) => {
 const boot = (route, lang) => route.fulfill({ contentType: "text/javascript", body: `window.bootPrefs = {lang:"${lang}",theme:"light",web:true};` });
 
 const FP = Array.from({ length: 32 }, (_, i) => (i * 7 + 16).toString(16).toUpperCase().padStart(2, "0")).join(":");
-const FAR = "this page is open from another computer, and HTTPS changes how it is reached: turn it on or off from the computer magpie runs on";
+const FAR = "this page is open from another computer, and HTTPS changes how it is reached: turn it on or off from the computer Pigeon runs on";
 const NOKEY = "a certificate but no private key: give the key's file too";
 
 function server(lang, posts, over = {}) {
@@ -99,7 +99,7 @@ const en = {
   far: "This page is open from another computer: turn HTTPS on or off from the computer magpie runs on",
   nokey: "A certificate but no private key: choose the key’s file too",
 };
-const zh = { sub: "magpie 也可通过 https:// 访问；本机仍可用 http://", ca: "magpie 的 CA", here: "本机", trust: "在本机信任" };
+const zh = { sub: "Pigeon 也可通过 https:// 访问；本机仍可用 http://", ca: "Pigeon 的 CA", here: "本机", trust: "在本机信任" };
 const others = [
   "Already served over https:// by Require a client certificate or --tls-cert",
   "Trust it once on each computer that calls magpie · SHA-256 {fp}",

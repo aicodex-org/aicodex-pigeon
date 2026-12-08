@@ -65,7 +65,7 @@ func TestKeepNewListedAfterAnEmptyStartup(t *testing.T) {
 	codexListedAt(t, up.URL)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
-	go func() { defer close(done); keepNewListed(ctx, 5*time.Millisecond) }()
+	go func() { defer close(done); keepNewListed(ctx, 5*time.Millisecond, nil) }()
 	defer func() { cancel(); <-done }()
 	if FetchNew(time.Second) {
 		t.Fatal("an empty startup was missing a list")
@@ -120,7 +120,7 @@ func TestKeepNewListedCancelsItsFetch(t *testing.T) {
 	codexListedAt(t, up.URL)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
-	go func() { defer close(done); keepNewListed(ctx, time.Hour) }()
+	go func() { defer close(done); keepNewListed(ctx, time.Hour, nil) }()
 	defer func() {
 		cancel()
 		close(release)
@@ -151,9 +151,15 @@ func TestKeepNewListedStopsWhileAnotherFetchHoldsTheLock(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		done := make(chan struct{})
-		go func() { defer close(done); keepNewListed(ctx, time.Hour) }()
+		// Own the wake channel inside the bubble so the waiter can
+		// distinguish a quiescent worker from one that can still be woken.
+		wake := make(chan struct{}, 1)
+		go func() { defer close(done); keepNewListed(ctx, time.Hour, wake) }()
 		// Wait until the first timer has fired and the loop is blocked on
-		// its next round, then cancel while another fetch still owns the lock
+		// its next round. Wake it once before canceling, while another
+		// fetch still owns the lock.
+		synctest.Wait()
+		wake <- struct{}{}
 		synctest.Wait()
 		cancel()
 		synctest.Wait()

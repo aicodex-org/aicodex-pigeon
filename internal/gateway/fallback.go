@@ -640,6 +640,11 @@ func (s *Server) planPaused(p provider.Provider, model string, from provider.Pro
 		return cs
 	}
 	out := add(p, model, false)
+	if p.IsAICodexGateway() {
+		// Keep the original enterprise route even when global or group
+		// fallbacks would offer the same model under a different provider.
+		return restLast(out, pl)
+	}
 	if p.CapStop && len(out) == 0 && len(pl.capped)+len(pl.held) > 0 {
 		// every account held at its cap: the user set the provider to end
 		// there (plugins#349), answered 429 rather than sent on
@@ -677,7 +682,7 @@ func (s *Server) planPaused(p provider.Provider, model string, from provider.Pro
 			continue
 		}
 		fp, fm, ok := provider.ResolveRoute(id)
-		if !ok || seen[fp.ID+"/"+fm] {
+		if !ok || fp.IsAICodexGateway() || seen[fp.ID+"/"+fm] {
 			continue
 		}
 		seen[fp.ID+"/"+fm] = true
@@ -743,7 +748,7 @@ func groupsAfter(p provider.Provider, model string, also ...string) (provider.Pr
 // keys and accounts in its own order, sunk by its own Sink, those set
 // aside after them.
 func planFallbackGroup(g provider.Group, ms []provider.Member, from provider.Protocol, pl *planned) []candidate {
-	if len(ms) == 0 {
+	if len(ms) == 0 || g.HasAICodexMembers(ms) {
 		return nil
 	}
 	at, leftAt, unlistedAt := len(pl.order), len(pl.left), len(pl.unlistedW)
@@ -789,6 +794,9 @@ func (s *Server) planGroup(g provider.Group, ms []provider.Member, from provider
 // changes none of it (weighAs).
 func planGroupAs(g provider.Group, ms []provider.Member, from provider.Protocol, dry bool) ([]candidate, planned) {
 	pl := planned{routing: g.Routing, grouped: true, dry: dry}
+	if g.HasAICodexMembers(ms) {
+		return nil, pl
+	}
 	var asides []candidate
 	var wAsides []Weighed
 	out := planLevel(g, ms, 0, from, &pl, &asides, &wAsides, nil)

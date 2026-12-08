@@ -326,6 +326,9 @@ func groupBarred(who access.Identity, g provider.Group) bool {
 // a model the user picked in its settings (magpieChose) is held by no
 // key, as keyHolds says.
 func groupGiven(r *http.Request, who access.Identity, held bool, g provider.Group, ms []provider.Member) bool {
+	if g.HasAICodexMembers(ms) {
+		return false
+	}
 	if held {
 		return groupAllowed(who, g, ms)
 	}
@@ -502,6 +505,7 @@ func accountServesOn(who access.Identity, p provider.Provider, model string, ref
 // keyAllowed filters the catalog to what the calling key may use.
 func keyAllowed(r *http.Request, es []provider.Entry) []provider.Entry {
 	who, held := keyListHolds(r)
+	es = aicodexListed(r, who, es)
 	if !held {
 		if !withGatewayKey(r) || !provider.GroupsBound() {
 			return es
@@ -540,13 +544,13 @@ func keyAllowed(r *http.Request, es []provider.Entry) []provider.Entry {
 func keyListed(r *http.Request, shown []provider.Entry, off func(string) bool) []provider.Entry {
 	who, held := keyListHolds(r)
 	if !held && (!withGatewayKey(r) || !provider.GroupsBound()) {
-		return shown
+		return aicodexListed(r, who, shown)
 	}
 	if ins := provider.GroupStandIns(); len(ins) > 0 {
 		find := provider.GroupFinder()
 		given := func(id string) bool {
 			g, ms, ok := find(id)
-			return ok && (held && groupAllowed(who, g, ms) || !held && !groupBarred(who, g))
+			return ok && groupGiven(r, who, held, g, ms)
 		}
 		in := make(map[string]bool, len(shown))
 		for _, e := range shown {

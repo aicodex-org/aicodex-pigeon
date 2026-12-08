@@ -135,6 +135,8 @@ type Key struct {
 	LAN    bool   `json:"lan,omitempty"` // default key and durable migration marker
 	Secret string `json:"secret,omitempty"`
 	Masked string `json:"masked,omitempty"`
+	// Agent is set only in the separate local Agent credential store.
+	Agent string `json:"agent,omitempty"`
 	// Limit is the key's own budget (#585); nil for none.
 	Limit *Limit `json:"limit,omitempty"`
 	// More are its limits after the first (#2227), each a window of its
@@ -431,7 +433,11 @@ var mu = filelock.Mutex{Path: func() string { return Path() + ".lock" }}
 func Path() string { return filepath.Join(settings.Dir(), "caller-keys.json") }
 
 func load() ([]Key, error) {
-	b, err := os.ReadFile(Path())
+	return loadKeys(Path())
+}
+
+func loadKeys(path string) ([]Key, error) {
+	b, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return []Key{}, nil
 	}
@@ -1122,24 +1128,28 @@ func removedDefault(s settings.Settings) bool {
 }
 
 func save(keys []Key) error {
+	return saveKeys(Path(), keys)
+}
+
+func saveKeys(path string, keys []Key) error {
 	b, err := json.MarshalIndent(keys, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(Path()), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(Path(), os.O_CREATE|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
 	if err := f.Close(); err != nil {
 		return err
 	}
-	if err := os.Chmod(Path(), 0o600); err != nil {
+	if err := os.Chmod(path, 0o600); err != nil {
 		return err
 	}
-	return edit.WriteAtomic(Path(), append(b, '\n'))
+	return edit.WriteAtomic(path, append(b, '\n'))
 }
 
 // The levels of Key.Admin.

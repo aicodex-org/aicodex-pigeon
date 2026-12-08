@@ -118,6 +118,10 @@ func (s *Server) codexBackend(w http.ResponseWriter, r *http.Request) {
 			writeError(w, provider.Responses, 400, err.Error())
 			return
 		}
+		if !aicodexSocketMatches(r, model) {
+			writeError(w, provider.Responses, http.StatusBadRequest, "AICodex Gateway login or model changed; start a new connection")
+			return
+		}
 		// the route that shows it while it is held before routing names
 		// it, as handle's and gemini's do (Jason on Discord: a held Codex
 		// turn showed as no model, "magpie · 0 on")
@@ -128,6 +132,16 @@ func (s *Server) codexBackend(w http.ResponseWriter, r *http.Request) {
 		// the service tier set for Codex, in place of the one it asked
 		body = codexTiered(r, body, model)
 		body = keyTiered(r, body, model)
+		if provider.IsAICodexGatewayRef(model) {
+			if rest == "/responses/compact" {
+				writeError(w, provider.Responses, http.StatusBadRequest, "AICodex Gateway does not serve native compaction")
+				return
+			}
+			// Keep an enterprise selection before the ChatGPT-specific
+			// side-task routes can choose a different provider.
+			s.serveAgent(w, r, provider.Responses, body)
+			return
+		}
 		// a turn of the conversation's own: the model its side calls may
 		// follow (codexFollowTo)
 		meta := requestSessionMetadata(r.Header, body)

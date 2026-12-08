@@ -49,7 +49,7 @@ func pageCert(w Windows, r *http.Request) *x509.Certificate {
 	return r.TLS.PeerCertificates[0]
 }
 
-var errOwnCert = errors.New("this page came with that certificate, so it would be shut out: do this from another device, or from the computer magpie runs on")
+var errOwnCert = errors.New("this page came with that certificate, so it would be shut out: do this from another device, or from the computer Pigeon runs on")
 
 func mtlsRoutes(mux *http.ServeMux, w Windows) {
 	// on or off: on makes the CA first. A page open from another computer
@@ -63,7 +63,7 @@ func mtlsRoutes(mux *http.ServeMux, w Windows) {
 		}
 		if in.On {
 			if isWeb(w) && gateway.NeedsClientCert(r) != "" {
-				fail(rw, errors.New("this page is open from another computer without a client certificate this magpie issued, so turning this on would shut it out: issue one, install it in this browser, and open the page again over https://, or turn it on from the computer magpie runs on"))
+				fail(rw, errors.New("this page is open from another computer without a client certificate Pigeon issued, so turning this on would shut it out: issue one, install it in this browser, and open the page again over https://, or turn it on from the computer Pigeon runs on"))
 				return
 			}
 			if _, _, err := gateway.MTLSStore().CA(); err != nil {

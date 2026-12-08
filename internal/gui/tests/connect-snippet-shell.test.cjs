@@ -127,7 +127,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // this computer's key, with nothing to quote: one -H a line
         await os(mac.page, "Windows").click();
         await snipIs(mac.page, /^@'\n/);
-        assert.match(await snip(mac.page), /\n'@ \| curl\.exe http:\/\/127\.0\.0\.1:3999\/v1\/chat\/completions `\n {2}-H "Authorization: Bearer magpie" `\n {2}-H "Content-Type: application\/json" `\n {2}--data-binary "@-"$/);
+        assert.match(await snip(mac.page), /\n'@ \| curl\.exe http:\/\/127\.0\.0\.1:3999\/v1\/chat\/completions `\n {2}-H "Authorization: Bearer pigeon" `\n {2}-H "Content-Type: application\/json" `\n {2}--data-binary "@-"$/);
         assert.equal(await mac.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         assert.deepEqual(mac.errors, []);
       });

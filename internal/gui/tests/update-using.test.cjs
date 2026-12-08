@@ -19,16 +19,16 @@ const { watchSettingsReads, settingsDrawn } = require("./reader.cjs");
 const assets = path.resolve(__dirname, "../assets");
 
 const words = {
-  en: { version: "Version", using: "waiting while you use magpie", idle: "restarts once the gateway is idle", claude: "restarts once the Claude subscription's replies have finished", pill: "Waiting to update",
-    sub: "0.1.401 is downloaded · waiting while you use magpie", title: "Restart to update to 0.1.401 · waiting while you use magpie" },
-  zh: { version: "版本", using: "正在使用 magpie，稍后再重启", idle: "网关空闲后自动重启", claude: "Claude 订阅的回复结束后自动重启", pill: "等待更新",
-    sub: "0.1.401 已下载 · 正在使用 magpie，稍后再重启", title: "重启以更新到 0.1.401 · 正在使用 magpie，稍后再重启" },
-  "zh-TW": { version: "版本", using: "正在使用 magpie，稍後再重啟", idle: "閘道空閒後自動重啟", claude: "Claude 訂閱的回覆結束後自動重啟", pill: "等待更新",
-    sub: "0.1.401 已下載 · 正在使用 magpie，稍後再重啟", title: "重啟以更新到 0.1.401 · 正在使用 magpie，稍後再重啟" },
-  ja: { version: "バージョン", using: "magpie の使用中は待機します", idle: "ゲートウェイがアイドルになったら再起動します", claude: "Claude サブスクリプションの応答が終わると再起動します", pill: null,
-    sub: "0.1.401 をダウンロードしました · magpie の使用中は待機します", title: "再起動して 0.1.401 にアップデート · magpie の使用中は待機します" },
-  de: { version: "Version", using: "wartet, solange du magpie benutzt", idle: "startet neu, sobald der Zugangspunkt frei ist", claude: "startet neu, sobald die Antworten des Claude-Abos fertig sind", pill: null,
-    sub: "0.1.401 ist heruntergeladen · wartet, solange du magpie benutzt", title: "Neu starten, um auf 0.1.401 zu aktualisieren · wartet, solange du magpie benutzt" },
+  en: { version: "Version", using: "waiting while you use Pigeon", idle: "restarts once the gateway is idle", claude: "restarts once the Claude subscription's replies have finished", pill: "Waiting to update",
+    sub: "0.1.401 is downloaded · waiting while you use Pigeon", title: "Restart to update to 0.1.401 · waiting while you use Pigeon" },
+  zh: { version: "版本", using: "正在使用 Pigeon，稍后再重启", idle: "网关空闲后自动重启", claude: "Claude 订阅的回复结束后自动重启", pill: "等待更新",
+    sub: "0.1.401 已下载 · 正在使用 Pigeon，稍后再重启", title: "重启以更新到 0.1.401 · 正在使用 Pigeon，稍后再重启" },
+  "zh-TW": { version: "版本", using: "正在使用 Pigeon，稍後再重啟", idle: "閘道空閒後自動重啟", claude: "Claude 訂閱的回覆結束後自動重啟", pill: "等待更新",
+    sub: "0.1.401 已下載 · 正在使用 Pigeon，稍後再重啟", title: "重啟以更新到 0.1.401 · 正在使用 Pigeon，稍後再重啟" },
+  ja: { version: "バージョン", using: "Pigeon の使用中は待機します", idle: "ゲートウェイがアイドルになったら再起動します", claude: "Claude サブスクリプションの応答が終わると再起動します", pill: null,
+    sub: "0.1.401 をダウンロードしました · Pigeon の使用中は待機します", title: "再起動して 0.1.401 にアップデート · Pigeon の使用中は待機します" },
+  de: { version: "Version", using: "wartet, solange du Pigeon benutzt", idle: "startet neu, sobald der Zugangspunkt frei ist", claude: "startet neu, sobald die Antworten des Claude-Abos fertig sind", pill: null,
+    sub: "0.1.401 ist heruntergeladen · wartet, solange du Pigeon benutzt", title: "Neu starten, um auf 0.1.401 zu aktualisieren · wartet, solange du Pigeon benutzt" },
 };
 
 function settingsPayload(lang) {

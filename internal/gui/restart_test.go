@@ -76,7 +76,7 @@ func TestRestartStartsMagpieAgain(t *testing.T) {
 	}
 
 	got, fail = nil, errors.New("no helper to open it again")
-	if rec := post(app, `{}`); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "couldn't start again") {
+	if rec := post(app, `{}`); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Pigeon couldn't restart") {
 		t.Fatalf("a relaunch that failed: %d %s", rec.Code, rec.Body)
 	}
 	if quits(app) {

@@ -3309,9 +3309,8 @@ tray panel), in Chromium and WebKit, all five languages, at 1180px and
 among two- and three-line rows. It reads the capitals' top off an H put
 before the first line's words, at 4x, and allows 0.75px, as a row at a
 fractional height has its text and its picture snapped to device pixels
-apart. Its `ALLOW` leaves the Add sheet's partner tiles and the Usage rows
-to partner-tile-top and usage-row-logo-top, which hold a logo to its
-name's own letters. `SHOW=1` prints every pair; `PAGES`, `LANGS`, `WIDTHS` and
+apart. Its `ALLOW` leaves the Usage rows to usage-row-logo-top, which
+holds a logo to its name's own letters. `SHOW=1` prints every pair; `PAGES`, `LANGS`, `WIDTHS` and
 `BROWSER` narrow a run.
 
 `settings-name-centre.test.cjs` holds the other side of that rule

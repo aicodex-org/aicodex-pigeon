@@ -77,7 +77,7 @@ func BareEntries(shown []Entry) []Bare {
 	reached := map[int]bool{}
 	for _, e := range shown {
 		m := e.Model
-		if e.Group != "" || m == "" || seen[m] || ids[m] {
+		if e.Group != "" || e.Provider == nil || e.Provider.IsAICodexGateway() || m == "" || seen[m] || ids[m] {
 			continue
 		}
 		seen[m] = true
@@ -141,7 +141,7 @@ func bareTarget(shown []Entry, all []Group, entries []Entry, id string) int {
 		}
 	}
 	p, model, ok := resolveIn(entries, id)
-	if !ok {
+	if !ok || p.IsAICodexGateway() {
 		return -1
 	}
 	for i, e := range shown {

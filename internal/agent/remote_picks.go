@@ -70,7 +70,11 @@ func (a *Agent) sharedModels() map[string]string {
 		}
 		for _, o := range f.Options(vals) {
 			if o.Value == v && o.Ref != "" {
-				out[f.Key] = o.Ref
+				// Enterprise choices only work on this Pigeon. Do not tell
+				// other gateways which enterprise model the local Agent picked.
+				if !provider.IsAICodexGatewayRef(o.Ref) {
+					out[f.Key] = o.Ref
+				}
 				break
 			}
 		}

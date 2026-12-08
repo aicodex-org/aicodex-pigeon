@@ -531,7 +531,7 @@ func (s *Server) artifactsMCPCall(r *http.Request, m mcpMessage) (any, map[strin
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": artifactsServerName, "title": "Magpie Artifacts", "version": Version},
+			"serverInfo":      map[string]any{"name": artifactsServerName, "title": artifactsMCPTitle, "version": Version},
 			// The first sentence carries the trigger: an agent that defers
 			// these tools shows only the start of this text (Codex cuts it
 			// near 250 characters), and has to search for the tool by it.

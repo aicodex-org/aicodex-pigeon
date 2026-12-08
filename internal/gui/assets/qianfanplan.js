@@ -7,7 +7,7 @@
 window.qianfanPlanField = (p) => {
   const sp = p.qianfanPlan;
   const box = renderStepPlan(sp.ended ? { ...sp, signedIn: false } : sp, p.id, {
-    route: "qianfan", bm: "magpie · Qianfan", state: t("Signed in · the Usage page shows the Token Plan"),
+    route: "qianfan", bm: "Pigeon · Qianfan", state: t("Signed in · the Usage page shows the Token Plan"),
     open: t("Sign in to the Baidu Cloud console in your browser ↗"), ok: t("Signed in to the Baidu Cloud console"),
   });
   if (sp.ended) box.prepend(el("div", "state ended", t("Baidu Cloud ended this sign-in. Bring a new one:")));

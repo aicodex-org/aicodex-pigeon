@@ -46,7 +46,7 @@ func TestDistillCompleteThroughGateway(t *testing.T) {
 	}
 	prev := served.Swap(nil)
 	t.Cleanup(func() { served.Store(prev) })
-	if _, err := distillComplete(context.Background(), "dt/m1", "", "sys", "conv"); err == nil || !strings.Contains(err.Error(), "isn't served") {
+	if _, err := distillComplete(context.Background(), "dt/m1", "", "sys", "conv"); err == nil || !strings.Contains(err.Error(), "doesn't serve the gateway") {
 		t.Fatalf("no gateway: %v", err)
 	}
 	gw := gateway.New()

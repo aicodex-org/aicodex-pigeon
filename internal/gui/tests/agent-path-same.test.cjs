@@ -61,13 +61,13 @@ function server(lang, sets) {
   };
 }
 
-const words = { en: { via: "via magpie", direct: "direct, not via magpie" }, zh: { via: "经 magpie", direct: "直连，不经 magpie" } };
+const words = { en: { via: "via Pigeon", direct: "direct, not via Pigeon" }, zh: { via: "经 Pigeon", direct: "直连，不经 Pigeon" } };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const lang of ["en", "zh"]) {
     const w = words[lang];
     test(`${engine} ${lang}: the row says the model picked off magpie, and every picker says via magpie alike`, async (t) => {
-      const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+      const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
       const page = await (await browser.newContext({ viewport: { width: 980, height: 640 }, reducedMotion: "reduce" })).newPage();
       t.after(() => browser.close());
       page.setDefaultTimeout(5000);
@@ -106,13 +106,16 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.equal(await view.evaluate((v) => v.scrollTop), top, "the pick moved the page");
 
       // Codex's picker, magpie's models alone: the same tag, said once
-      await page.locator('.row.agent[data-id="codex"] > .field.ag-start[data-key="model"]').click();
+      const codexStart = page.locator('.row.agent[data-id="codex"] > .field.ag-start[data-key="model"]');
+      assert.match(await codexStart.getAttribute("title"), /Pigeon/);
+      assert.doesNotMatch(await codexStart.getAttribute("title"), /magpie/i);
+      await codexStart.click();
       await page.locator("#pop:not([hidden]) #list li").first().waitFor();
       const m1 = page.locator("#list li", { hasText: "someone.with" }).first();
       const tag = m1.locator(".badge.path.via");
       assert.equal(await tag.textContent(), w.via);
       assert.ok(await tag.evaluate((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= b.closest("li").getBoundingClientRect().right), "the tag isn't cut off");
-      assert.ok(!(await m1.locator(".n").textContent()).includes("via magpie"), "said once, as the tag");
+      assert.equal(await m1.locator(".n").textContent(), "someone.with.a.long.address@example.com", "the routing label only appears in the tag");
       assert.equal(await page.locator("#list li", { hasText: "m2" }).first().locator(".badge.path.via").count(), 1);
       await page.keyboard.press("Escape");
       assert.equal(await view.evaluate((v) => v.scrollTop), top, "a click moved the page");

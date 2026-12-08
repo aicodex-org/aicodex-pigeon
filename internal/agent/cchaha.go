@@ -193,7 +193,7 @@ func ccHaha(home string) *Agent {
 			}
 			id = providers[at].Get("id").String()
 		} else {
-			id = ccHahaNewID(providers)
+			id = ccHahaNewID(providers, magpieID)
 			entry = map[string]json.RawMessage{}
 			putJSON(entry, "id", id)
 			putJSON(entry, "presetId", ccHahaPreset)
@@ -301,11 +301,13 @@ func ccHaha(home string) *Agent {
 		}
 		return nil
 	}
-	return atomic(&Agent{
+	var self *Agent
+	self = atomic(&Agent{
 		ID: ccHahaID, Name: "cc-haha", Icon: "cc-haha",
 		Bin: "cc-haha", Dir: dir, Path: path,
 		sign:     func() bool { return at.spell == nil && (&Agent{ID: ccHahaID}).HasApp() },
 		ListOnly: true,
+		Beside:   func() bool { return self.HasClaudeEnterpriseConnection() },
 		Notice: func() string {
 			if Running(ccHahaApp...) {
 				return noticeCcHaha.String()
@@ -313,6 +315,9 @@ func ccHaha(home string) *Agent {
 			return ""
 		},
 		Sync: func() error {
+			if self.HasClaudeEnterpriseConnection() {
+				return nil
+			}
 			if !ours() {
 				return nil
 			}
@@ -334,6 +339,9 @@ func ccHaha(home string) *Agent {
 			return edit.SetJSON(path, edit.KV{Path: "providers." + strconv.Itoa(i), Value: json.RawMessage(want)})
 		},
 		Check: func() string {
+			if self.HasClaudeEnterpriseConnection() {
+				return self.claudeEnterpriseCheck()
+			}
 			if !ours() {
 				return ""
 			}
@@ -348,6 +356,9 @@ func ccHaha(home string) *Agent {
 			Key: "model", Label: "model",
 			Get: model,
 			Set: func(v string) error {
+				if self.HasClaudeEnterpriseConnection() {
+					return errClaudeEnterpriseActive
+				}
 				if isMagpie(v) {
 					return connect(v)
 				}
@@ -365,6 +376,7 @@ func ccHaha(home string) *Agent {
 			},
 		}},
 	}, path, settings)
+	return self
 }
 
 // providers0 is the raw entry at i, "" for none.
@@ -380,15 +392,14 @@ func putJSON(m map[string]json.RawMessage, k string, v any) {
 	m[k] = b
 }
 
-// ccHahaNewID is an id for magpie's entry no provider has: magpie, else
-// magpie-2 and on.
-func ccHahaNewID(ps []gjson.Result) string {
+// ccHahaNewID finds an unused id in the given provider's namespace.
+func ccHahaNewID(ps []gjson.Result, prefix string) string {
 	taken := func(id string) bool {
 		return slices.Contains(ccHahaBuiltIn, id) || slices.ContainsFunc(ps, func(p gjson.Result) bool { return p.Get("id").String() == id })
 	}
-	id := magpieID
+	id := prefix
 	for n := 2; taken(id); n++ {
-		id = magpieID + "-" + strconv.Itoa(n)
+		id = prefix + "-" + strconv.Itoa(n)
 	}
 	return id
 }

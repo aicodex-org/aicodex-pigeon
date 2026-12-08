@@ -24,7 +24,7 @@ function server(lang, web, posts, gets) {
   const say = () => {
     if (!wp.mode) return { mode: "", port: wp.port, serving: false };
     const s = { ...wp, link: `http://127.0.0.1:${wp.port}/?k=${wp.key}` };
-    if (wp.port === 3500) Object.assign(s, { serving: false, error: "port 3500 can't be taken (address already in use): magpie tries again every few seconds" });
+    if (wp.port === 3500) Object.assign(s, { serving: false, error: "port 3500 can't be taken (address already in use): Pigeon tries again every few seconds" });
     else s.serving = true;
     if (wp.mode === "lan") s.network = [`http://192.168.1.20:${wp.port}/?k=${wp.key}`];
     return s;

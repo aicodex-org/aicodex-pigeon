@@ -62,7 +62,9 @@ func publicLogins(pp plugin.Provider) []pluginLogin {
 // publicAccount is whether p is a public plugin's provider (publicPlugin),
 // served while subscription accounts are off.
 func (p Provider) publicAccount() bool {
-	return p.IsPlugin() && publicPlugin(*p.Account.plugin)
+	// The enterprise account was signed in explicitly. The discovery
+	// switch controls reading sign-ins from other tools.
+	return p.ID == AICodexGatewayID || p.IsPlugin() && publicPlugin(*p.Account.plugin)
 }
 
 // pluginLabels names each account: by named (the agent's own, as the

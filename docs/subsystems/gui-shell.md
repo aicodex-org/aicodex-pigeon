@@ -3,7 +3,7 @@
 The desktop app has a tray (menu bar) icon whose click drops a compact
 panel, and a regular window. Both show one small web UI served from
 embedded assets. The page talks to Go over a JSON API on the same handler,
-with no binding generator and no bundler. `magpie web` serves the same page
+with no binding generator and no bundler. `pigeon web` serves the same page
 to a browser for a machine with no desktop. Package `internal/gui` hosts all
 three.
 
@@ -53,6 +53,37 @@ silhouette. See
 | Open at login's program | The record (a Run value on Windows, a launch agent on the Mac, an XDG entry on Linux) starts its program with `tray`, which only the app can open. Whichever build turns it on, Settings' switch or `pigeon autostart on` from the app or the terminal build, it names the app (`atLogin`): the app names itself, and a build with no GUI (pigeon-cli) names the app it goes with (`appFor`): `pigeon.exe` beside it, else the copy `update.InstalledApp` finds, on Windows; Pigeon.app in /Applications, else ~/Applications, on the Mac. On Linux, where the two share install.sh's path and a program elsewhere can't be told apart, it names none and says so (`ErrNoApp`), unless a package's own entry starts magpie. Which build a program is comes from its headers (`showsTray`: a GUI-subsystem PE, a Mach-O loading WebKit), never from running it. The app opening repairs a record a terminal build wrote before this (#5308): on Windows the Run value, keeping its arguments and Task Manager's switch; on the Mac the launch agent. A record naming another copy of the app, or a program that isn't there or can't be read, is left. See `TestAnyBuildNamesTheAppInTheRunKey` and `TestRefreshRepairsATerminalBuildsRunValue` (real registry, under a key of the test's own), `TestTerminalBuildNamesTheMacApp`, `TestRefreshRepairsATerminalBuildsLaunchAgent`, `TestTerminalBuildOnLinuxWritesNoTray`, `TestShowsTray`. | [`autostart.go`](../../internal/autostart/autostart.go), [`tray.go`](../../internal/autostart/tray.go), [`autostart_windows.go`](../../internal/autostart/autostart_windows.go), [`autostart_darwin.go`](../../internal/autostart/autostart_darwin.go) |
 | The terminal quitting | `magpie tui` that served the gateway with an agent connected hands the gateway on as it quits, on Linux where nothing opens magpie at login (a WSL distro, a server over SSH; zaidu259434 on X): `keepGateway` starts magpie's service when it is installed, installs it (`daemon.Install`) when the user never removed it (`daemon.Removed`, a mark `magpie daemon uninstall` leaves), and otherwise starts `magpie serve` in its own session (`serveInBackground`, log in magpie's cache). Elsewhere, or with nothing connected, it only says the gateway stopped. Where magpie opens at login (`autostart.Enabled`, which on Linux counts a package's own autostart entry, also on a box no desktop logs into) it leaves the gateway to the app, and the note says `magpie autostart off` has the terminal hand it on where no desktop logs in (`atLoginNote`, #3756). | [`keep.go`](../../internal/tui/keep.go) |
 | The app quitting | A Quit the user chooses (the tray's Quit, the panel's and window's Quit, Command-Q on the Mac) while agents are connected to the gateway this process serves asks first (see [A Quit asks while agents go through magpie](#a-quit-asks-while-agents-go-through-magpie)). Closing the window only hides it: magpie stays in the menu bar or the system tray and the gateway keeps serving, on Windows too. | [`quitask.go`](../../internal/gui/quitask.go), [`quitask_app.go`](../../internal/gui/quitask_app.go), [`quitask.js`](../../internal/gui/assets/quitask.js) |
+
+## AICodex Gateway supplier
+
+Models › Providers › Add a provider offers **AICodex Gateway** on the
+desktop. Its card stays visible once configured, including after signing
+out. The card sends the gateway address to the local server and polls the
+attempt. On macOS the local server can open an isolated authorization window
+with an ephemeral WebKit data store. The window hands the gateway's exact
+HTTPS callback to the local server before navigating and provides no access
+to the app's Wails bridge. The identity center owns the sign-in page and QR
+code. The system-browser flow waits for a local callback. A browser launch
+failure or the manual-link preference leaves a copyable link for a browser
+on the same computer.
+
+The card receives a masked account label and model count. Tokens stay in
+the local server's credential store. An enabled account publishes its
+authorized models through the supplier. Turning it off keeps its sign-in
+and the selected Agent model references. Signing out disables the supplier
+and clears this desktop's credentials. Removing it also removes its local
+configuration. Shared browser pages cannot manage the desktop sign-in.
+See [`aicodex_gateway.go`](../../internal/gui/aicodex_gateway.go) and
+[`aicodex-gateway.test.cjs`](../../internal/gui/tests/aicodex-gateway.test.cjs).
+
+The desktop Agent picker uses `GET /api/agents/enterprise/{id}` for eligible
+model references, current selections and the selection mode. `POST` saves the
+selection and updates the Agent's local configuration. The same endpoint
+removes the separate Codex or DevEco enterprise setup when the user chooses
+**Disconnect enterprise models**. The dialog shows Codex's launch command.
+These responses omit local and upstream credentials. See
+[Agent wiring](agent-wiring.md#aicodex-gateway-with-local-agents) and
+[`agententerprise.js`](../../internal/gui/assets/agententerprise.js).
 
 ## Agent installation
 

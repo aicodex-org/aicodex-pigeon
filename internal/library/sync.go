@@ -650,7 +650,8 @@ type AgentView struct {
 // ServerView is a library server, and what each agent it's on made of it.
 type ServerView struct {
 	*Server
-	Icon string `json:"icon,omitempty"`
+	Icon        string `json:"icon,omitempty"`
+	DisplayName string `json:"displayName,omitempty"`
 	// Problems are the agents it couldn't be given to, and why
 	Problems map[string]string `json:"problems,omitempty"`
 	// SignIn is magpie's sign-in to a streamable HTTP server, which the
@@ -1058,7 +1059,7 @@ func readView(problems []Problem, kind readKind) (*View, error) {
 			c.Agents = []string{}
 			s = &c
 		}
-		sv := ServerView{Server: s, Icon: serverIcon(l, s), Problems: of("mcp:" + s.Name)}
+		sv := ServerView{Server: s, Icon: serverIcon(l, s), DisplayName: pigeonServerTitle(s), Problems: of("mcp:" + s.Name)}
 		if s.Transport == "http" {
 			st := mcpauth.StatusOf(s.Name, s.URL)
 			sv.SignIn = &st

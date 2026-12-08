@@ -53,7 +53,7 @@ func browserAway(r *http.Request) bool {
 }
 
 // browserKeyName names the gateway key a downloaded extension connects with.
-const browserKeyName = "Magpie Browser"
+const browserKeyName = product.Name + " Browser"
 
 // browserKey is the secret of the gateway key a downloaded extension
 // connects with: the one recorded as the user's own browser's

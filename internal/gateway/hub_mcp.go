@@ -379,7 +379,7 @@ func hubLoopCall(m mcpMessage) (any, map[string]any) {
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "magpie", "title": "Magpie MCP hub", "version": Version},
+			"serverInfo":      map[string]any{"name": "magpie", "title": hubMCPTitle, "version": Version},
 			"instructions":    errHubLoop,
 		}, nil
 	case "ping":
@@ -999,7 +999,7 @@ func (s *Server) hubMCPCall(r *http.Request, agent string, m mcpMessage) (any, m
 		if agent == "" {
 			say = "The tools of every MCP server in magpie's Library, each named <server>__<tool>. Add servers in magpie's Library → MCP."
 		}
-		title, here := "Magpie MCP hub", ""
+		title, here := hubMCPTitle, ""
 		if w := hubWhere(r); w != "" {
 			here = "This router: " + w + ". Each of its tools' descriptions starts with [" + w + "]; when another MCP server gives the same tools, choose between them by this."
 			title += " · " + w

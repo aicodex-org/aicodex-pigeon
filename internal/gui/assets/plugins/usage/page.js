@@ -1187,6 +1187,10 @@ function ownBadge() {
   return b;
 }
 
+function usageAgentName(id, name) {
+  return id === "magpie" ? t("Pigeon") : name || id;
+}
+
 // The Agents list folds the clients that are small and idle into one
 // Other row (WJaunita45604 on X: dozens of randomly named test clients of
 // ~10K tokens each, every one a row laid out again at each refresh, slowed
@@ -1332,7 +1336,8 @@ function renderUsage() {
     // account Hide accounts hides
     // so is the name the user gave an account (Name is AccountShownOf)
     const own = id === "usageKeys" || id === "usageAccounts" && !!g.account && !!accountNameOf(provById(g.provider), g.account);
-    who.append(el("div", "name" + (g.name ? own ? " own-name" : "" : " faint"), g.name || t("account not recorded")));
+    const name = id === "usageAgents" ? usageAgentName(g.id, g.name) : g.name;
+    who.append(el("div", "name" + (name ? own ? " own-name" : "" : " faint"), name || t("account not recorded")));
     const sub = [];
     if (g.sub) sub.push(g.sub);
     sub.push(t(g.calls === 1 ? "{n} call" : "{n} calls", { n: g.calls }));
@@ -1389,7 +1394,7 @@ function renderUsage() {
     const b = el("button", "icon us-more");
     b.type = "button";
     b.setAttribute("aria-haspopup", "menu");
-    b.setAttribute("aria-label", t("Actions for {name}", { name: g.name || g.id }));
+    b.setAttribute("aria-label", t("Actions for {name}", { name: usageAgentName(g.id, g.name) }));
     b.append(svg(DOTS, 14, 2.2));
     // a client magpie doesn't know can be counted as one of the agents
     // it does (#1958, NorethSea): a bridge that starts Codex under a name
@@ -2750,7 +2755,7 @@ function renderLedReq() {
   back.forward = () => (e) => ledReqOpen(r, e);
   bar.append(back);
   const head = el("div", "led-req-head");
-  const title = el("h2", "led-req-title", ledNamed(r, r.served || r.model) || r.req_name || r.req || t(r.agentName || r.agent || "—"));
+  const title = el("h2", "led-req-title", ledNamed(r, r.served || r.model) || r.req_name || r.req || t(usageAgentName(r.agent, r.agentName) || "—"));
   const bad = ledFailed_(r);
   head.classList.toggle("bad", bad);
   head.classList.toggle("gone", !bad && !!r.canceled);
@@ -2803,7 +2808,7 @@ function ledDetail(r) {
   };
   add("Time", new Date(r.t).toLocaleString(intlLang(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", ...hourClock() }), "led-when");
   {
-    const name = r.agentName || r.agent;
+    const name = usageAgentName(r.agent, r.agentName);
     const at = r.computerName ? t("{agent} · on {computer}", { agent: name, computer: r.computerName }) : name;
     const who = el("span", "who");
     who.append(icon(r.icon || "generic"), callerLine(r, at));
@@ -3319,7 +3324,7 @@ function drawLedTools(l) {
   for (const x of list) {
     const tr = el("tr");
     const name = el("td", "nm", x.tool || "—");
-    const server = el("div", "led-spd-prov", x.server || "magpie");
+    const server = el("div", "led-spd-prov", x.server || t("Pigeon"));
     name.append(server);
     name.title = (x.tool || "—") + " · " + server.textContent;
     const fail = el("td", "n" + (x.failed ? " off" : " faint"), ledNum(x.failed || 0));
@@ -4374,7 +4379,7 @@ function renderLedger() {
   sessPick($("#ledPurpose"), "All purposes", ledPurpose, purposeOptions(l.purposes || [], ledPurpose), "Purpose", (v) => { ledPurpose = v; ledOwn("purpose"); ledOffset = 0; loadLedger().catch((e) => status(e.message, "err")); });
   $("#ledPurpose").title = t("Purpose");
   sessPick($("#ledComputer"), "All computers", ledComputer, computers, "Computer", (v) => { ledComputer = v; ledOwn("computer"); ledOffset = 0; loadLedger().catch((e) => status(e.message, "err")); });
-  sessPick($("#ledAgent"), "All agents", ledAgent, l.agents.map((a) => ({ v: a.id, name: a.name, note: "", icon: a.icon || "generic" })), "Agent", (v) => { ledAgent = v; ledOwn("agent"); ledOffset = 0; loadLedger().catch((e) => status(e.message, "err")); });
+  sessPick($("#ledAgent"), "All agents", ledAgent, l.agents.map((a) => ({ v: a.id, name: usageAgentName(a.id, a.name), note: "", icon: a.icon || "generic" })), "Agent", (v) => { ledAgent = v; ledOwn("agent"); ledOffset = 0; loadLedger().catch((e) => status(e.message, "err")); });
   provCombo("provPick", $("#ledProvider"), { items: providers.map((p) => ({ id: p.id, name: t(p.name), icon: p.icon, note: p.deleted ? t("Deleted {date}", { date: new Date(p.deleted).toLocaleDateString(intlLang(), { year: "numeric", month: "short", day: "numeric" }) }) : "" })), value: ledProvider, all: "All providers", head: "Provider", pick: (v) => { ledProvider = v; ledOwn("provider"); ledOffset = 0; loadLedger().catch((e) => status(e.message, "err")); } });
   ledProviderMore(providers.find((p) => p.id === ledProvider));
   // a model beside the provider (OHHHHHH05 on X): the models the other filters keep, by tokens;
@@ -4541,7 +4546,7 @@ function renderLedger() {
     td(ledTime(r.t), "when", new Date(r.t).toLocaleString(intlLang()));
     const who = el("span", "who");
     // an agent on another computer, whose magpie passed the request on
-    const name = r.agentName || r.agent;
+    const name = usageAgentName(r.agent, r.agentName);
     // one made on another computer, whose usage sync brought (#542)
     const at = r.computerName ? t("{agent} · on {computer}", { agent: name, computer: r.computerName }) : name;
     who.append(icon(r.icon || "generic"), callerLine(r, at));
@@ -4619,7 +4624,7 @@ function renderLedger() {
     }
     if (mcp) {
       const k = el("span", "src mcp", "MCP");
-      k.title = t("{agent} called the tool {tool} of magpie's MCP server {server}. Its arguments are not kept, and it is not counted in any total: the model requests it made are rows of their own.", { agent: name, tool: r.req || "—", server: r.host || "magpie" });
+      k.title = t("{agent} called the tool {tool} of magpie's MCP server {server}. Its arguments are not kept, and it is not counted in any total: the model requests it made are rows of their own.", { agent: name, tool: r.req || "—", server: r.host || t("Pigeon") });
       badges.append(k);
     }
     if (search) {

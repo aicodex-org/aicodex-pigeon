@@ -19,14 +19,15 @@ const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
 const { openPart, reach } = require("./reader.cjs");
-const { strings } = require("./strings.cjs");
+const { renderedStrings, strings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const { I18N } = strings();
+const rendered = renderedStrings();
 const tr = (lang, k, vars = {}) => {
   const s = lang === "en" ? k : I18N[lang][k];
   assert.equal(typeof s, "string", `${lang} has ${JSON.stringify(k)}`);
-  return s.replace(/\{(\w+)\}/g, (_, v) => vars[v]);
+  return rendered(k, lang, vars);
 };
 
 const hourAgo = new Date(Date.now() - 3600e3).toISOString();

@@ -146,7 +146,7 @@ func ratedIn(entries []Entry) []rated {
 	s := heldSettings()
 	var out []rated
 	for _, e := range entries {
-		if e.Group != "" || e.Provider == nil || nonChat.MatchString(strings.ToLower(e.Model)) {
+		if e.Group != "" || e.Provider == nil || e.Provider.IsAICodexGateway() || nonChat.MatchString(strings.ToLower(e.Model)) {
 			continue
 		}
 		r := rated{e: e}

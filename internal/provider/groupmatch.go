@@ -187,7 +187,7 @@ func matchesIn(entries []Entry, g Group) []string {
 	}
 	var out []string
 	for _, e := range entries {
-		if named[e.ID] || slices.Contains(out, e.ID) {
+		if e.Provider != nil && e.Provider.IsAICodexGateway() || named[e.ID] || slices.Contains(out, e.ID) {
 			continue
 		}
 		if slices.ContainsFunc(res, func(r rule) bool { return r.takes(e) }) {

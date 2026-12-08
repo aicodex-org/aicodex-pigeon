@@ -11,9 +11,9 @@
   const PERIODS = [["7d", "Past 7 days"], ["30d", "Past 30 days"], ["all", "All time"]];
   // what Share's picture says in words, the period said in each
   const SHARE = {
-    "7d": "magpie's routing groups saved me {saved} in the last 7 days, {pct}% less than always using the priciest model. https://usemagpie.ai",
-    "30d": "magpie's routing groups saved me {saved} in the last 30 days, {pct}% less than always using the priciest model. https://usemagpie.ai",
-    all: "magpie's routing groups have saved me {saved} so far, {pct}% less than always using the priciest model. https://usemagpie.ai",
+    "7d": "magpie's routing groups saved me {saved} in the last 7 days, {pct}% less than always using the priciest model.",
+    "30d": "magpie's routing groups saved me {saved} in the last 30 days, {pct}% less than always using the priciest model.",
+    all: "magpie's routing groups have saved me {saved} so far, {pct}% less than always using the priciest model.",
   };
   let period = "30d";
   try {

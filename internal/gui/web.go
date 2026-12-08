@@ -49,10 +49,10 @@ func (webHost) TintPanel([4]uint8, int) bool     { return false }
 func (webHost) TintTitleBar([4]uint8, bool) bool { return false }
 func (webHost) SetTextSize(int)                  {} // the browser zooms its own tab
 func (webHost) OpenFolder(path string) error {
-	return errors.New("in the browser magpie can't open folders: it is " + tilde(path))
+	return errors.New("in the browser Pigeon can't open folders: it is " + tilde(path))
 }
 func (webHost) ChooseFolder(string) (string, error) {
-	return "", errors.New("in the browser magpie can't show a folder picker: type the folder's path")
+	return "", errors.New("in the browser Pigeon can't show a folder picker: type the folder's path")
 }
 
 // openOnHost opens an app's import link (cindy://, lody://, ...) on this
@@ -106,7 +106,7 @@ func StartWeb(addr, version string) (*Web, error) {
 		return nil, err
 	}
 	// where a browser turned away finds the key
-	where := "the k= in the link magpie printed when it started (docker logs shows it for a container, magpie daemon web for the service)"
+	where := "the k= in the link Pigeon printed when it started (docker logs shows it for a container, pigeon daemon web for the service)"
 	if fixed {
 		where += ", or PIGEON_WEB_KEY"
 	}
@@ -278,7 +278,7 @@ func CheckWebKey(k string) error {
 // link), so a bookmark doesn't send anyone back to the start-up log.
 func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.Handler {
 	if where == "" {
-		where = "the k= in the link magpie printed when it started"
+		where = "the k= in the link Pigeon printed when it started"
 	}
 	same := func(v string) bool { return subtle.ConstantTimeCompare([]byte(v), []byte(key)) == 1 }
 	setCookie := func(rw http.ResponseWriter, r *http.Request) {
@@ -315,7 +315,7 @@ func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.
 			if !same(r.URL.Query().Get("k")) {
 				// a browser gets the form, as without a key: a bare line
 				// of text read as a broken page (jenryai on X)
-				why := "This link's key is not this magpie web's: the key changed since the link was made, or the link is another magpie's."
+				why := "This link's key is not this Pigeon instance's: the key changed since the link was made, or the link belongs to another Pigeon instance."
 				if r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept"), "text/html") {
 					webTurnedAwayAt(rw, r, u.RequestURI(), why, where, pk)
 					return
@@ -338,7 +338,7 @@ func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.
 			r.Body = http.MaxBytesReader(rw, r.Body, 4096)
 			back := localPath(r.PostFormValue("back"))
 			if !same(r.PostFormValue("key")) {
-				webTurnedAwayAt(rw, r, back, "That key is not this magpie web's.", where, pk)
+				webTurnedAwayAt(rw, r, back, "That key is not this Pigeon instance's.", where, pk)
 				return
 			}
 			signIn(rw, r, back)
@@ -350,7 +350,7 @@ func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.
 		if (r.URL.Path == passkeyOptionsPath || r.URL.Path == passkeySignInPath) && r.Method == http.MethodPost {
 			if err := own(r); err != nil {
 				log.Printf("magpie web: turned away %s from another page (Origin %q): %v", r.URL.Path, r.Header.Get("Origin"), err)
-				http.Error(rw, "magpie's sign-in answers magpie's own page only", http.StatusForbidden)
+				http.Error(rw, "Pigeon's sign-in answers its own page only", http.StatusForbidden)
 				return
 			}
 			if r.URL.Path == passkeyOptionsPath {
@@ -385,7 +385,7 @@ func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.
 				// signed in with the key alone (not a box's sign-in)
 				if r.URL.Path == "/api/passkeys" || strings.HasPrefix(r.URL.Path, "/api/passkeys/") {
 					if err := own(r); err != nil {
-						http.Error(rw, "magpie's API answers magpie's own page only", http.StatusForbidden)
+						http.Error(rw, "Pigeon's API answers its own page only", http.StatusForbidden)
 						return
 					}
 					pk.routes().ServeHTTP(rw, r)
@@ -397,7 +397,7 @@ func webGuard(cookie, key, where string, box boxSignIn, next http.Handler) http.
 		}
 		why, short := "This browser isn't signed in at this address: it sent no sign-in cookie. Opening the link with the key once signs it in, at the address in the link (a name and an IP are two addresses, and a private window is a browser of its own). A browser keeps cookies per host, not per port, so another service on this host's other ports can take the sign-in away: by clearing its site data (a sign-out often does), or by filling the host's cookie limit.", "no cookie sent"
 		if len(sent) > 0 {
-			why, short = "This browser's sign-in cookie holds a key that isn't this magpie web's: the key changed after it signed in (PIGEON_WEB_KEY changed, or a start without it made a new one).", "its cookie holds another key"
+			why, short = "This browser's sign-in cookie holds a key that isn't this Pigeon instance's: the key changed after it signed in (PIGEON_WEB_KEY changed, or a start without it made a new one).", "its cookie holds another key"
 		}
 		lead := "the key is " + where + ". "
 		// on a LazyCat box the box's sign-in is the way in, with no
@@ -615,8 +615,10 @@ func closesWhenDraining(h http.Handler) http.Handler {
 // webHandler is what `magpie web` on port serves: the page and its API
 // behind the key, or box's sign-in, compressed for the browser.
 func webHandler(port, key, where string, box boxSignIn, page http.Handler) http.Handler {
-	return webCompressed(webArtifactPages(webGuard("pigeon_web_"+port, key, where, box, webArtifactLinks(webOwnPage(page)))))
+	return webCompressed(webArtifactPages(webGuard(webCookiePrefix+port, key, where, box, webArtifactLinks(webOwnPage(page)))))
 }
+
+const webCookiePrefix = "pigeon_web_"
 
 // webOwnPage turns away a request for /api that another page sent with
 // the page's cookie. The cookie is SameSite=Lax, so a browser sends it
@@ -646,7 +648,7 @@ func webOwnPage(next http.Handler) http.Handler {
 		}
 		if err := own(r); err != nil {
 			log.Printf("magpie web: turned away %s %s from another page (Origin %q): %v", r.Method, r.URL.Path, r.Header.Get("Origin"), err)
-			http.Error(rw, "magpie's API answers magpie's own page only", http.StatusForbidden)
+			http.Error(rw, "Pigeon's API answers its own page only", http.StatusForbidden)
 			return
 		}
 		next.ServeHTTP(rw, r)
@@ -823,7 +825,7 @@ var toGateway = &httputil.ReverseProxy{
 	FlushInterval: -1, // streams as they come
 	ErrorHandler: func(rw http.ResponseWriter, r *http.Request, err error) {
 		log.Printf("magpie web: %s %s: the gateway at %s: %v", r.Method, r.URL.Path, gateway.URL(), err)
-		http.Error(rw, "magpie's gateway at "+gateway.URL()+" doesn't answer: "+err.Error(), http.StatusBadGateway)
+		http.Error(rw, "Pigeon's gateway at "+gateway.URL()+" doesn't answer: "+err.Error(), http.StatusBadGateway)
 	},
 }
 

@@ -34,7 +34,7 @@ const saved = {
   ],
 };
 
-// what the card says in each language, beside the sum, the groups and usemagpie.ai
+// what the card says in each language, beside the sum, the groups and the project link
 const words = {
   en: { k: "Saved by routing", pct: "80% less", when: "Past 30 days", spent: "Spent with routing" },
   zh: { k: "智能路由已省", pct: "少花 80%", when: "近 30 天", spent: "用路由实际花费" },
@@ -148,7 +148,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert(px.ink > 800, `the sum in large type in its place: ${px.ink}`);
       assert.deepEqual(px.card, [255, 255, 255], "the light card");
       assert.equal(px.margin, 0, "nothing drawn past the column, into the card's margin");
-      for (const want of ["$51.30", w.k, w.pct, w.when, w.spent, "Mix", "$39.66", "Even", "$11.64", "usemagpie.ai", "magpie"]) assert(said.includes(want), `${want} on the card: ${JSON.stringify(said)}`);
+      const product = { zh: "联软信鸽", "zh-TW": "聯軟信鴿" }[lang] || "Pigeon";
+      for (const want of [product, "github.com/aicodex-org/aicodex-pigeon", "$51.30", w.k, w.pct, w.when, w.spent, "Mix", "$39.66", "Even", "$11.64"]) assert(said.includes(want), `${want} on the card: ${JSON.stringify(said)}`);
       for (const s of said) {
         assert(!/\{[a-z]+\}/.test(s), `a placeholder left in ${JSON.stringify(s)}`);
         if (lang !== "en") assert(!/^(Saved by routing|Spent with routing|Today)$/.test(s), `English on a ${lang} card: ${s}`);

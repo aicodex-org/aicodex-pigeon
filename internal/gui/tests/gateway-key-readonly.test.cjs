@@ -22,7 +22,7 @@ const keys = () => [
   { id: "server", name: "Server", masked: "sk-magpie-key-…222222" },
   { id: "magpie", name: "Magpie", masked: "sk-magpie-key-…444444", lan: true },
   // the key the Magpie Browser extension's zip was given
-  { id: "ext", name: "Magpie Browser", masked: "sk-magpie-key-…555555", readOnly: true, browser: true },
+  { id: "ext", name: "Pigeon Browser", masked: "sk-magpie-key-…555555", readOnly: true, browser: true },
 ];
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {

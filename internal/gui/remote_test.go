@@ -56,7 +56,7 @@ func TestRemoteAddr(t *testing.T) {
 		{"https://u:p@magpie.example.com", "", "", "user name"},
 		{"ftp://example.com", "", "", "http:// or https://"},
 		{"file:///etc/passwd", "", "", "isn't an address"},
-		{"  ", "", "", "type the other"},
+		{"  ", "", "", "enter the other Pigeon instance's address"},
 	} {
 		addr, key, _, err := remoteAddr(c.in)
 		if c.err != "" {
@@ -205,14 +205,14 @@ func TestRemoteOpensTheOtherMagpie(t *testing.T) {
 	w := &remoteWin{}
 	// a wrong key: said, nothing opened, nothing kept
 	code, body := remotePost(t, w, "/api/remote", `{"url":`+jsonStr(other.URL)+`,"key":"0123456789abcdef-wrong"}`)
-	if code != http.StatusBadRequest || !strings.Contains(body, "turned the key away") || len(w.opened) != 0 || reached != 0 {
+	if code != http.StatusBadRequest || !strings.Contains(body, "rejected the key") || len(w.opened) != 0 || reached != 0 {
 		t.Fatalf("wrong key: %d %s %v", code, body, w.opened)
 	}
 	if _, err := os.Stat(remoteFile()); !os.IsNotExist(err) {
 		t.Fatalf("a refused key was kept: %v", err)
 	}
 	// no key at all
-	if code, body := remotePost(t, w, "/api/remote", `{"url":`+jsonStr(other.URL)+`}`); code != http.StatusBadRequest || !strings.Contains(body, "type that magpie's key") {
+	if code, body := remotePost(t, w, "/api/remote", `{"url":`+jsonStr(other.URL)+`}`); code != http.StatusBadRequest || !strings.Contains(body, "enter the other Pigeon instance's key") {
 		t.Fatalf("no key: %d %s", code, body)
 	}
 
@@ -275,7 +275,7 @@ func TestRemoteNotMagpie(t *testing.T) {
 	}))
 	defer plain.Close()
 	w := &remoteWin{}
-	if code, body := remotePost(t, w, "/api/remote", `{"url":`+jsonStr(plain.URL)+`,"key":"0123456789abcdef-key"}`); code != http.StatusBadRequest || !strings.Contains(body, "not as a magpie page") || len(w.opened) != 0 {
+	if code, body := remotePost(t, w, "/api/remote", `{"url":`+jsonStr(plain.URL)+`,"key":"0123456789abcdef-key"}`); code != http.StatusBadRequest || !strings.Contains(body, "not as a Pigeon page") || len(w.opened) != 0 {
 		t.Fatalf("not magpie: %d %s", code, body)
 	}
 	plain.Close()
@@ -298,7 +298,16 @@ func TestRemoteNotOnBrowserPages(t *testing.T) {
 		}
 	}
 	// and a host that can't open windows refuses rather than keeping it
-	if code, body := remotePost(t, webHost{}, "/api/remote", `{"url":"http://127.0.0.1:1/?k=0123456789abcdef-key"}`); code != http.StatusBadRequest || !strings.Contains(body, "only the app") {
+	if code, body := remotePost(t, webHost{}, "/api/remote", `{"url":"http://127.0.0.1:1/?k=0123456789abcdef-key"}`); code != http.StatusBadRequest || !strings.Contains(body, "from the desktop app") {
 		t.Fatalf("browser host: %d %s", code, body)
+	}
+}
+
+func TestRemoteRecognizesWebSignInCookies(t *testing.T) {
+	for name, want := range map[string]bool{"pigeon_web_9550": true, "magpie_web_3430": true, "unrelated": false} {
+		res := &http.Response{Header: http.Header{"Set-Cookie": {name + "=fixture"}}}
+		if got := remoteSignedIn(res); got != want {
+			t.Errorf("remoteSignedIn for %s = %v, want %v", name, got, want)
+		}
 	}
 }

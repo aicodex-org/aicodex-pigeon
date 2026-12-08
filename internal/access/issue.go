@@ -243,6 +243,9 @@ func prune(keys []Key, now time.Time) ([]Key, int) {
 // Check is Authenticate with why a key it knows is turned away: a
 // *Refused for one expired or whose issuer no longer lets it in.
 func Check(secret string) (Identity, error) {
+	if AgentKeySecret(secret) {
+		return Identity{}, errUnknown
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	keys, err := load()

@@ -237,9 +237,9 @@ DEV_CONTROL ?= 127.0.0.1:3549
 DEV_TAGS = dev $(filter gtk3,$(TAGS))
 dev:
 	@if command -v fswatch >/dev/null; then \
-	  PIGEON_ADDR=$(DEV_ADDR) PIGEON_DEV_UI=$(DEV_UI) PIGEON_DEV_BACKEND=$(DEV_BACKEND) PIGEON_DEV_CONTROL=$(DEV_CONTROL) PIGEON_DEV_TAGS="$(DEV_TAGS)" build/dev.sh; \
+	  PIGEON_ADDR=$(DEV_ADDR) PIGEON_DEV_UI=$(DEV_UI) PIGEON_DEV_BACKEND=$(DEV_BACKEND) PIGEON_DEV_CONTROL=$(DEV_CONTROL) PIGEON_DEV_TAGS="$(DEV_TAGS) $(LEAN)" build/dev.sh; \
 	else $(MAKE) --no-print-directory dev-once; fi
 
 dev-once:
-	@go build -tags "$(DEV_TAGS)" -o pigeon-dev . && echo "  pigeon-dev · UI from internal/gui/assets, reload on save · gateway $(DEV_ADDR)"
+	@go build -tags "$(DEV_TAGS) $(LEAN)" -o pigeon-dev . && echo "  pigeon-dev · UI from internal/gui/assets, reload on save · gateway $(DEV_ADDR)"
 	@PIGEON_ADDR=$(DEV_ADDR) PIGEON_DEV_UI=$(DEV_UI) ./pigeon-dev app

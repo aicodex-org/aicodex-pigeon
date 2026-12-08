@@ -641,7 +641,7 @@ func deleteSessions(agentID string, ids []string) DeletedSessions {
 			// reads: they leave the list, its files are not touched
 			_, err = sessions.Forget(agentID, id)
 		} else if !sessions.Deletable(agentID) {
-			err = errors.New("magpie can't delete this agent's sessions")
+			err = errors.New("Pigeon can't delete this agent's sessions")
 		} else {
 			_, err = sessions.DeleteSeen(agentID, id, func(key string) bool { return seen[key] })
 		}

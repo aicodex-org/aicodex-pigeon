@@ -118,7 +118,7 @@ func TestWorkBuddyKeepsTheUsersDefaultEffort(t *testing.T) {
 		t.Fatal(err)
 	}
 	ms = read()
-	if len(ms) != 2 || effort(ms["think/deep"]) != "low" || effort(ms["think/wide"]) != "high" || ms["think/wide"]["vendor"] != magpieID {
+	if len(ms) != 2 || effort(ms["think/deep"]) != "low" || effort(ms["think/wide"]) != "high" || ms["think/wide"]["vendor"] != "pigeon" {
 		t.Fatalf("after sync: %v", ms)
 	}
 

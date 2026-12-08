@@ -68,9 +68,9 @@ const openAdvanced = async (ed) => {
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  test(engine + ": a Remote magpie's other addresses", async (t) => {
+  test(engine + ": a Remote Pigeon's other addresses", async (t) => {
     assert(["chromium", "webkit"].includes(engine), "BROWSER must be chromium or webkit");
-    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
     t.after(() => browser.close());
     for (const lang of Object.keys(L)) {
       await t.test(lang, async () => {
@@ -113,7 +113,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await ed.locator(".ehead b", { hasText: "OpenRouter" }).waitFor();
         await ed.locator("details.advanced summary").click();
         await page.waitForTimeout(300); // the rows' import
-        assert.equal(await ed.locator("textarea.other-addresses").count(), 0, "only a Remote magpie has other addresses");
+        assert.equal(await ed.locator("textarea.other-addresses").count(), 0, "only a Remote Pigeon has other addresses");
         await page.keyboard.press("Escape");
         await ed.waitFor({ state: "detached" });
 
@@ -121,11 +121,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.locator("#addProvider").click();
         // found by name, so the tile is in view (a scroll from code is put
         // back by the page's scroll guard)
-        await page.locator("#addSheet input").first().fill("Remote magpie");
+        await page.locator("#addSheet input").first().fill("Remote Pigeon");
         await page.waitForFunction(() => document.querySelectorAll("#addSheet .tile").length === 1);
-        await page.locator("#addSheet .tile .n", { hasText: /^Remote magpie$/ }).click();
+        await page.locator("#addSheet .tile .n", { hasText: /^Remote Pigeon$/ }).click();
         const add = page.locator(".editor.new");
-        await add.locator(".ehead b", { hasText: "Remote magpie" }).waitFor();
+        await add.locator(".ehead b", { hasText: "Remote Pigeon" }).waitFor();
         await add.locator("input.endpoint").fill("192.168.1.20:3425");
         await add.locator("input[type=password]").first().fill("sk-magpie-x");
         await openAdvanced(add);

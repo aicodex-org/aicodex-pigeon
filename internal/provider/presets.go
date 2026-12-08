@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/yetone/magpie/internal/product"
 )
 
 // A preset is a vendor magpie already knows: adding one only asks for the key.
@@ -221,6 +223,8 @@ var (
 
 // presets are ordered as they appear in the picker.
 var presets = []PresetDef{
+	{ID: AICodexGatewayKeyID, Name: "AICodex Gateway (API Key)", Icon: AICodexGatewayID, Kind: KindRelay,
+		Responses: aicodexDefaultBase},
 	{ID: "anthropic", Name: "Anthropic", Icon: "claude-color", Kind: KindVendor, Catalog: "anthropic",
 		Anthropic: "https://api.anthropic.com",
 		Website:   "https://console.anthropic.com", KeysURL: "https://console.anthropic.com/settings/keys",
@@ -935,7 +939,7 @@ var presets = []PresetDef{
 	// another computer's magpie, shared on its network (remote_magpie.go):
 	// its providers, routing groups and usage stay there, each request
 	// goes on in the API the agent spoke
-	{ID: RemoteMagpiePreset, Name: "Remote magpie", Icon: "magpie", Kind: KindRemote,
+	{ID: RemoteMagpiePreset, Name: "Remote " + product.Name, Icon: "magpie", Kind: KindRemote,
 		Note:           "another computer's magpie, shared on its network",
 		Endpoint:       "http://192.168.1.20:3425",
 		EndpointHint:   "The address and API key the other computer's magpie shows in Settings › Network and sharing, under Share on local network. Its models and routing groups are listed here; each request goes on in the API the agent spoke.",
@@ -1152,6 +1156,10 @@ func FromPreset(id string) (Provider, error) {
 		ID: pr.ID, Name: pr.Name, Icon: pr.Icon, Preset: pr.ID,
 		Chat: pr.Chat, Responses: pr.Responses, Anthropic: pr.Anthropic, Decide: pr.Decide,
 		Catalog: pr.Catalog, Website: pr.Website, KeysURL: pr.KeysURL,
+	}
+	if id == AICodexGatewayKeyID {
+		p.BaseAPI = string(Responses)
+		p = p.withAICodexPolicy()
 	}
 	if a, ok := presetAliases[id]; ok && a.region != "" {
 		for _, r := range pr.Regions {

@@ -156,8 +156,9 @@ func (cs *clientSockets) drain(ctx context.Context) {
 // heldTurn is one reply a socket holds: the conversation up to and
 // with it.
 type heldTurn struct {
-	id    string
-	items []json.RawMessage
+	id         string
+	enterprise string
+	items      []json.RawMessage
 }
 
 type responsesSocket struct {
@@ -402,9 +403,9 @@ func (t *socketTurnRun) interrupt(id string) bool {
 }
 
 // held is the conversation a reply the socket holds ends.
-func (rs *responsesSocket) held(id string) ([]json.RawMessage, bool) {
+func (rs *responsesSocket) held(id, enterprise string) ([]json.RawMessage, bool) {
 	for i := len(rs.turns) - 1; i >= 0; i-- {
-		if rs.turns[i].id == id {
+		if rs.turns[i].id == id && rs.turns[i].enterprise == enterprise {
 			return rs.turns[i].items, true
 		}
 	}
@@ -416,8 +417,8 @@ func (rs *responsesSocket) held(id string) ([]json.RawMessage, bool) {
 // copied out of the frame it was read from: a view kept it whole, with
 // Codex's tools and instructions, on every turn a socket held, ~39 MB of
 // a long session's live heap.
-func (rs *responsesSocket) keep(id string, prior, fresh, reply []json.RawMessage) {
-	t := heldTurn{id: id, items: make([]json.RawMessage, 0, len(prior)+len(fresh)+len(reply))}
+func (rs *responsesSocket) keep(id, enterprise string, prior, fresh, reply []json.RawMessage) {
+	t := heldTurn{id: id, enterprise: enterprise, items: make([]json.RawMessage, 0, len(prior)+len(fresh)+len(reply))}
 	t.items = append(t.items, prior...)
 	t.items = append(t.items, ownItems(fresh)...)
 	t.items = append(t.items, reply...)
@@ -482,11 +483,14 @@ func (rs *responsesSocket) turn(ctx context.Context, t *socketTurnRun, frame []b
 		return
 	}
 	input := fresh
+	var model string
+	json.Unmarshal(q["model"], &model)
+	enterprise := aicodexSocketHistory(rs.o.req, model)
 	var held []json.RawMessage
 	if raw := q["previous_response_id"]; len(raw) > 0 && !bytes.Equal(raw, []byte("null")) {
 		var id string
 		json.Unmarshal(raw, &id)
-		prior, ok := rs.held(id)
+		prior, ok := rs.held(id, enterprise)
 		if !ok {
 			// Codex opens a new socket and sends the conversation whole
 			rs.writeError(ctx, http.StatusBadRequest, "invalid_request_error", "previous_response_not_found",
@@ -516,7 +520,7 @@ func (rs *responsesSocket) turn(ctx context.Context, t *socketTurnRun, frame []b
 		resp["usage"] = map[string]any{"input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
 		b, _ = json.Marshal(map[string]any{"type": "response.completed", "response": resp})
 		if rs.write(ctx, b) == nil {
-			rs.keep(id, held, fresh, nil)
+			rs.keep(id, enterprise, held, fresh, nil)
 		}
 		return
 	}
@@ -536,7 +540,7 @@ func (rs *responsesSocket) turn(ctx context.Context, t *socketTurnRun, frame []b
 		socketTurnBody(body)
 	}
 	turnID := topGet(body, "client_metadata").Get("turn_id").String()
-	req := rs.request(ctx, body)
+	req := rs.request(context.WithValue(ctx, aicodexSocketHistoryKey{}, enterprise), body)
 	if req.Header.Get("X-Codex-Turn-State") == "" && turnID != "" && turnID == rs.stateTurn {
 		req.Header.Set("X-Codex-Turn-State", rs.turnState)
 	}
@@ -551,7 +555,7 @@ func (rs *responsesSocket) turn(ctx context.Context, t *socketTurnRun, frame []b
 		if interruptedID != "" {
 			// A continuation can carry results for calls the client already ran,
 			// so those calls stay beside the input while other output is discarded
-			rs.keep(interruptedID, held, fresh, interruptedCalls(out.items))
+			rs.keep(interruptedID, enterprise, held, fresh, interruptedCalls(out.items))
 		}
 		return
 	}
@@ -563,7 +567,7 @@ func (rs *responsesSocket) turn(ctx context.Context, t *socketTurnRun, frame []b
 		rs.stateTurn, rs.turnState = turnID, v
 	}
 	if out.id != "" && out.completed {
-		rs.keep(out.id, held, fresh, out.items)
+		rs.keep(out.id, enterprise, held, fresh, out.items)
 	}
 }
 

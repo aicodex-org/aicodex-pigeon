@@ -2,7 +2,6 @@ package agent
 
 import (
 	"bytes"
-	"fmt"
 	"net"
 	"net/url"
 	"path/filepath"
@@ -39,13 +38,20 @@ func readMagpieWiring(b []byte) (magpieWiring, error) {
 			w.urls = append(w.urls, u.Host)
 		}
 		// A local relay can keep the complete gateway URL in its own path.
-		if i := strings.LastIndex(n, "/http"); i >= 0 {
-			if next, err := url.Parse(n[i+1:]); err == nil && next.User == nil && next.Port() != "" {
-				w.urls = append(w.urls, next.Host)
-			}
+		if next := embeddedAgentURL(n); next != nil {
+			w.urls = append(w.urls, next.Host)
 		}
 	}
 	return w, nil
+}
+
+func embeddedAgentURL(raw string) *url.URL {
+	if i := strings.LastIndex(raw, "/http"); i >= 0 {
+		if u, err := url.Parse(raw[i+1:]); err == nil && u.User == nil && u.Port() != "" {
+			return u
+		}
+	}
+	return nil
 }
 
 func magpieConfig(path string) bool {
@@ -83,6 +89,11 @@ func magpieLoopback(host string) bool {
 // the agent's configuration. Several agents keep the provider separately
 // from the file that holds their selected model.
 func (a *Agent) ManagedByMagpie() bool {
+	if buddyDesktop(a.ID) {
+		if wiring, err := a.workbuddyMagpieWiring(); err == nil {
+			return wiring.owned
+		}
+	}
 	if magpieConfig(a.Path) || a.magpieConflict != nil && a.magpieConflict() {
 		return true
 	}
@@ -99,7 +110,20 @@ func (a *Agent) ManagedByMagpie() bool {
 
 func (a *Agent) checkMagpieOwnership() error {
 	if a.ManagedByMagpie() {
-		return fmt.Errorf("%s is configured for Magpie. Disconnect it in Magpie before connecting it to Pigeon", a.Name)
+		return &MagpieOwnershipError{Agent: a.Name, Handoff: a.MagpieHandoff()}
 	}
 	return nil
+}
+
+// MagpieOwnershipError means the agent's shared configuration is already
+// used by Magpie and ordinary Pigeon connections leave it alone.
+type MagpieOwnershipError struct {
+	Agent   string
+	Handoff bool
+}
+
+const MagpieOwnershipSaid = "{agent} is configured for Magpie. Disconnect it in Magpie before connecting it to Pigeon."
+
+func (e *MagpieOwnershipError) Error() string {
+	return strings.ReplaceAll(MagpieOwnershipSaid, "{agent}", e.Agent)
 }

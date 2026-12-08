@@ -185,12 +185,12 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     const pic = sheet.locator("img.sv-pic");
     await page.waitForFunction(() => document.querySelector("#modal img.sv-pic")?.naturalWidth > 0);
     assert.equal(await pic.evaluate((i) => i.naturalWidth), 2400);
-    assert.equal(await pic.getAttribute("alt"), "magpie's routing groups saved me $51.30 in the last 30 days, 80% less than always using the priciest model. https://usemagpie.ai");
+    assert.equal(await pic.getAttribute("alt"), "Pigeon's routing groups saved me $51.30 in the last 30 days, 80% less than always using the priciest model. https://github.com/aicodex-org/aicodex-pigeon");
     await sheet.locator(".sv-save").click();
     await page.waitForFunction(() => document.querySelector("#status")?.textContent.startsWith("Saved to"));
     assert.equal(seen.images.length, 2);
     assert.equal(seen.images[1].action, "save");
-    assert.match(seen.images[1].name, /^magpie-saved-\d{4}-\d\d-\d\d$/);
+    assert.match(seen.images[1].name, /^pigeon-saved-\d{4}-\d\d-\d\d$/);
     assert.equal(seen.images[1].png, seen.images[0].png, "the same picture saved");
     assert.deepEqual(errors, []);
   });

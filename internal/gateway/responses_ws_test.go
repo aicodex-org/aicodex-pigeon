@@ -859,12 +859,12 @@ func TestHeldTurnOwnsItsInput(t *testing.T) {
 	prior := []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","content":"before"}`)}
 	reply := []json.RawMessage{json.RawMessage(`{"type":"message","role":"assistant","content":"ok"}`)}
 	rs := &responsesSocket{}
-	rs.keep("resp_1", prior, fresh, reply)
+	rs.keep("resp_1", "", prior, fresh, reply)
 	want := `[{"type":"message","role":"user","content":"before"},{"type":"message","role":"user","content":"hi"},{"type":"message","role":"user","content":"again"},{"type":"message","role":"assistant","content":"ok"}]`
 	for i := range frame {
 		frame[i] = 'x'
 	}
-	items, ok := rs.held("resp_1")
+	items, ok := rs.held("resp_1", "")
 	if got, _ := json.Marshal(items); !ok || string(got) != want {
 		t.Fatalf("held after the frame was written over: %s", got)
 	}

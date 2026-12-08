@@ -610,6 +610,18 @@ func providerCmd(args []string) error {
 		if len(rest) < 2 {
 			return fmt.Errorf("magpie provider set <id> k=v…\n\n%s", providerUsage)
 		}
+		// A legacy custom provider on an enterprise ID must move before
+		// it can be edited. RenameProvider checks the raw saved entry
+		// so this command never saves to a reserved ID.
+		if len(rest) == 2 && provider.IsAICodexGatewayID(rest[0]) {
+			if to, ok := strings.CutPrefix(rest[1], "id="); ok {
+				if _, err := agent.RenameProvider(rest[0], to); err != nil {
+					return err
+				}
+				fmt.Printf("Renamed %s to %s\n", rest[0], strings.ToLower(strings.TrimSpace(to)))
+				return nil
+			}
+		}
 		p, err := provider.Find(rest[0])
 		if err != nil {
 			return err

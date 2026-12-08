@@ -32,6 +32,11 @@ func UnmarshalTOML(data []byte, v any) error {
 	return toml.Unmarshal(TrimBOM(data), v)
 }
 
+// UnmarshalTOMLStrict also rejects fields the destination does not declare.
+func UnmarshalTOMLStrict(data []byte, v any) error {
+	return toml.NewDecoder(bytes.NewReader(TrimBOM(data))).DisallowUnknownFields().Decode(v)
+}
+
 // tomlUnder is raw without name's tables (rest) and, when group is set,
 // each of those tables' text by the key under name it is for ([name.k]
 // and [name.k.…] under "k"). bare is true when a table is name itself

@@ -52,7 +52,7 @@ func TestConnectMagpieAsProviderWithNoModelLeft(t *testing.T) {
 	if !errors.As(err, &ah) || ah.Agent != "WorkBuddy" {
 		t.Fatalf("every model taken out: %v", err)
 	}
-	if workbuddyWired(path) {
+	if workbuddyWired(path, "workbuddy") {
 		t.Fatal("wired with no model")
 	}
 
@@ -63,7 +63,7 @@ func TestConnectMagpieAsProviderWithNoModelLeft(t *testing.T) {
 	if err != nil || c.How != "magpie" {
 		t.Fatalf("with a model: %+v %v", c, err)
 	}
-	if !workbuddyWired(path) {
+	if !workbuddyWired(path, "workbuddy") {
 		t.Fatal("not wired")
 	}
 }

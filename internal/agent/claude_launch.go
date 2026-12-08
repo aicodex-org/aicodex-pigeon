@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"errors"
 	"path/filepath"
 	"strings"
 
@@ -60,6 +61,16 @@ func claudeLaunchBlanks() []string {
 // gateway's address and key as they are now, and the blanks. It answers
 // the file's path.
 func ClaudeLaunch(home string) (string, error) {
+	user := claude(home)
+	if user.HasClaudeEnterpriseConnection() {
+		if err := claudeEnterpriseOverrides(user.Path); err != nil {
+			return "", err
+		}
+		if detail := user.claudeEnterpriseCheck(); detail != "" {
+			return "", errors.New(detail)
+		}
+		return user.Path, nil
+	}
 	a := claudeLaunch(home)
 	path := ClaudeLaunchPath()
 	switch {
@@ -110,14 +121,15 @@ func claudeLaunchStale(a *Agent, path string) bool {
 // ClaudeModelMark is what the user's settings.json says of its model
 // before a claude-magpie session, for ClaudeLaunchAfter.
 type ClaudeModelMark struct {
-	model string
-	has   bool
+	model      string
+	has        bool
+	enterprise bool
 }
 
 // ClaudeLaunchBefore marks the user's model before a session.
 func ClaudeLaunchBefore(home string) ClaudeModelMark {
 	m, has := edit.GetJSON(claudeUserSettings(home), "model")
-	return ClaudeModelMark{m, has}
+	return ClaudeModelMark{model: m, has: has, enterprise: claude(home).HasClaudeEnterpriseConnection()}
 }
 
 func claudeUserSettings(home string) string {
@@ -132,6 +144,9 @@ func claudeUserSettings(home string) string {
 // `claude` would ask Anthropic for a model only magpie serves. A Claude
 // model of its own (sonnet) is a pick plain claude can run, and stays.
 func ClaudeLaunchAfter(home string, was ClaudeModelMark) error {
+	if was.enterprise || claude(home).HasClaudeEnterpriseConnection() {
+		return nil
+	}
 	user := claudeUserSettings(home)
 	now, has := edit.GetJSON(user, "model")
 	if now == was.model && has == was.has {

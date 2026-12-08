@@ -28,13 +28,13 @@ const two = [
   { id: "claude", name: "Claude Code", icon: "generic" },
 ];
 const keys = [
-  "Quit magpie?",
-  "{agent} goes through magpie, so it stops working while magpie is closed.",
-  "These agents go through magpie, so they stop working while magpie is closed.",
-  "Closing the window keeps magpie running in the menu bar.",
-  "Closing the window keeps magpie running in the system tray.",
+  "Quit Pigeon?",
+  "{agent} goes through Pigeon, so it stops working while Pigeon is closed.",
+  "These agents go through Pigeon, so they stop working while Pigeon is closed.",
+  "Closing the window keeps Pigeon running in the menu bar.",
+  "Closing the window keeps Pigeon running in the system tray.",
   "Disconnect and quit",
-  "Puts back each agent's own settings first, so they work without magpie; magpie connects them again when it opens",
+  "Puts back each agent's own settings first, so they work without Pigeon; Pigeon connects them again when it opens",
   "Quit",
   "Cancel",
   "Don't ask again",
@@ -100,11 +100,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const ask = page.locator(".editor.quit-ask");
       await ask.waitFor();
       assert.equal(new URL(page.url()).searchParams.get("ask"), null, "the ask is spent, a reload doesn't ask again");
-      assert.equal((await ask.locator(".ehead b").textContent()).trim(), await tr("Quit magpie?"));
+      assert.equal((await ask.locator(".ehead b").textContent()).trim(), await tr("Quit Pigeon?"));
       assert.deepEqual(await ask.locator(".quit-agents li").allTextContents(), ["Codex", "Claude Code"]);
       const text = await ask.textContent();
-      assert.ok(text.includes(await tr("These agents go through magpie, so they stop working while magpie is closed.")));
-      assert.ok(text.includes(await tr("Closing the window keeps magpie running in the system tray.")), "off the Mac, the tray");
+      assert.ok(text.includes(await tr("These agents go through Pigeon, so they stop working while Pigeon is closed.")));
+      assert.ok(text.includes(await tr("Closing the window keeps Pigeon running in the system tray.")), "off the Mac, the tray");
       const quit = ask.locator(".bar button.primary");
       assert.equal((await quit.textContent()).trim(), await tr("Quit"));
       assert.ok(await quit.evaluate((b) => b === document.activeElement), "Quit has the focus");
@@ -136,7 +136,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await page.evaluate(() => window.askQuit());
       const ask = page.locator(".editor.quit-ask");
       await ask.waitFor();
-      assert.ok((await ask.textContent()).includes(await tr("Closing the window keeps magpie running in the menu bar.")), "on a Mac, the menu bar");
+      assert.ok((await ask.textContent()).includes(await tr("Closing the window keeps Pigeon running in the menu bar.")), "on a Mac, the menu bar");
       // narrow: the bar's buttons stay inside the sheet
       const [box, bar] = await Promise.all([ask.boundingBox(), ask.locator(".bar").boundingBox()]);
       assert.ok(bar.x >= box.x - 1 && bar.x + bar.width <= box.x + box.width + 1, "the bar fits a narrow window");
@@ -144,7 +144,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await until(() => posts.length >= 2);
       assert.deepEqual(posts, ["/api/quit/disconnect", "/api/window/quit?now=1"], "put back for the next start, not each row's Disconnect");
       assert.equal(await ask.locator(".bar button", { hasText: await tr("Disconnect and quit") }).getAttribute("title"),
-        await tr("Puts back each agent's own settings first, so they work without magpie; magpie connects them again when it opens"));
+        await tr("Puts back each agent's own settings first, so they work without Pigeon; Pigeon connects them again when it opens"));
     });
 
     test(`${engine} ${lang}: Don't ask again goes with the Quit, narrow too`, async (t) => {
@@ -203,8 +203,8 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       const ask = page.locator(".editor.quit-ask");
       await ask.waitFor();
       const text = await ask.textContent();
-      assert.ok(text.includes(await tr("{agent} goes through magpie, so it stops working while magpie is closed.", { agent: "Codex" })));
-      assert.ok(text.includes(await tr("Closing the window keeps magpie running in the system tray.")));
+      assert.ok(text.includes(await tr("{agent} goes through Pigeon, so it stops working while Pigeon is closed.", { agent: "Codex" })));
+      assert.ok(text.includes(await tr("Closing the window keeps Pigeon running in the system tray.")));
     });
 
     test(`${engine} ${lang}: nothing connected any more quits at once`, async (t) => {

@@ -13,11 +13,11 @@ const { openPart } = require("./reader.cjs");
 // quits. magpie web never offers it.
 const LANGS = ["en", "zh", "zh-TW", "ja", "de"];
 const words = {
-  en: { row: "Uninstall magpie", title: "Uninstall magpie?", go: "Uninstall", cancel: "Cancel", again: "Try again", quit: "Quit magpie" },
-  zh: { row: "卸载 magpie", title: "卸载 magpie？", go: "卸载", cancel: "取消" },
-  "zh-TW": { row: "解除安裝 magpie", title: "解除安裝 magpie？", go: "解除安裝", cancel: "取消" },
-  ja: { row: "magpie をアンインストール", title: "magpie をアンインストールしますか？", go: "アンインストール", cancel: "キャンセル" },
-  de: { row: "magpie deinstallieren", title: "magpie deinstallieren?", go: "Deinstallieren", cancel: "Abbrechen" },
+  en: { row: "Uninstall Pigeon", title: "Uninstall Pigeon?", go: "Uninstall", cancel: "Cancel", again: "Try again", quit: "Quit Pigeon" },
+  zh: { row: "卸载 联软信鸽", title: "卸载 联软信鸽？", go: "卸载", cancel: "取消" },
+  "zh-TW": { row: "解除安裝 聯軟信鴿", title: "解除安裝 聯軟信鴿？", go: "解除安裝", cancel: "取消" },
+  ja: { row: "Pigeon をアンインストール", title: "Pigeon をアンインストールしますか？", go: "アンインストール", cancel: "キャンセル" },
+  de: { row: "Pigeon deinstallieren", title: "Pigeon deinstallieren?", go: "Deinstallieren", cancel: "Abbrechen" },
 };
 
 async function setup(t, engine, lang, width, { web = false, reply = { failed: false, says: [] } } = {}) {
@@ -115,9 +115,9 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     const { page, errors, posts } = await setup(t, engine, "en", 1100, { reply: { failed: false, codexApp: true, says: [] } });
     await page.locator("#uninstallRow button").click();
     await dialog(page).getByRole("button", { name: "Uninstall", exact: true }).click();
-    await dialog(page).getByRole("button", { name: "Quit magpie", exact: true }).waitFor();
+    await dialog(page).getByRole("button", { name: "Quit Pigeon", exact: true }).waitFor();
     assert.deepEqual(posts, ["/api/uninstall"]);
-    await dialog(page).getByRole("button", { name: "Quit magpie", exact: true }).click();
+    await dialog(page).getByRole("button", { name: "Quit Pigeon", exact: true }).click();
     await waitFor(() => posts.length === 2);
     assert.deepEqual(posts, ["/api/uninstall", "/api/uninstall/finish"]);
     assert.deepEqual(errors, []);

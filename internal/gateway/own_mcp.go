@@ -10,6 +10,7 @@ import (
 	"github.com/yetone/magpie/internal/gwtool"
 	"github.com/yetone/magpie/internal/mcpauth"
 	"github.com/yetone/magpie/internal/plugin"
+	"github.com/yetone/magpie/internal/product"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
 )
@@ -28,6 +29,19 @@ import (
 // secret.
 const OwnMCPPath = "/v1/magpie/mcp"
 
+const (
+	imageMCPTitle     = product.Name + " Image"
+	browserMCPTitle   = product.Name + " Browser"
+	searchMCPTitle    = product.Name + " Web Search"
+	visionMCPTitle    = product.Name + " Image Recognition"
+	memoryMCPTitle    = product.Name + " Memory"
+	sessionsMCPTitle  = product.Name + " Sessions"
+	settingsMCPTitle  = product.Name + " Settings"
+	artifactsMCPTitle = product.Name + " Artifacts"
+	toolsMCPTitle     = product.Name + " Plugin Tools"
+	hubMCPTitle       = product.Name + " MCP hub"
+)
+
 // OwnMCP is one of magpie's own MCP servers, as OwnMCPPath lists it.
 type OwnMCP struct {
 	Name  string `json:"name"`
@@ -43,29 +57,29 @@ var toolsOn = plugin.ToolsOn
 func ownMCP() []OwnMCP {
 	out := []OwnMCP{}
 	if canSearch() {
-		out = append(out, OwnMCP{"magpie-web-search", "Magpie Web Search", SearchMCPPath})
+		out = append(out, OwnMCP{"magpie-web-search", searchMCPTitle, SearchMCPPath})
 	}
 	if _, ok := seer(); ok {
-		out = append(out, OwnMCP{"magpie-vision", "Magpie Image Recognition", VisionMCPPath})
+		out = append(out, OwnMCP{"magpie-vision", visionMCPTitle, VisionMCPPath})
 	}
 	if _, ok := drawer(); ok {
-		out = append(out, OwnMCP{imageServerName, "Magpie Image", ImageMCPPath})
+		out = append(out, OwnMCP{imageServerName, imageMCPTitle, ImageMCPPath})
 	}
 	// memory is always there: it needs no model
-	out = append(out, OwnMCP{memoryServerName, "Magpie Memory", MemoryMCPPath})
+	out = append(out, OwnMCP{memoryServerName, memoryMCPTitle, MemoryMCPPath})
 	// and so are the sessions: it reads what Settings › Sessions allows
-	out = append(out, OwnMCP{sessionsServerName, "Magpie Sessions", SessionsMCPPath})
+	out = append(out, OwnMCP{sessionsServerName, sessionsMCPTitle, SessionsMCPPath})
 	// and the settings, where this build has their tools
 	if SettingsMCP != nil {
-		out = append(out, OwnMCP{settingsServerName, "Magpie Settings", SettingsMCPPath})
+		out = append(out, OwnMCP{settingsServerName, settingsMCPTitle, SettingsMCPPath})
 	}
 	// and the artifacts: pages kept on this computer
-	out = append(out, OwnMCP{artifactsServerName, "Magpie Artifacts", ArtifactsMCPPath})
+	out = append(out, OwnMCP{artifactsServerName, artifactsMCPTitle, ArtifactsMCPPath})
 	if gwtool.Served(gwtool.PluginTools) {
 		// a note that can't be read says nothing: the server is listed,
 		// and its tools/list tells
 		if n, err := toolsOn(); err != nil || n > 0 {
-			out = append(out, OwnMCP{"magpie-tools", "Magpie Plugin Tools", ToolsMCPPath})
+			out = append(out, OwnMCP{"magpie-tools", toolsMCPTitle, ToolsMCPPath})
 		}
 	}
 	return out
@@ -147,7 +161,7 @@ func OwnMCPTools(ctx context.Context) []OwnMCPServer {
 		}
 		out = append(out, s)
 	}
-	return append(out, OwnMCPServer{Name: "magpie-browser", Title: "Magpie Browser", Tools: []string{"browser"}})
+	return append(out, OwnMCPServer{Name: "magpie-browser", Title: browserMCPTitle, Tools: []string{"browser"}})
 }
 
 // OwnMCPServer is one of magpie's own MCP servers with its tools' names.

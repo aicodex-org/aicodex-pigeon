@@ -91,8 +91,11 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           assert((await badge.getAttribute("title")).includes(w.why), await badge.getAttribute("title"));
           // the gateway's row has none, and the probe's own badge says it isn't counted
           assert.equal(await p.locator(".led .src.reported").count(), 0);
-          const own = p.locator(".led tr:has(.src.probe) .own-badge");
-          assert.equal(await own.count(), 1, "the row is magpie's own");
+          const probeRow = p.locator(".led tr:has(.src.probe)");
+          const product = { zh: "联软信鸽", "zh-TW": "聯軟信鴿" }[lang] || "Pigeon";
+          assert.equal(await probeRow.getByText(product, { exact: true }).count(), 1, "legacy probe records display Pigeon");
+          const own = probeRow.locator(".own-badge");
+          assert.equal(await own.count(), 1, "the row is Pigeon's own");
           assert((await own.getAttribute("title")).includes(w.why), "and its badge says it counts nowhere");
           // no coloured stripe down its side, and the page doesn't scroll sideways
           assert(parseFloat(await badge.evaluate((b) => getComputedStyle(b).borderLeftWidth)) <= 1);

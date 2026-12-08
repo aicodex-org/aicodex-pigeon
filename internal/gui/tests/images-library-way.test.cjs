@@ -16,13 +16,13 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { strings } = require("./strings.cjs");
+const { renderedStrings } = require("./strings.cjs");
 const { watchSettingsReads, settingsDrawn } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
-const { I18N } = strings();
 const LANGS = ["en", "zh", "zh-TW", "ja", "de"];
-const tr = (lang, s) => (lang === "en" ? s : I18N[lang]?.[s] ?? s);
+const render = renderedStrings();
+const tr = (lang, s, vars) => render(s, lang, vars);
 const HOME = "/Users/tester";
 
 function fixture(lang, { libOn, have = false, imageGen = "", gateway = false }) {
@@ -65,7 +65,7 @@ function fixture(lang, { libOn, have = false, imageGen = "", gateway = false }) 
     if (url.pathname === "/api/library") return json(lib());
     if (url.pathname === "/api/library/market/servers") {
       return json({ items: [
-        { id: "magpie-image", name: "magpie-image", title: "Magpie Image", publisher: "Magpie", description: "Generate and edit images with the image model set in Magpie.", transport: "stdio", runs: "magpie", featured: true, optIn: true, have: have ? "magpie-image" : "" },
+        { id: "magpie-image", name: "magpie-image", title: "Pigeon Image", publisher: "Pigeon", description: "Generate and edit images with the image model set in Magpie.", transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: have ? "magpie-image" : "" },
         { id: "fetch", name: "fetch", title: "Fetch", description: "Read the web.", transport: "stdio", runs: "uvx", featured: true, have: "" },
       ] });
     }
@@ -157,7 +157,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           const sheet = page.locator("#modal .mk-sheet");
           await sheet.waitFor();
           assert.equal(await page.locator("#view-library").isVisible(), true);
-          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Magpie Image");
+          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Pigeon Image");
           // on MCP servers, whose market is under it
           assert.equal(await page.locator('#view-library .mk[data-market="mcp"]').count(), 1);
           assert.equal(await wide(page), 0);

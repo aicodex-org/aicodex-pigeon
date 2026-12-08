@@ -153,7 +153,7 @@ func completeVia(gw *gateway.Server, ctx context.Context, model, effort, system,
 // distillReplyLimit and temperature 0, where the model can go without.
 func completeAs(gw *gateway.Server, agent string, ctx context.Context, model, effort, system, user string) (string, error) {
 	if gw == nil {
-		return "", errors.New("the gateway isn't served by this magpie")
+		return "", errors.New("this Pigeon instance doesn't serve the gateway")
 	}
 	proto := gw.AskProtocol(model)
 	mode := askLevel
@@ -552,7 +552,7 @@ func memoryDistillRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /api/memory/distill/run", func(rw http.ResponseWriter, r *http.Request) {
 		if served.Load() == nil {
-			adminError(rw, http.StatusConflict, "the gateway isn't served by this magpie")
+			adminError(rw, http.StatusConflict, "this Pigeon instance doesn't serve the gateway")
 			return
 		}
 		distillNow()
@@ -595,7 +595,7 @@ func memoryDistillRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /api/memory/dream/run", func(rw http.ResponseWriter, r *http.Request) {
 		if served.Load() == nil {
-			adminError(rw, http.StatusConflict, "the gateway isn't served by this magpie")
+			adminError(rw, http.StatusConflict, "this Pigeon instance doesn't serve the gateway")
 			return
 		}
 		dreamNow()

@@ -588,7 +588,7 @@ func tuneRoutes(mux *http.ServeMux) {
 		}
 		takeover, ok := t.(interface{ TuneTakeOver() error })
 		if !ok {
-			fail(rw, fmt.Errorf("%s has nothing in its config that magpie can take over", in.Agent))
+			fail(rw, fmt.Errorf("%s has nothing in its config that Pigeon can take over", in.Agent))
 			return
 		}
 		if err := takeover.TuneTakeOver(); err != nil {

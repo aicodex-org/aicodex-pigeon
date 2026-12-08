@@ -40,6 +40,6 @@ window.renderGitHubToken = function renderGitHubToken(s) {
   i.oninput = () => { githubTokenDraft = i.value; };
   i.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") save.onclick(); };
   const get = el("button", "link", t("Create one ↗"));
-  get.onclick = () => api("open", { url: "https://github.com/settings/tokens/new?description=magpie" }).catch(() => {});
+  get.onclick = () => api("open", { url: "https://github.com/settings/tokens/new?description=Pigeon" }).catch(() => {});
   val.append(i, get, save);
 };

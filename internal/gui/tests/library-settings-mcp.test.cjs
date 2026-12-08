@@ -11,12 +11,13 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { strings } = require("./strings.cjs");
+const { strings, renderedStrings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const { I18N } = strings();
 const LANGS = ["en", "zh", "zh-TW", "ja", "de"];
-const tr = (lang, s) => (lang === "en" ? s : I18N[lang]?.[s] ?? s);
+const render = renderedStrings();
+const tr = (lang, s, vars) => render(s, lang, vars);
 const HOME = "/Users/tester";
 const ABOUT = "Read how Magpie is set up (agents and their models, providers, routing groups, settings) and change an agent's model or a model setting when you ask. No key or sign-in is read, and nothing is removed.";
 const HINT = "Pick the agents that may read how magpie is set up and change an agent's model or a model setting.";
@@ -37,12 +38,14 @@ function route(lang) {
           { id: "claude", name: "Claude Code", icon: "claudecode-color", mcp: `${HOME}/.claude.json`, skills: `${HOME}/.claude/skills` },
           { id: "codex", name: "Codex", icon: "codex", mcp: `${HOME}/.codex/config.toml`, skills: `${HOME}/.codex/skills` },
         ],
-        instructions: { agents: [], sets: [] }, servers: [], foundServers: [], projects: [], foundSkills: [], skills: [], problems: [],
+        instructions: { agents: [], sets: [] },
+        servers: [{ name: "magpie-sessions", displayName: "Pigeon Sessions", transport: "stdio", command: "pigeon", args: ["mcp", "sessions"], agents: [], icon: "/icons/pigeon-favicon.png" }],
+        foundServers: [], projects: [], foundSkills: [], skills: [], problems: [],
       });
     }
     if (url.pathname === "/api/library/market/servers") {
       return json({ items: [
-        { id: "magpie-settings", name: "magpie-settings", title: "Magpie Settings", publisher: "Magpie", description: ABOUT, transport: "stdio", runs: "magpie", featured: true, optIn: true, have: "" },
+        { id: "magpie-settings", name: "magpie-settings", title: "Pigeon Settings", publisher: "Pigeon", description: ABOUT, transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: "" },
         { id: "fetch", name: "fetch", title: "Fetch", description: "Read the web.", transport: "stdio", runs: "uvx", featured: true, have: "" },
       ] });
     }
@@ -75,10 +78,22 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await page.route("**/*", route(lang));
           await page.addInitScript(() => { localStorage.setItem("magpie.libTab", "mcp"); });
           await page.goto("http://magpie.test/?view=library");
+          const row = page.locator('#view-library .lib-server[data-server="magpie-sessions"]');
+          await row.waitFor();
+          assert.equal(await row.locator(".name").textContent(), "Pigeon Sessions");
+          assert.equal(await row.locator(".lib-logo img").getAttribute("src"), "/icons/pigeon-favicon.png");
+          if (lang === "en" && width === 1100) {
+            await row.click();
+            const editor = page.locator("#modal .lib-editor");
+            assert.equal(await editor.locator(".ehead b").textContent(), "Pigeon Sessions");
+            assert.equal(await editor.getByPlaceholder("e.g. github").inputValue(), "magpie-sessions");
+            await page.keyboard.press("Escape");
+            await editor.waitFor({ state: "detached" });
+          }
           await page.locator('#view-library .mk[data-market="mcp"] .mk-card[data-id="magpie-settings"]').click();
           const sheet = page.locator("#modal .mk-sheet");
           await sheet.waitFor();
-          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Magpie Settings");
+          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Pigeon Settings");
           const hints = await sheet.locator(".mk-hint").allTextContents();
           assert(hints.map((h) => h.trim()).includes(tr(lang, HINT)), hints.join(" | "));
           assert(!hints.some((h) => h.includes(tr(lang, IMAGES))), "not the image servers' hint");

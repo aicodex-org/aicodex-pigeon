@@ -43,7 +43,7 @@ func TestOwnServersSaidInEveryLanguage(t *testing.T) {
 	}
 	n := 0
 	for _, m := range featured {
-		if m.Publisher != "Magpie" {
+		if m.Publisher != "Pigeon" {
 			continue
 		}
 		n++

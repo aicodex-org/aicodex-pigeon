@@ -265,7 +265,7 @@ func coseKey(b []byte) (crypto.PublicKey, int, error) {
 		}
 		return &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(ev.Int64())}, coseRS256, nil
 	}
-	return nil, 0, fmt.Errorf("the credential's key is of COSE type %d, algorithm %d, which magpie doesn't take", kty, alg)
+	return nil, 0, fmt.Errorf("the credential's key is of COSE type %d, algorithm %d, which Pigeon doesn't support", kty, alg)
 }
 
 // verifyAssertion checks sig over authenticator data and clientDataJSON's

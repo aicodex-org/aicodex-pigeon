@@ -85,6 +85,7 @@ function fixture(lang, theme, events, options = {}) {
     if (url.pathname === "/api/state") return json({ agents: [], profiles: [], settings: { lang, theme, ...(options.settings || {}) } });
     if (url.pathname === "/api/providers") return json({
       providers: [{ id: "relay", name: "Relay", icon: "generic", models: [{ id: "m", name: "Model", on: true }], agents: [] }],
+      ...(options.aicodexGateway ? { aicodexGateway: options.aicodexGateway } : {}),
       gateway: { running: true, window: true, mine: true, url: "http://127.0.0.1:3999", lan, lanURLs: lan ? lanURLs : [], ...lanPublic(), ...container(), ...publicURL(), calls: [], groups: [] },
     });
     if (url.pathname === "/api/groups") return json({ groups: [], models: [] });
@@ -166,8 +167,8 @@ function fixture(lang, theme, events, options = {}) {
     // the MCP servers and tools a key may be held to: magpie's own, then
     // the Library's (wakaka on Discord)
     if (url.pathname === "/api/caller-keys/mcp") return json({ servers: [
-      { name: "magpie-web-search", title: "Magpie Web Search", tools: ["web_search", "web_fetch"], own: true },
-      { name: "magpie-browser", title: "Magpie Browser", tools: ["browser"], own: true },
+      { name: "magpie-web-search", title: "Pigeon Web Search", tools: ["web_search", "web_fetch"], own: true },
+      { name: "magpie-browser", title: "Pigeon Browser", tools: ["browser"], own: true },
       { name: "github", tools: ["create_issue", "search_code"] },
     ] });
     // the subscription accounts' windows a key's limit can follow (ljayic

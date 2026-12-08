@@ -1,12 +1,10 @@
 // Partners: the sponsors whose product is a plugin, first in Discover
 // (yetone: 有些合作方不是做 LLM provider 的…适合在插件页的赞助位). Who
 // they are comes from usemagpie.ai (provider.PluginPartners), each shown
-// in the languages it names, its tagline its own words. One is counted as
-// the add sheet's partners are: shown once a showing of the page, and
-// opened; an install of its plugin, from anywhere, magpie counts itself
-// (provider.AddPlugin). plugins.js imports this when its page is first
-// drawn, so it weighs nothing on the core; it hands over the page's picks
-// and the helpers its rows are drawn with.
+// in the languages it names, its tagline its own words. Each partner is
+// counted once per showing of the page and each time it is opened.
+// provider.AddPlugin counts installs from any page. plugins.js imports this
+// when its page is first drawn and passes the page's picks and row helpers.
 let seen = new Set();
 window.pmPartners = function ({ f, all, kindPick, srcPick, onlyNew, entryOf, kindOf, opens, npm, logo, actionFor, glyph, OUTL }) {
   const card = (pa) => all.find((x) => x.package === pa.plugin);

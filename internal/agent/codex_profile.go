@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/yetone/magpie/internal/access"
@@ -11,6 +13,7 @@ import (
 	"github.com/yetone/magpie/internal/edit"
 	"github.com/yetone/magpie/internal/lastgood"
 	"github.com/yetone/magpie/internal/product"
+	"github.com/yetone/magpie/internal/provider"
 )
 
 // Codex's profile-only wiring (hpnjstar on X: `codex -p pigeon` on magpie,
@@ -153,12 +156,43 @@ func codexProfileIn(at place) *Agent {
 	catalogPath := filepath.Join(dir, "pigeon-models.json")
 	table := "model_providers." + magpieID
 	get := func(k string) string { v, _ := edit.GetTOMLTop(path, k); return v }
+	// A manually selected enterprise model belongs to this profile alone.
+	selected := func(model string) (provider.Entry, bool) {
+		if !provider.IsAICodexGatewayRef(model) || onAnotherMachine(at.gw()) {
+			return provider.Entry{}, false
+		}
+		t, _ := edit.GetTOMLTable(path, table)
+		if t["base_url"] != at.v1() {
+			return provider.Entry{}, false
+		}
+		who, err := access.Check(t["experimental_bearer_token"])
+		pid, _, _ := strings.Cut(model, "/")
+		if err != nil || who.Default || who.ReadOnly || who.AccountModels || !slices.ContainsFunc(who.Models, func(grant string) bool {
+			id, _, direct := strings.Cut(grant, "/")
+			return direct && strings.EqualFold(id, pid) && access.ModelAllowed([]string{grant}, model)
+		}) {
+			return provider.Entry{}, false
+		}
+		shown, _ := provider.CatalogFor("codex")
+		for _, e := range shown {
+			if e.Group == "" && e.ID == model {
+				return e, true
+			}
+		}
+		return provider.Entry{}, false
+	}
 	// the catalog as Codex reads it from this file: beside it, so by name
 	catalogRef := filepath.Base(catalogPath)
-	list := func() []byte { return codexcat.CatalogAt(magpieModels("codex"), get("model_reasoning_effort")) }
-	ownList := func() []byte {
+	list := func(model string) []byte {
+		models := magpieModels("codex")
+		if e, ok := selected(model); ok {
+			models = append(models, modelsFromEntries("codex", []provider.Entry{e})...)
+		}
+		return codexcat.CatalogAt(models, get("model_reasoning_effort"))
+	}
+	ownList := func(model string) []byte {
 		cur, _ := edit.Read(catalogPath)
-		return codexcat.Keep(cur, list())
+		return codexcat.Keep(cur, list(model))
 	}
 	// the list goes with the profile, unless the user added to it
 	dropList := func() {
@@ -166,7 +200,7 @@ func codexProfileIn(at place) *Agent {
 		if err != nil {
 			return
 		}
-		b := list()
+		b := list(get("model"))
 		if string(codexcat.Keep(cur, b)) == string(b) {
 			if err := lastgood.KeepUnparsed(catalogPath, catalogParses); err != nil {
 				return
@@ -180,7 +214,7 @@ func codexProfileIn(at place) *Agent {
 		if err := edit.SetTOMLTable(path, table, codexProviderTable(at.v1(), codexKeptToken(path, table, at.gwKey()))...); err != nil {
 			return err
 		}
-		if err := writeOwnList(catalogPath, ownList()); err != nil {
+		if err := writeOwnList(catalogPath, ownList(model)); err != nil {
 			return err
 		}
 		return edit.SetTOMLTop(path,
@@ -211,7 +245,7 @@ func codexProfileIn(at place) *Agent {
 				// would keep offering the models it had (JNDliuliuM on X)
 				if get("model_provider") == magpieID && get("model_catalog_json") == catalogRef {
 					if cur, err := edit.Read(catalogPath); err == nil {
-						if b := ownList(); string(b) != string(cur) {
+						if b := ownList(get("model")); string(b) != string(cur) {
 							return writeOwnList(catalogPath, b)
 						}
 					}
@@ -226,7 +260,7 @@ func codexProfileIn(at place) *Agent {
 			if t["base_url"] != at.v1() || t["experimental_bearer_token"] != codexKeptToken(path, table, at.gwKey()) {
 				return put(get("model"))
 			}
-			if b := ownList(); string(b) != string(fileBytes(catalogPath)) {
+			if b := ownList(get("model")); string(b) != string(fileBytes(catalogPath)) {
 				return writeOwnList(catalogPath, b)
 			}
 			return nil
@@ -261,7 +295,13 @@ func codexProfileIn(at place) *Agent {
 					}
 					return put(v)
 				},
-				Options: func(map[string]string) []Option { return viaMagpie("codex", "") },
+				Options: func(vals map[string]string) []Option {
+					opts := viaMagpie("codex", "")
+					if e, ok := selected(vals["model"]); ok {
+						opts = append(opts, Option{Value: e.ID, Ref: e.ID, Label: e.Name, Group: e.Provider.Name, Icon: e.Provider.Icon})
+					}
+					return opts
+				},
 			},
 			{
 				Key: "effort", Label: "effort",
@@ -276,7 +316,7 @@ func codexProfileIn(at place) *Agent {
 					if err != nil || !wired() {
 						return err
 					}
-					return writeOwnList(catalogPath, ownList())
+					return writeOwnList(catalogPath, ownList(get("model")))
 				},
 				Options: func(cur map[string]string) []Option { return codexEfforts(magpieModels("codex"), cur["model"]) },
 			},

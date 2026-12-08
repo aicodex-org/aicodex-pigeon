@@ -67,6 +67,10 @@ type Provider struct {
 	Preset   string `json:"preset,omitempty"` // preset this was created from, if any
 	Key      string `json:"key"`              // API key, as typed by the user
 
+	// AICodexServer is the deployment root of the official sign-in
+	// provider. Its endpoints are projected from the signed-in session.
+	AICodexServer string `json:"aicodexServer,omitempty"`
+
 	// AccessKeyID and SecretAccessKey are a Volcengine account's access
 	// key (TakesVolcAccessKey), what Ark tells its Coding or Agent Plan's
 	// windows to (volcengine_usage.go), or a Tencent Cloud account's API
@@ -1293,6 +1297,9 @@ func allProviders() []Provider {
 			continue
 		}
 		a = withPicks(a, picks[a.ID])
+		if a.IsAICodexGateway() {
+			a = a.withAICodexPolicy()
+		}
 		if a.ID == "cursor" { // picked before its efforts were one model
 			a.Models = cursorPicks(a.Models)
 		}
@@ -1350,9 +1357,12 @@ func ownOf(f file) (own []Provider, picks map[string]Provider) {
 	picks = map[string]Provider{}
 	for _, p := range f.Providers {
 		p = normalize(p)
-		if !hasEndpoint(p) {
+		if !hasEndpoint(p) || p.ID == AICodexGatewayID {
 			picks[p.ID] = p
 			continue
+		}
+		if p.IsAICodexGateway() {
+			p = p.withAICodexPolicy()
 		}
 		own = append(own, p)
 	}
@@ -1584,6 +1594,20 @@ func save(p Provider, picked bool) error {
 	if p.Name == "" {
 		p.Name = p.ID
 	}
+	if p.IsAICodexGateway() {
+		p = p.withAICodexPolicy()
+		if p.ID == AICodexGatewayID {
+			_, active := aicodexAccount()
+			if !active || p.Account == nil {
+				return errors.New("configure and sign in to AICodex Gateway from its supplier entry")
+			}
+		} else {
+			if err := p.checkAICodexKeyProvider(); err != nil {
+				return err
+			}
+			p.Preset = AICodexGatewayKeyID
+		}
+	}
 	if _, ok := find(Accounts(), p.ID); ok || p.ID == "kiro" && (p.Key != "" || stored(p.ID)) {
 		// an account keeps only the user's model picks; the rest is the
 		// agent's own sign-in. One the user removed stays removed: only
@@ -1595,6 +1619,11 @@ func save(p Provider, picked bool) error {
 			key = p.Key
 		}
 		p = accountSettings(Provider{ID: p.ID, Key: key, Hidden: hiddenAccount(p.ID), Quiet: quietAccount(p.ID), Tucked: tuckedAccount(p.ID)}, p)
+		if p.ID == AICodexGatewayID {
+			_, profile := aicodexProfile(storedFile())
+			p.AICodexServer = profile.AICodexServer
+			p = p.withAICodexPolicy()
+		}
 	} else {
 		p.AccountProxies = keyProxies(p) // a provider of keys proxies each key apart
 		if subscriptionID(p.ID) && !stored(p.ID) {
@@ -2140,6 +2169,9 @@ func ShowAccount(id string) error {
 // only hidden from magpie (its accounts and model picks kept, shown again
 // from Hidden or by signing in); signing out is each account's Remove.
 func Delete(id string) error {
+	if id == AICodexGatewayID {
+		return RemoveAICodexGateway()
+	}
 	f, err := read()
 	if err != nil {
 		return err
@@ -3185,6 +3217,9 @@ func (p Provider) KeptAgentName() string {
 // SetOff switches a provider off, or on again (see Provider.Off). Saving
 // it brings the model lists written into agents' files up to date.
 func SetOff(id string, off bool) error {
+	if id == AICodexGatewayID {
+		return SetAICodexGatewayEnabled(!off)
+	}
 	p, err := Find(id)
 	if err != nil {
 		return err

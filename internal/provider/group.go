@@ -1113,7 +1113,7 @@ func AutoStandInFor(agent, id string) (string, bool) {
 	}
 	var first, kept string
 	for _, e := range entries {
-		if AutoGroupOf(e.Provider.ID, e.Model) != gid {
+		if e.Provider.IsAICodexGateway() || AutoGroupOf(e.Provider.ID, e.Model) != gid {
 			continue
 		}
 		if ownAgent(*e.Provider, agent) {
@@ -1179,10 +1179,12 @@ func foundGroupsOf(entries []Entry, least int) []Group {
 // unskipped is entries without the models of the providers skip names:
 // those the user keeps out of found groups (AutoGroupSkip).
 func unskipped(entries []Entry, skip []string) []Entry {
-	if len(skip) == 0 {
+	if len(skip) == 0 && !slices.ContainsFunc(entries, func(e Entry) bool { return e.Provider != nil && e.Provider.IsAICodexGateway() }) {
 		return entries
 	}
-	return slices.DeleteFunc(slices.Clone(entries), func(e Entry) bool { return slices.Contains(skip, e.Provider.ID) })
+	return slices.DeleteFunc(slices.Clone(entries), func(e Entry) bool {
+		return e.Provider != nil && (e.Provider.IsAICodexGateway() || slices.Contains(skip, e.Provider.ID))
+	})
 }
 
 // AutoGroupSkip are the providers the user keeps out of the groups magpie
@@ -1412,7 +1414,7 @@ func FallbackGroup(id string) (Group, []Member, bool) {
 // after it, so a task has somewhere left to go whichever provider fails.
 // A copy made Alone has none.
 func Fallbacks(p Provider) []string {
-	if p.alone {
+	if p.alone || p.IsAICodexGateway() {
 		return nil
 	}
 	every := settings.Shared().Fallback
@@ -1930,6 +1932,14 @@ func groupEntries(entries []Entry) []Entry {
 	return heldFrom("group entries", entries, buildGroupEntries)
 }
 
+// HasAICodexMembers keeps an enterprise model on its direct route.
+// The group's own refs also matter while a member is unavailable.
+func (g Group) HasAICodexMembers(ms []Member) bool {
+	return slices.ContainsFunc(g.Members, IsAICodexGatewayRef) || slices.ContainsFunc(ms, func(m Member) bool {
+		return m.Provider.IsAICodexGateway()
+	})
+}
+
 // entryOf is where in entries the last entry of provider pid's model is,
 // -1 when none is.
 type entryOf func(pid, model string) int
@@ -1985,7 +1995,7 @@ func buildGroupEntries(entries []Entry) []Entry {
 			continue
 		}
 		ms := membersIn(entries, all, g)
-		if len(ms) == 0 || DecisionGroup(ms) {
+		if len(ms) == 0 || DecisionGroup(ms) || g.HasAICodexMembers(ms) {
 			continue // a decision group answers System One, no agent's conversation
 		}
 		e := Entry{ID: g.Ref(), Model: ms[0].Model, Name: g.Name, Provider: &ms[0].Provider, Group: g.ID, Named: !g.Auto}

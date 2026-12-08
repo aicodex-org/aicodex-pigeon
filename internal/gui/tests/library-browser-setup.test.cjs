@@ -15,14 +15,14 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { strings } = require("./strings.cjs");
+const { renderedStrings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
-const { I18N } = strings();
 const LANGS = ["en", "zh", "zh-TW", "ja", "de"];
-const tr = (lang, s, vars = {}) => Object.entries(vars).reduce((o, [k, v]) => o.replace(`{${k}}`, v), lang === "en" ? s : I18N[lang]?.[s] ?? s);
+const render = renderedStrings();
+const tr = (lang, s, vars) => render(s, lang, vars);
 const HOME = "/Users/tester";
-const DIR = `${HOME}/Magpie Browser Extension`;
+const DIR = `${HOME}/Pigeon Browser Extension`;
 const ABOUT = "Use your own browser: your tabs, signed in to the sites you use. Open pages, click, type, upload, read and take screenshots, through the Magpie Browser extension.";
 
 function fixture(lang, drag) {
@@ -46,7 +46,7 @@ function fixture(lang, drag) {
     }
     if (url.pathname === "/api/library/market/servers") {
       return json({ items: [
-        { id: "magpie-browser", name: "magpie-browser", title: "Magpie Browser", publisher: "Magpie", description: ABOUT, transport: "stdio", runs: "magpie", featured: true, optIn: true, have: "" },
+        { id: "magpie-browser", name: "magpie-browser", title: "Pigeon Browser", publisher: "Pigeon", description: ABOUT, transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: "" },
         { id: "fetch", name: "fetch", title: "Fetch", description: "Read the web.", transport: "stdio", runs: "uvx", featured: true, have: "" },
       ] });
     }
@@ -104,7 +104,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await page.locator('#view-library .mk[data-market="mcp"] .mk-card[data-id="magpie-browser"]').click();
           const sheet = page.locator("#modal .mk-sheet");
           await sheet.waitFor();
-          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Magpie Browser");
+          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Pigeon Browser");
           assert.equal(await sheet.locator(".mk-about").textContent(), w(ABOUT));
           const hints = await sheet.locator(".mk-hint").allTextContents();
           assert(hints.includes(w("Pick the agents that may use your browser: they act in your tabs, signed in as you are.")), hints.join(" | "));
@@ -132,13 +132,13 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
             w("Open chrome://extensions (edge://extensions in Edge) in the browser you use every day."),
             w("Turn on Developer mode."),
             drag ? w("Drag the folder below onto that page.")
-              : w("Drag the folder from the window that opened onto that page, or click Load unpacked and choose {dir}.", { dir: "~/Magpie Browser Extension" }),
+              : w("Drag the folder from the window that opened onto that page, or click Load unpacked and choose {dir}.", { dir: "~/Pigeon Browser Extension" }),
           ]);
           assert.equal(await box.locator(".mk-browser-steps").isVisible(), true);
           const folder = box.locator(".mk-browser-folder");
           assert.equal(await folder.isVisible(), drag);
           if (drag) {
-            assert.equal(await folder.locator(".mk-browser-folder-path").textContent(), "~/Magpie Browser Extension");
+            assert.equal(await folder.locator(".mk-browser-folder-path").textContent(), "~/Pigeon Browser Extension");
             assert.equal(await folder.getAttribute("title"), w("Drag onto chrome://extensions"));
             // a click is not a drag; a press that moves is, once
             await folder.click();
@@ -173,7 +173,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           f.st.ext = "0.0.9";
           const update = box.locator(".mk-browser-update");
           await page.waitForFunction((s) => document.querySelector("#modal .mk-browser-update:not([hidden])")?.textContent === s,
-            w("Magpie Browser {v} is ready: reload Magpie Browser on chrome://extensions (edge://extensions in Edge).", { v: "0.1.0" }), { timeout: 10000 });
+            w("Pigeon Browser {v} is ready: reload Pigeon Browser on chrome://extensions (edge://extensions in Edge).", { v: "0.1.0" }), { timeout: 10000 });
           assert.equal(await state.textContent(), w("Connected to your browser") + " · 0.0.9");
           assert.equal(await update.isVisible(), true);
           assert.equal(await wide(page), 0);

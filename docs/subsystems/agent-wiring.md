@@ -91,6 +91,88 @@ agent to Pigeon. The applications can run side by side. An agent's shared
 configuration can have one owner at a time.
 [`magpie_coexist.go`](../../internal/agent/magpie_coexist.go)
 
+WorkBuddy and WorkBuddy AI offer **Switch to Pigeon** when their
+`models.json` contains models from Magpie's former local gateway and
+Pigeon has models it can offer to that build. `POST /api/agents/handoff/{id}`
+checks the file again, saves its exact original contents in a private
+`models.json.before-pigeon` snapshot, and replaces Magpie's model entries
+with those from Pigeon. An existing snapshot keeps its name and the new
+one gets a unique suffix. Native and custom entries stay in the file.
+Mixed Magpie gateways, linked files and conflicting custom model IDs
+refuse the switch. Pigeon's generated entries use the `pigeon` vendor
+marker and the agent's own gateway URL so Magpie's normal catalog sync
+does not pick them up. Disconnect removes Pigeon's entries and keeps
+the snapshot available for manual restoration. Reopen WorkBuddy to load
+the changed catalog.
+[`workbuddy_handoff.go`](../../internal/agent/workbuddy_handoff.go)
+
+### AICodex Gateway with local Agents
+
+Ordinary model choices use Pigeon's default key. The desktop Agent page offers
+**Connect enterprise models** when the AICodex Gateway catalog has compatible
+models for the Agent. The user explicitly selects model references. Pigeon
+creates a local key scoped to that Agent and those references, then writes the
+Agent configuration. The enterprise sign-in remains in Pigeon. The picker can
+edit existing grants while the provider is available. A saved grant can still
+be removed if the provider is off or its catalog is unavailable.
+
+#### Claude Code and cc-haha
+
+Select one enterprise model and reopen the client. Pigeon configures the
+client's Anthropic Messages endpoint and assigns the selected model to its
+default and tier settings. The local gateway translates Messages calls to the
+upstream model's Chat Completions or Responses API. The normal Agent picker
+is replaced by **Enterprise models** while this configuration is active.
+Switching the connection off revokes the scoped key and restores the previous
+routing settings. [`claude_enterprise.go`](../../internal/agent/claude_enterprise.go)
+
+#### WorkBuddy and WorkBuddy AI
+
+The Agents switch and the setup guide open the enterprise picker, including
+when an ordinary catalog can be connected. **Connect non-enterprise models**
+offers that catalog separately. Pick the models in the Agent page. Pigeon
+issues a dedicated key for the selected full model references and writes their
+Chat Completions entries into WorkBuddy's `models.json`. Pigeon translates Chat
+Completions to Responses for models served upstream only through Responses.
+Reopen WorkBuddy to load the models. The **Enterprise models** button edits an
+existing selection.
+
+The enterprise switch can include the backed-up Magpie handoff above. It asks
+before replacing Magpie's entries. Existing WorkBuddy custom models stay in
+the file. Disconnecting removes Pigeon's entries and revokes its dedicated
+enterprise key. The enterprise login stays in Pigeon and the selected model
+references can recover when the upstream catalog becomes available again.
+[`workbuddy_enterprise.go`](../../internal/agent/workbuddy_enterprise.go)
+
+#### DevEco Code
+
+The enterprise picker adds a **Pigeon Enterprise** provider to DevEco Code's
+configuration. Reopen DevEco Code and pick one of the selected models from
+that provider. **Disconnect enterprise models** removes the provider and
+revokes its key. Ordinary DevEco settings and provider wiring can coexist.
+Save the selection again after changing the local gateway address.
+[`deveco_enterprise.go`](../../internal/agent/deveco_enterprise.go)
+
+#### Clients with manual setup
+
+VS Code, OpenClaw, Grok Build, ZCode and Pencil offer **How to connect**
+when enterprise models need manual setup. The instructions give the local
+gateway address and compatible protocol for that Agent. Create a named key
+and allow its exact provider/model references in Gateway keys. Named keys
+are available with network sharing off.
+
+#### Codex profile
+
+Select models using the Codex row's **Connect enterprise models** button. Start
+the resulting session with `codex -p pigeon-enterprise`. Pigeon writes the
+enterprise profile under Codex's config directory and gives it a separate
+catalog and a scoped Responses endpoint. Codex's usual entry point continues
+to use its current ChatGPT login and default model. Use **Disconnect enterprise
+models** in the same picker to revoke the key and remove that profile.
+Save the selection again after changing the local gateway address.
+[`codex_enterprise.go`](../../internal/agent/codex_enterprise.go) ·
+[AICodex Gateway routes](gateway-routing.md#aicodex-gateway-routes)
+
 ## Runtime path
 
 1. **Connect.** The Agents page's switch calls `ConnectHow` (`POST /api/agents/{action}/{id}` in [`internal/gui/api.go`](../../internal/gui/api.go)). It stashes the current values (`<id>.connect.was`). It brings back the models used before a switch-off (`reconnect`), or calls `Join` where the agent keeps its own model (Codex signed in with ChatGPT). `reconnect` calls `Join` first too, so a Codex switched off on a routing group comes back joined, as the switch first connected it: put back on the group alone it was beside its sign-in only, and an own model picked on the Agents page took it off magpie (NancyTom18 on X, `TestCodexReconnectStaysJoined`). One that can't join then (a provider of the user's own, magpie API) is connected as at first unless its own model was one of magpie's: its memories' or subagents' model put back alone read as connected while its own model stayed off magpie (#3868, `TestCodexOffAndOnJoinsAgainWithItsHelpersOnMagpie`). Otherwise it picks a model by the order `ConnectHow` documents and sets it through `Apply`.

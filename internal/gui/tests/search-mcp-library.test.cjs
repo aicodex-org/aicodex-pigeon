@@ -15,13 +15,13 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { strings } = require("./strings.cjs");
+const { renderedStrings } = require("./strings.cjs");
 const { watchSettingsReads, settingsDrawn } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
-const { I18N } = strings();
 const LANGS = ["en", "zh", "zh-TW", "ja", "de"];
-const tr = (lang, s) => (lang === "en" ? s : I18N[lang]?.[s] ?? s);
+const render = renderedStrings();
+const tr = (lang, s, vars) => render(s, lang, vars);
 const HOME = "/Users/tester";
 const HINT = "Pick the agents that may search with it: each search goes where Settings › Models › Web search sends it, and costs what that charges.";
 const ABOUT = "Search the web with the search set in Magpie (Settings › Models › Web search), and read a page by its URL.";
@@ -66,8 +66,8 @@ function fixture(lang, { libOn, have = false, gateway = false }) {
     if (url.pathname === "/api/library") return json(lib());
     if (url.pathname === "/api/library/market/servers") {
       return json({ items: [
-        { id: "magpie-image", name: "magpie-image", title: "Magpie Image", publisher: "Magpie", description: "Generate and edit images with the image model set in Magpie.", transport: "stdio", runs: "magpie", featured: true, optIn: true, have: "" },
-        { id: "magpie-web-search", name: "magpie-web-search", title: "Magpie Web Search", publisher: "Magpie", description: ABOUT, transport: "stdio", runs: "magpie", featured: true, optIn: true, have: have ? "magpie-web-search" : "" },
+        { id: "magpie-image", name: "magpie-image", title: "Pigeon Image", publisher: "Pigeon", description: "Generate and edit images with the image model set in Magpie.", transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: "" },
+        { id: "magpie-web-search", name: "magpie-web-search", title: "Pigeon Web Search", publisher: "Pigeon", description: ABOUT, transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: have ? "magpie-web-search" : "" },
       ] });
     }
     if (url.pathname === "/api/library/market/skills") return json({ items: [] });
@@ -130,7 +130,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           const sheet = page.locator("#modal .mk-sheet");
           await sheet.waitFor();
           assert.equal(await page.locator("#view-library").isVisible(), true);
-          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Magpie Web Search");
+          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Pigeon Web Search");
           assert.equal((await sheet.locator(".mk-about").textContent()).trim(), w(ABOUT));
           assert.equal((await sheet.locator(".mk-hint").first().textContent()).trim(), w(HINT));
           // opt in: no agent is ticked until it is picked

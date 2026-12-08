@@ -92,12 +92,12 @@ func saveRemote(c remoteConf) error {
 func remoteAddr(raw string) (addr, key string, tailnet bool, err error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", "", false, errors.New("type the other magpie's address")
+		return "", "", false, errors.New("enter the other Pigeon instance's address")
 	}
 	raw = provider.WithScheme(raw, "https")
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" || u.Hostname() == "" {
-		return "", "", false, fmt.Errorf("%q isn't an address such as https://magpie.example.com", raw)
+		return "", "", false, fmt.Errorf("%q isn't an address such as https://pigeon.example.com", raw)
 	}
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return "", "", false, fmt.Errorf("the address is http:// or https://, not %s://", u.Scheme)
@@ -232,17 +232,18 @@ var remoteProbe = func(c remoteConf) error {
 	case resp.StatusCode == http.StatusSeeOther && remoteSignedIn(resp):
 		return nil
 	case resp.StatusCode == http.StatusUnauthorized:
-		return errors.New("that magpie turned the key away: use the key in the link it printed (PIGEON_WEB_KEY, or the k= in it)")
+		return errors.New("the other Pigeon instance rejected the key: use the key in the link it printed (PIGEON_WEB_KEY, or the k= in it)")
 	case resp.StatusCode == http.StatusForbidden:
-		return errors.New("that magpie doesn't let this computer in: add this computer's address to its allowed addresses")
+		return errors.New("the other Pigeon instance doesn't let this computer in: add this computer's address to its allowed addresses")
 	}
-	return fmt.Errorf("%s answered %s, not as a magpie page: check the address and port (pigeon web's is %d)", req.URL.Host, resp.Status, product.DefaultWebPort)
+	return fmt.Errorf("%s answered %s, not as a Pigeon page: check the address and port (pigeon web defaults to %d)", req.URL.Host, resp.Status, product.DefaultWebPort)
 }
 
-// remoteSignedIn: the answer sets magpie web's cookie.
+// remoteSignedIn recognizes the web sign-in cookie from Pigeon or an
+// older Magpie gateway.
 func remoteSignedIn(resp *http.Response) bool {
 	for _, c := range resp.Cookies() {
-		if strings.HasPrefix(c.Name, "magpie_web_") {
+		if strings.HasPrefix(c.Name, webCookiePrefix) || strings.HasPrefix(c.Name, "magpie_web_") {
 			return true
 		}
 	}
@@ -300,7 +301,7 @@ func remoteRoutes(mux *http.ServeMux, w Windows) {
 			}
 		}
 		if key == "" {
-			fail(rw, errors.New("type that magpie's key: the k= in the link it printed, or its PIGEON_WEB_KEY"))
+			fail(rw, errors.New("enter the other Pigeon instance's key: the k= in the link it printed, or its PIGEON_WEB_KEY"))
 			return
 		}
 		if err := CheckWebKey(key); err != nil {
@@ -309,7 +310,7 @@ func remoteRoutes(mux *http.ServeMux, w Windows) {
 		}
 		o, ok := w.(remoteOpener)
 		if !ok {
-			fail(rw, errors.New("only the app opens another magpie in a window"))
+			fail(rw, errors.New("open the other Pigeon instance in a window from the desktop app"))
 			return
 		}
 		c := remoteConf{URL: addr, Key: key}
@@ -322,7 +323,7 @@ func remoteRoutes(mux *http.ServeMux, w Windows) {
 			return
 		}
 		u, _ := url.Parse(addr)
-		o.OpenRemote(remoteLink(c), "magpie · "+u.Host)
+		o.OpenRemote(remoteLink(c), product.Name+" · "+u.Host)
 		writeJSON(rw, remoteJSON{URL: c.URL, HasKey: true, Tailnet: tailnet})
 	})
 	mux.HandleFunc("POST /api/remote/forget", func(rw http.ResponseWriter, r *http.Request) {

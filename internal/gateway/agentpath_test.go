@@ -20,7 +20,11 @@ func TestAgentInPath(t *testing.T) {
 	// package agent lists the agents (usage.Agents), and isn't linked here
 	was := usage.PluginAgents
 	usage.PluginAgents = func() []usage.Known {
-		return []usage.Known{{ID: "openbot", Names: []string{"openbot"}}, {ID: "opencode", Names: []string{"opencode"}, UA: []string{"opencode"}}}
+		return []usage.Known{
+			{ID: "openbot", Names: []string{"openbot"}},
+			{ID: "opencode", Names: []string{"opencode"}, UA: []string{"opencode"}},
+			{ID: "workbuddy-ai", Names: []string{"workbuddy-ai"}},
+		}
 	}
 	t.Cleanup(func() { usage.PluginAgents = was })
 	var seen *http.Request
@@ -30,6 +34,7 @@ func TestAgentInPath(t *testing.T) {
 		r := httptest.NewRequest("POST", "http://127.0.0.1:3425"+path, nil)
 		r.RemoteAddr = "127.0.0.1:50000"
 		r.Header.Set("User-Agent", "opencode/1.14.20 ai-sdk/provider-utils/3.0.20 runtime/bun/1.3.13")
+		r.Header.Set("Authorization", "Bearer "+Token)
 		h.ServeHTTP(httptest.NewRecorder(), r)
 		if seen == nil {
 			t.Fatalf("%s: not served", path)
@@ -48,6 +53,9 @@ func TestAgentInPath(t *testing.T) {
 	}
 	if got := agentOf(call("/v1/chat/completions")); got != "opencode" {
 		t.Errorf("without the path: agent %q, want opencode", got)
+	}
+	if r := call("/agent/workbuddy-ai/v1/chat/completions"); r.URL.Path != "/v1/chat/completions" || agentOf(r) != "workbuddy-ai" {
+		t.Errorf("WorkBuddy AI path: served at %q as %q", r.URL.Path, agentOf(r))
 	}
 	for _, p := range []string{"/agent/nobody/v1/models", "/agent//v1/models", "/agent/"} {
 		if r := call(p); r.URL.Path != p || agentOf(r) != "opencode" {

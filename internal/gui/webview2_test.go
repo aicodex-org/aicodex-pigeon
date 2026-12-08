@@ -31,7 +31,7 @@ func TestWebView2Missing(t *testing.T) {
 func TestWebView2Notice(t *testing.T) {
 	for _, lang := range []string{"en", "zh", "zh-TW", "ja", "de", "pt"} {
 		title, body := webView2Notice(lang)
-		if !strings.Contains(title, "WebView2") || !strings.Contains(body, "WebView2") {
+		if !strings.Contains(title, "Pigeon") || !strings.Contains(title, "WebView2") || !strings.Contains(body, "WebView2") {
 			t.Errorf("%s: doesn't name WebView2: %q / %q", lang, title, body)
 		}
 		if !strings.Contains(body, "https://developer.microsoft.com/microsoft-edge/webview2/") {
@@ -40,7 +40,7 @@ func TestWebView2Notice(t *testing.T) {
 		if !strings.Contains(body, "winget install Microsoft.EdgeWebView2Runtime") {
 			t.Errorf("%s: no winget command in %q", lang, body)
 		}
-		if !strings.Contains(body, "magpie web") || !strings.Contains(body, "magpie tui") {
+		if !strings.Contains(body, "pigeon web") || !strings.Contains(body, "pigeon tui") {
 			t.Errorf("%s: doesn't say what works without it: %q", lang, body)
 		}
 		if strings.Contains(body, "%!") {
@@ -53,7 +53,7 @@ func TestWebView2Notice(t *testing.T) {
 	if _, body := webView2Notice("zh"); !strings.Contains(body, "运行时") {
 		t.Errorf("zh isn't Chinese: %q", body)
 	}
-	if title, _ := webView2Notice("pt"); title != "magpie needs WebView2" {
+	if title, _ := webView2Notice("pt"); title != "Pigeon needs WebView2" {
 		t.Errorf("pt: %q, want English", title)
 	}
 }

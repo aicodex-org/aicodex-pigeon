@@ -535,12 +535,12 @@ func TestHubMCPSaysWhere(t *testing.T) {
 
 	// nothing set, this computer: as before
 	say, title, descs := whereReply(t, h, here)
-	if strings.Contains(say, "la-box") || title != "Magpie MCP hub" || strings.Join(descs, "|") != "Does fetch.|" {
+	if strings.Contains(say, "la-box") || title != "Pigeon MCP hub" || strings.Join(descs, "|") != "Does fetch.|" {
 		t.Fatalf("this computer, nothing set: %q %q %q", say, title, descs)
 	}
 	// nothing set, another computer: this computer's name
 	say, title, descs = whereReply(t, h, there, auth...)
-	if !strings.Contains(say, "This router: la-box.") || title != "Magpie MCP hub · la-box" || strings.Join(descs, "|") != "[la-box] Does fetch.|[la-box]" {
+	if !strings.Contains(say, "This router: la-box.") || title != "Pigeon MCP hub · la-box" || strings.Join(descs, "|") != "[la-box] Does fetch.|[la-box]" {
 		t.Fatalf("another computer, nothing set: %q %q %q", say, title, descs)
 	}
 	// the user's words, to every caller, one line and once
@@ -552,7 +552,7 @@ func TestHubMCPSaysWhere(t *testing.T) {
 		hdr  []string
 	}{{here, nil}, {there, auth}} {
 		say, title, descs = whereReply(t, h, c.addr, c.hdr...)
-		if !strings.Contains(say, "This router: Los Angeles (US).") || title != "Magpie MCP hub · Los Angeles (US)" || strings.Join(descs, "|") != "[Los Angeles (US)] Does fetch.|[Los Angeles (US)]" {
+		if !strings.Contains(say, "This router: Los Angeles (US).") || title != "Pigeon MCP hub · Los Angeles (US)" || strings.Join(descs, "|") != "[Los Angeles (US)] Does fetch.|[Los Angeles (US)]" {
 			t.Fatalf("%s, set: %q %q %q", c.addr, say, title, descs)
 		}
 	}

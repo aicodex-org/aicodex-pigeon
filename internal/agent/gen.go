@@ -198,6 +198,7 @@ func genBase(agent string) string {
 func catalogShown(agent string) (string, []provider.Entry) {
 	base, tok, marked := strings.Cut(agent, genListMark)
 	shown, _ := provider.CatalogFor(base)
+	shown = provider.DefaultAgentEntries(shown)
 	if !marked {
 		return base, shown
 	}
@@ -409,6 +410,7 @@ func Generate(req GenRequest) (GenResult, error) {
 	}
 	// the models asked for, each one magpie gives the agent
 	shown, _ := provider.CatalogFor(k.id)
+	shown = provider.DefaultAgentEntries(shown)
 	if len(shown) == 0 {
 		return GenResult{}, fmt.Errorf("%w %s yet: add a provider or subscription to it first", ErrGenNoModels, k.id)
 	}

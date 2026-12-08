@@ -11,12 +11,13 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
-const { strings } = require("./strings.cjs");
+const { strings, renderedStrings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const { I18N } = strings();
 const LANGS = ["en", "zh", "zh-TW", "ja", "de"];
-const tr = (lang, s) => (lang === "en" ? s : I18N[lang]?.[s] ?? s);
+const render = renderedStrings();
+const tr = (lang, s, vars) => render(s, lang, vars);
 const HOME = "/Users/tester";
 const ABOUT = "Search and read what was said in every agent's sessions on this computer: an earlier conversation, decision or fix, from Claude Code, Codex or any agent Magpie reads.";
 const HINT = "Pick the agents that may search and read what was said in your other sessions.";
@@ -42,7 +43,7 @@ function route(lang) {
     }
     if (url.pathname === "/api/library/market/servers") {
       return json({ items: [
-        { id: "magpie-sessions", name: "magpie-sessions", title: "Magpie Sessions", publisher: "Magpie", description: ABOUT, transport: "stdio", runs: "magpie", featured: true, optIn: true, have: "" },
+        { id: "magpie-sessions", name: "magpie-sessions", title: "Pigeon Sessions", publisher: "Pigeon", description: ABOUT, transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: "" },
         { id: "fetch", name: "fetch", title: "Fetch", description: "Read the web.", transport: "stdio", runs: "uvx", featured: true, have: "" },
       ] });
     }
@@ -78,7 +79,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await page.locator('#view-library .mk[data-market="mcp"] .mk-card[data-id="magpie-sessions"]').click();
           const sheet = page.locator("#modal .mk-sheet");
           await sheet.waitFor();
-          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Magpie Sessions");
+          assert.equal((await sheet.locator(".mk-name.big").textContent()).trim(), "Pigeon Sessions");
           const hints = await sheet.locator(".mk-hint").allTextContents();
           assert(hints.map((h) => h.trim()).includes(tr(lang, HINT)), hints.join(" | "));
           assert(!hints.some((h) => h.includes(tr(lang, IMAGES))), "not the image servers' hint");

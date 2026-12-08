@@ -19,11 +19,11 @@ const { watchSettingsReads, settingsDrawn, reach } = require("./reader.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
 const words = {
-  en: { name: "GPU rendering", sub: "Takes effect when magpie next starts", env: "Set by WEBKIT_DISABLE_COMPOSITING_MODE=0 in the environment; magpie leaves it as it is", on: "On", off: "Off" },
-  zh: { name: "GPU 渲染", sub: "magpie 下次启动时生效", env: "已由环境变量 WEBKIT_DISABLE_COMPOSITING_MODE=0 设置，magpie 不会改动", on: "开启", off: "关闭" },
-  "zh-TW": { name: "GPU 算繪", sub: "magpie 下次啟動時生效", env: "已由環境變數 WEBKIT_DISABLE_COMPOSITING_MODE=0 設定，magpie 不會更動", on: "開啟", off: "關閉" },
-  ja: { name: "GPU レンダリング", sub: "magpie の次回起動時に反映されます", env: "環境変数 WEBKIT_DISABLE_COMPOSITING_MODE=0 で設定されています。magpie は変更しません", on: "オン", off: "オフ" },
-  de: { name: "GPU-Rendering", sub: "Wirkt beim nächsten Start von magpie", env: "Durch WEBKIT_DISABLE_COMPOSITING_MODE=0 in der Umgebung gesetzt; magpie lässt es so", on: "An", off: "Aus" },
+  en: { name: "GPU rendering", sub: "Takes effect when Pigeon next starts", env: "Set by WEBKIT_DISABLE_COMPOSITING_MODE=0 in the environment; Pigeon leaves it as it is", on: "On", off: "Off" },
+  zh: { name: "GPU 渲染", sub: "Pigeon 下次启动时生效", env: "已由环境变量 WEBKIT_DISABLE_COMPOSITING_MODE=0 设置，Pigeon 不会改动", on: "开启", off: "关闭" },
+  "zh-TW": { name: "GPU 算繪", sub: "Pigeon 下次啟動時生效", env: "已由環境變數 WEBKIT_DISABLE_COMPOSITING_MODE=0 設定，Pigeon 不會更動", on: "開啟", off: "關閉" },
+  ja: { name: "GPU レンダリング", sub: "Pigeon の次回起動時に反映されます", env: "環境変数 WEBKIT_DISABLE_COMPOSITING_MODE=0 で設定されています。Pigeon は変更しません", on: "オン", off: "オフ" },
+  de: { name: "GPU-Rendering", sub: "Wirkt beim nächsten Start von Pigeon", env: "Durch WEBKIT_DISABLE_COMPOSITING_MODE=0 in der Umgebung gesetzt; Pigeon lässt es so", on: "An", off: "Aus" },
 };
 
 function serve(lang, web, posted, st) {

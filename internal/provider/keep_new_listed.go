@@ -12,13 +12,22 @@ import (
 // #1805). FetchNew's own rules hold: a list fetched is not asked again,
 // and one that failed waits newFetchRetry.
 func KeepNewListed(ctx context.Context) {
-	keepNewListed(ctx, NewListedEvery)
+	keepNewListed(ctx, NewListedEvery, newListedWake)
 }
 
 // NewListedEvery is how often KeepNewListed looks; a test shortens it.
 var NewListedEvery = time.Minute
 
-func keepNewListed(ctx context.Context, every time.Duration) {
+var newListedWake = make(chan struct{}, 1)
+
+func wakeNewListFetch() {
+	select {
+	case newListedWake <- struct{}{}:
+	default:
+	}
+}
+
+func keepNewListed(ctx context.Context, every time.Duration, wake <-chan struct{}) {
 	t := time.NewTimer(0)
 	defer t.Stop()
 	for {
@@ -26,6 +35,7 @@ func keepNewListed(ctx context.Context, every time.Duration) {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+		case <-wake:
 		}
 		if ctx.Err() != nil {
 			return

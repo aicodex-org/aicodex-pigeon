@@ -34,12 +34,15 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
+	"github.com/yetone/magpie/internal/access"
 	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/catalog"
 	"github.com/yetone/magpie/internal/edit"
@@ -104,17 +107,14 @@ func workbuddyBuild(id, name, dir string, aliases []string, app desktopApp) *Age
 		Dir: dir, Path: path,
 		detect: func() bool { return workbuddyHere(dir, path, app) },
 		Sync: func() error {
-			if !workbuddyWired(path) {
-				return nil
-			}
-			return write(true)
+			return buddyUpdate(path, id, true, place{}, true)
 		},
 		// its picker lists the models picked for it (#1508)
 		ListsModels: true,
 		Fields: []Field{{
 			Key: "provider", Label: "provider",
 			Get: func() string {
-				if workbuddyWired(path) {
+				if workbuddyWired(path, id) {
 					return magpieID
 				}
 				return ""
@@ -135,12 +135,20 @@ type workbuddyDoc struct {
 }
 
 func workbuddyRead(path string) (workbuddyDoc, error) {
-	var d workbuddyDoc
 	b, err := edit.Read(path)
-	if err != nil || len(bytes.TrimSpace(b)) == 0 {
-		return d, err
+	if err != nil {
+		return workbuddyDoc{}, err
 	}
-	if bytes.TrimSpace(b)[0] == '[' {
+	return workbuddyParse(b)
+}
+
+func workbuddyParse(b []byte) (workbuddyDoc, error) {
+	var d workbuddyDoc
+	b = bytes.TrimSpace(b)
+	if len(b) == 0 {
+		return d, nil
+	}
+	if b[0] == '[' {
 		return d, json.Unmarshal(b, &d.models)
 	}
 	if err := json.Unmarshal(b, &d.rest); err != nil {
@@ -156,11 +164,12 @@ func workbuddyRead(path string) (workbuddyDoc, error) {
 
 // workbuddyEntry is what magpie reads of an entry.
 type workbuddyEntry struct {
-	ID       string `json:"id"`
-	Vendor   string `json:"vendor"`
-	Disabled *bool  `json:"disabled"`
-	URL      string `json:"url"`
-	APIKey   string `json:"apiKey"`
+	ID       string          `json:"id"`
+	Vendor   string          `json:"vendor"`
+	Disabled *bool           `json:"disabled"`
+	URL      string          `json:"url"`
+	APIKey   string          `json:"-"`
+	RawKey   json.RawMessage `json:"apiKey"`
 	// MaxOutputTokens is the reply limit the entry has now: one typed in
 	// WorkBuddy's model settings stays (outputsKept)
 	MaxOutputTokens int `json:"maxOutputTokens"`
@@ -172,8 +181,48 @@ type workbuddyEntry struct {
 
 func workbuddyMine(raw json.RawMessage) (workbuddyEntry, bool) {
 	var e workbuddyEntry
-	return e, json.Unmarshal(raw, &e) == nil && e.Vendor == magpieID
+	err := json.Unmarshal(raw, &e)
+	if len(e.RawKey) > 0 && e.RawKey[0] == '"' {
+		_ = json.Unmarshal(e.RawKey, &e.APIKey)
+	}
+	return e, err == nil && e.Vendor == magpieID
 }
+
+func (e workbuddyEntry) encryptedKey() bool {
+	if strings.HasPrefix(e.APIKey, "WBEF1:") {
+		return true
+	}
+	if len(e.RawKey) == 0 || e.RawKey[0] != '{' {
+		return false
+	}
+	var envelope struct {
+		Encrypted int    `json:"$wbEncrypted"`
+		Envelope  string `json:"envelope"`
+		Scheme    string `json:"scheme"`
+	}
+	return json.Unmarshal(e.RawKey, &envelope) == nil && envelope.Encrypted == 1 && envelope.Envelope != "" &&
+		(envelope.Scheme == "" || envelope.Scheme == "asym-v1")
+}
+
+func buddyDesktop(agent string) bool { return agent == "workbuddy" || agent == "workbuddy-ai" }
+
+// Pigeon names the agent in its URL, so a WorkBuddy edit that changes the
+// vendor or encrypts the key still leaves the model recognizable.
+func buddyPigeonModel(e workbuddyEntry, agent string) bool {
+	if !buddyDesktop(agent) || e.ID == "" {
+		return false
+	}
+	if e.Vendor == "pigeon" {
+		return true
+	}
+	u, err := url.Parse(e.URL)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil &&
+		u.EscapedPath() == buddyPigeonPath(agent) && (!onAnotherMachine(e.URL) || e.URL == gateway.URL()+buddyPigeonPath(agent)) &&
+		(e.APIKey == gateway.Token || e.encryptedKey() || provider.IsAICodexGatewayRef(e.ID) && access.AgentKeySecret(e.APIKey) ||
+			e.APIKey != "" && e.APIKey == hereKey())
+}
+
+func buddyPigeonPath(agent string) string { return gateway.AgentPath + agent + "/v1/chat/completions" }
 
 // workbuddyPart is magpie's part of models.json, in one form whoever wrote
 // the file: magpie's entries, each with its keys sorted and without its
@@ -184,7 +233,7 @@ func workbuddyMine(raw json.RawMessage) (workbuddyEntry, bool) {
 // policy says so. Its own write is no change of magpie's, so its row is not
 // told to restart WorkBuddy for it. The file as it is when it can't be
 // read as models.json.
-func workbuddyPart(path string) string {
+func workbuddyPart(path, agent string) string {
 	d, err := workbuddyRead(path)
 	if err != nil {
 		c, _ := edit.Read(path)
@@ -192,7 +241,7 @@ func workbuddyPart(path string) string {
 	}
 	var b strings.Builder
 	for _, raw := range d.models {
-		if _, ok := workbuddyMine(raw); !ok {
+		if e, ok := workbuddyMine(raw); !ok && !buddyPigeonModel(e, agent) {
 			continue
 		}
 		var e map[string]any
@@ -208,9 +257,16 @@ func workbuddyPart(path string) string {
 }
 
 // workbuddyWired reports whether models.json has magpie's models.
-func workbuddyWired(path string) bool {
+func workbuddyWired(path, agent string) bool {
 	d, _ := workbuddyRead(path)
-	return slices.ContainsFunc(d.models, func(raw json.RawMessage) bool { _, ok := workbuddyMine(raw); return ok })
+	return d.wired(agent)
+}
+
+func (d workbuddyDoc) wired(agent string) bool {
+	return slices.ContainsFunc(d.models, func(raw json.RawMessage) bool {
+		e, ok := workbuddyMine(raw)
+		return ok || buddyPigeonModel(e, agent)
+	})
 }
 
 // workbuddyWrite puts magpie's models into models.json (on) or takes them
@@ -226,34 +282,76 @@ func workbuddyWrite(path string, on bool) error { return buddyWrite(path, "workb
 // one, and {"models":[…]} for CodeBuddy Code, as its docs give it.
 func buddyWrite(path, agent string, on bool) error { return buddyWriteAt(path, agent, on, place{}) }
 
+var buddyWriteMu sync.Mutex
+
 // buddyWriteAt is buddyWrite for the agent at a place. One in a WSL distro
 // (where.base set) is written the gateway as the distro reaches it, with the
 // key it takes from there, at every write: its address is the distro's
 // view of Windows, which moves, so it is never kept as a magpie of the
 // user's on another machine.
 func buddyWriteAt(path, agent string, on bool, where place) error {
-	away := where.base != nil
+	return buddyUpdate(path, agent, on, where, false)
+}
+
+func buddyUpdate(path, agent string, on bool, where place, syncing bool) error {
+	buddyWriteMu.Lock()
+	defer buddyWriteMu.Unlock()
 	d, err := workbuddyRead(path)
 	if err != nil {
 		return err
 	}
-	if d.rest == nil && d.models == nil && agent != "workbuddy" && agent != "workbuddy-ai" {
+	var models []catalog.Model
+	var opts buddyWriteOptions
+	ordinary := on
+	if buddyDesktop(agent) && where.base == nil {
+		key, err := access.AgentKey(agent)
+		if err != nil {
+			return err
+		}
+		wired := d.wired(agent)
+		if syncing && !wired {
+			return nil
+		}
+		if key.ID != "" {
+			if on && wired {
+				return syncWorkBuddyEnterprise(path, agent, key)
+			}
+			if err := access.DeleteAgentKey(agent); err != nil {
+				return err
+			}
+		} else if syncing && !d.hasWorkBuddyOrdinary(agent) {
+			// A revoked enterprise-only connection does not turn into
+			// ordinary Pigeon wiring when the model catalog next syncs.
+			ordinary = false
+		}
+	}
+	if ordinary {
+		models = sharedModels(agent)
+	}
+	return buddyWriteDoc(path, agent, on, where, d, models, opts)
+}
+
+type buddyWriteOptions struct {
+	base, enterpriseKey string
+	enterpriseModels    map[string]bool
+	keepUnavailable     map[string]bool
+	write               func([]byte) error
+}
+
+// buddyWriteDoc rebuilds the catalog while keeping entries WorkBuddy owns.
+// Handoff uses a fresh snapshot of the document and backs it up before commit.
+func buddyWriteDoc(path, agent string, on bool, where place, d workbuddyDoc, models []catalog.Model, opts buddyWriteOptions) error {
+	away := where.base != nil
+	base := cmp.Or(opts.base, gateway.URL())
+	localURL := base + buddyPigeonPath(agent)
+	if d.rest == nil && d.models == nil && !buddyDesktop(agent) {
 		d.rest = map[string]json.RawMessage{}
 	}
 	// the keys magpie's models are asked with: the gateway's, or that of a
 	// magpie on another machine the user pointed them at
-	keys := map[string]bool{gateway.TokenFor(agent): true, agentKey(agent): true}
+	keys := buddyModelKeys(d, gateway.TokenFor(agent), agentKey(agent))
 	if away {
 		keys[agentKeyAt(agent, where.gw())] = true
-	}
-	for _, raw := range d.models {
-		if e, ok := workbuddyMine(raw); ok && e.APIKey != "" {
-			keys[e.APIKey] = true
-		}
-	}
-	var models []catalog.Model
-	if on {
-		models = sharedModels(agent)
 	}
 	// the model each entry is, by the id it has now: magpie's catalog id,
 	// or the name it was given as its id (buddyIDs) under this Provider in
@@ -292,22 +390,48 @@ func buddyWriteAt(path, agent string, on bool, where place) error {
 	off := map[string]bool{}
 	effort := map[string]string{} // the default effort each model was given in WorkBuddy, "" for its Auto
 	haveOut := map[string]int{}   // the reply limit each model has in the file now
-	var remote, remoteKey string
+	var remote string
+	var remoteKey json.RawMessage
+	var remotePigeon bool
 	at := -1 // where magpie's were, which they keep
 	for _, raw := range d.models {
 		e, ok := workbuddyMine(raw)
 		// WorkBuddy's model settings save an edited entry under the vendor
 		// of the provider it matches, "Custom" for magpie's: still magpie's
 		// model by its key, which a sync must not add a second time
-		if !ok && e.ID != "" && keys[e.APIKey] {
+		pigeon := buddyPigeonModel(e, agent)
+		if !ok && e.ID != "" && (keys[e.APIKey] || pigeon) {
 			ok = true
+		}
+		if pigeon && opts.keepUnavailable[e.ID] {
+			if e.URL != localURL || e.APIKey != opts.enterpriseKey && !e.encryptedKey() {
+				var row map[string]any
+				if err := json.Unmarshal(raw, &row); err != nil {
+					return err
+				}
+				row["url"] = localURL
+				if !e.encryptedKey() {
+					row["apiKey"] = opts.enterpriseKey
+				}
+				updated, err := json.Marshal(row)
+				if err != nil {
+					return err
+				}
+				raw = updated
+			}
+			kept = append(kept, raw)
+			continue
 		}
 		if ok {
 			if at < 0 {
 				at = len(kept)
 			}
-			if !away && remote == "" && onAnotherMachine(e.URL) {
-				remote, remoteKey = e.URL, e.APIKey
+			if !away && remote == "" && !provider.IsAICodexGatewayRef(e.ID) && onAnotherMachine(e.URL) && e.URL != localURL {
+				remote = e.URL
+				if e.APIKey != "" || e.encryptedKey() {
+					remoteKey = e.RawKey
+				}
+				remotePigeon = pigeon
 			}
 			ours = append(ours, e.ID)
 			m := modelOf(e.ID)
@@ -328,7 +452,21 @@ func buddyWriteAt(path, agent string, on bool, where place) error {
 	var add []json.RawMessage
 	var ids []string
 	if on {
-		idOf := buddyIDs(agent, models, away || remote != "")
+		nameID := buddyIDs(agent, models, away || remote != "")
+		idOf := func(m catalog.Model) string {
+			if opts.enterpriseModels[m.ID] {
+				return m.ID
+			}
+			return nameID(m)
+		}
+		if opts.write != nil {
+			for _, raw := range kept {
+				e, _ := workbuddyMine(raw)
+				if e.ID != "" && slices.ContainsFunc(models, func(m catalog.Model) bool { return idOf(m) == e.ID }) {
+					return errWorkBuddyModelConflict
+				}
+			}
+		}
 		// a reply limit typed into the file stays; magpie's is put where
 		// the user set none (outputsKept)
 		wantOut := map[string]int{}
@@ -338,8 +476,18 @@ func buddyWriteAt(path, agent string, on bool, where place) error {
 			}
 		}
 		keptOut := outputsKept(path, wantOut, haveOut)
+		localPigeon := buddyDesktop(agent) && !away && remote == ""
+		localKey := ""
+		if localPigeon {
+			localKey = keyAt(base)
+		}
 		for _, m := range models {
 			e := buddyModel(agent, idOf(m), m.Name, m.Context, keptOut[m.ID], m.Images, m.Efforts)
+			if localPigeon {
+				e["vendor"] = "pigeon"
+				e["url"] = localURL
+				e["apiKey"] = localKey
+			}
 			if off[m.ID] {
 				e["disabled"] = true
 			}
@@ -359,9 +507,15 @@ func buddyWriteAt(path, agent string, on bool, where place) error {
 			}
 			if remote != "" {
 				e["url"] = remote
-				if remoteKey != "" {
+				if remotePigeon {
+					e["vendor"] = "pigeon"
+				}
+				if len(remoteKey) > 0 {
 					e["apiKey"] = remoteKey
 				}
+			}
+			if opts.enterpriseModels[m.ID] {
+				e["vendor"], e["url"], e["apiKey"] = "pigeon", localURL, opts.enterpriseKey
 			}
 			b, err := json.Marshal(e)
 			if err != nil {
@@ -402,7 +556,24 @@ func buddyWriteAt(path, agent string, on bool, where place) error {
 	if err != nil {
 		return err
 	}
-	return edit.WriteAtomic(path, append(b, '\n'))
+	b = append(b, '\n')
+	if opts.write != nil {
+		return opts.write(b)
+	}
+	return edit.WriteAtomic(path, b)
+}
+
+func buddyModelKeys(d workbuddyDoc, keys ...string) map[string]bool {
+	m := make(map[string]bool, len(keys))
+	for _, key := range keys {
+		m[key] = true
+	}
+	for _, raw := range d.models {
+		if e, ok := workbuddyMine(raw); ok && e.APIKey != "" {
+			m[e.APIKey] = true
+		}
+	}
+	return m
 }
 
 // buddyIDs is the id each of models is written under in the agent's

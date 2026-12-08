@@ -230,7 +230,7 @@ func (s *Server) toolsMCPServe(r *http.Request, m mcpMessage, one string, served
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "magpie-tools", "title": "Magpie Plugin Tools", "version": Version},
+			"serverInfo":      map[string]any{"name": "magpie-tools", "title": toolsMCPTitle, "version": Version},
 			"instructions":    say,
 		}, nil
 	case "ping":

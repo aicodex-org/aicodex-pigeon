@@ -66,15 +66,15 @@ function fixture(lang, guide) {
 }
 
 const W = {
-  en: { pick: "None of magpie's models is left in Grok Build's model list: pick one, then connect Grok Build" },
-  zh: { pick: "magpie 的模型都不在 Grok Build 的模型列表里：先选一个，再接入 Grok Build" },
+  en: { pick: "None of Pigeon's models is left in Grok Build's model list: pick one, then connect Grok Build" },
+  zh: { pick: "Pigeon 的模型都不在 Grok Build 的模型列表里：先选一个，再接入 Grok Build" },
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const lang of ["en", "zh"]) {
     for (const [width, guide] of [[1000, false], [560, false], [1000, true]]) {
       test(`${engine} ${lang} ${width}${guide ? " Get started" : ""}: a switched-off agent with every model hidden opens its list to pick one`, async (t) => {
-        const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+        const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
         const page = await browser.newPage({ viewport: { width, height: 700 } });
         page.setDefaultTimeout(5000);
         page.setDefaultNavigationTimeout(60000);

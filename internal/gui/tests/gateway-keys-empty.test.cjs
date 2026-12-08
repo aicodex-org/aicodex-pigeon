@@ -9,6 +9,7 @@ const { fixture } = require("./fixtures/caller-keys.cjs");
 // Recent calls says it has none: muted, small, inset. So is a list that
 // can't be read, and the page's next redraw keeps saying so.
 const NONE = { en: "No gateway keys yet", zh: "尚无网关密钥", "zh-TW": "尚無閘道金鑰", ja: "ゲートウェイキーはまだありません", de: "Noch keine Zugangsschlüssel" };
+const browserChannel = process.env.PLAYWRIGHT_CHANNEL || "chromium";
 
 const look = (page) => page.evaluate(() => {
   const none = document.querySelector("#gatewayKeys .none");
@@ -30,10 +31,20 @@ const look = (page) => page.evaluate(() => {
 });
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
+  test(`${engine}: local enterprise clients can add a gateway key with sharing off`, async (t) => {
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: browserChannel }));
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width: 860, height: 720 } });
+    await page.route("**/*", fixture("en", "light", [], { lan: false, web: true, keys: [], aicodexGateway: { configured: true, modelCount: 1 } }));
+    await page.goto("http://magpie.test/?view=gateway");
+    await page.locator("#addGatewayKey").waitFor();
+    assert.equal(await page.locator("#gatewayKeysOff").isVisible(), false);
+    assert.equal(await page.locator("#addGatewayKey").isEnabled(), true);
+  });
   for (const lang of ["en", "zh", "zh-TW", "ja", "de"]) {
     for (const theme of ["light", "dark"]) {
       test(`${engine} ${lang} ${theme}: no gateway key is said like the page's other empty lists`, async (t) => {
-        const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+        const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: browserChannel }));
         t.after(() => browser.close());
         const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", colorScheme: theme })).newPage();
         page.setDefaultTimeout(6000);
@@ -58,7 +69,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
   }
 
   test(`${engine}: a gateway key list that can't be read says so in its card, past a redraw`, async (t) => {
-    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: browserChannel }));
     t.after(() => browser.close());
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage();
     page.setDefaultTimeout(6000);
@@ -78,7 +89,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
   });
 
   test(`${engine}: a gateway key list read before stays when a later read fails`, async (t) => {
-    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: browserChannel }));
     t.after(() => browser.close());
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" })).newPage();
     page.setDefaultTimeout(6000);

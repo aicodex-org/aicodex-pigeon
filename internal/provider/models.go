@@ -62,6 +62,10 @@ func (p Provider) listed() []catalog.Model {
 		// the ids added by hand alone (Exposed)
 		return nil
 	}
+	if p.IsAICodexGateway() {
+		models, _, _ := p.aicodexLive()
+		return models
+	}
 	signedIn := p.Account != nil && p.Account.models != nil
 	var known []catalog.Model
 	if signedIn {
@@ -278,6 +282,9 @@ func (p Provider) Listed() (time.Time, bool) {
 // onto it left its own last list under the same id. A preset with no list
 // ignores old fetched models too, unless a region or explicit URL lists them.
 func (p Provider) live() ([]catalog.Model, time.Time, bool) {
+	if p.IsAICodexGateway() {
+		return p.aicodexLive()
+	}
 	if !p.lists() {
 		return nil, time.Time{}, false
 	}
@@ -294,6 +301,17 @@ func (p Provider) live() ([]catalog.Model, time.Time, bool) {
 // model, asked for each of a list's, reads instead of the whole list.
 // They are the list read, not a copy: a caller only reads them.
 func (p Provider) liveByID(model string) []catalog.Model {
+	if p.IsAICodexGateway() {
+		ms, _, _ := p.live()
+		own := p.OwnModelID(model)
+		for _, m := range ms {
+			if m.ID == own {
+				m.ID = model
+				return []catalog.Model{m}
+			}
+		}
+		return nil
+	}
 	if !p.lists() {
 		return nil
 	}
@@ -436,6 +454,10 @@ func (p Provider) RefetchTaking(ctx context.Context) (ms []catalog.Model, droppe
 // (none for an account's, a plugin's or a decision-only provider's).
 func (p Provider) refetch(ctx context.Context) ([]catalog.Model, []string, map[string]bool, error) {
 	ctx = p.ownRequests(ctx, probelog.KindList)
+	if p.IsAICodexGateway() {
+		ms, err := p.fetchAICodexModels(ctx)
+		return ms, nil, nil, err
+	}
 	if p.IsPlugin() {
 		// its plugin's list, read again: a pick it had and has no more
 		// goes as a built-in's does (plugin_relist.go)
@@ -605,6 +627,9 @@ func (p Provider) fetchList(ctx context.Context) ([]catalog.Model, error) {
 		return nil, ErrListOff
 	}
 	ctx = p.ownRequests(p.Via(ctx), probelog.KindList)
+	if p.IsAICodexGateway() {
+		return p.fetchAICodexModels(ctx)
+	}
 	if p.DecideOnly() {
 		return p.fetchDecide(ctx)
 	}
@@ -681,6 +706,9 @@ func (p Provider) List(ctx context.Context) ([]catalog.Model, error) {
 // ListAll is List with the models served on an API of their own kept:
 // embedding and rerank models, tagged Serves.
 func (p Provider) ListAll(ctx context.Context) ([]catalog.Model, error) {
+	if p.IsAICodexGateway() {
+		return p.listAICodexDraft(ctx)
+	}
 	if p.ListsOff() {
 		return nil, ErrListOff
 	}
@@ -922,11 +950,11 @@ func newDue(ps []Provider) (due, skipped []newFetch) {
 			continue
 		}
 		decide := p.decideListDue()
-		if !decide && (p.Account == nil || !p.Ready()) {
+		if !decide && (!p.Ready() || p.Account == nil && !p.IsAICodexGateway()) {
 			continue
 		}
 		// a plugin's accounts were listed with the plugin's providers
-		if _, ok := p.Listed(); ok && !decide {
+		if !decide && newListUsable(p) {
 			continue
 		}
 		// one that acts only when asked lists its models on its sign-in
@@ -952,7 +980,7 @@ func fetchDue(ctx context.Context, due []newFetch, timeout time.Duration) (faile
 		}
 		p := f.p
 		// listed since by another's fetch, as a plugin's accounts are
-		if _, ok := p.Listed(); ok && !f.decide {
+		if !f.decide && newListUsable(p) {
 			continue
 		}
 		newFetches.m[p.ID] = time.Now()
@@ -970,6 +998,13 @@ func fetchDue(ctx context.Context, due []newFetch, timeout time.Duration) (faile
 		cancel()
 	}
 	return failed
+}
+
+// newListUsable reports when the background worker can skip a known list.
+// Enterprise entitlement lists are renewed before their expiry.
+func newListUsable(p Provider) bool {
+	at, ok := p.Listed()
+	return ok && (!p.IsAICodexGateway() || time.Since(at) < aicodexListRenew)
 }
 
 // a fetched list: every endpoint's models merged, the base kept for
@@ -2004,6 +2039,14 @@ func (p Provider) Exposed() []catalog.Model {
 func (p Provider) ExposedOf(avail []catalog.Model) []catalog.Model {
 	if p.ServesNone() || p.waitsForPicks() {
 		return nil
+	}
+	if p.IsAICodexGateway() {
+		if len(p.Models) == 0 {
+			return avail
+		}
+		return slices.DeleteFunc(slices.Clone(avail), func(m catalog.Model) bool {
+			return !slices.Contains(p.Models, m.ID)
+		})
 	}
 	byID := make(map[string]catalog.Model, len(avail))
 	for _, m := range avail {
@@ -4148,8 +4191,15 @@ func groupsKeeping(entries []Entry) map[string][]Group {
 		return nil
 	}
 	out := map[string][]Group{}
-	for _, g := range groupsIn(entries) {
-		if !g.Unlists || g.Hidden || g.Disabled {
+	all := groupsIn(entries)
+	enterprise := slices.ContainsFunc(entries, func(e Entry) bool {
+		return e.Provider != nil && e.Provider.IsAICodexGateway()
+	})
+	for _, g := range all {
+		if !g.Unlists || g.Hidden || g.Disabled || g.HasAICodexMembers(nil) {
+			continue
+		}
+		if enterprise && g.HasAICodexMembers(membersIn(entries, all, g)) {
 			continue
 		}
 		for _, id := range g.Members {
@@ -4584,6 +4634,9 @@ func resolveIn(entries []Entry, id string) (Provider, string, bool) {
 	// one looked past was most of a group's members resolved (membersIn)
 	for i := range entries {
 		if e := &entries[i]; e.ID == id {
+			if e.Provider.IsAICodexGateway() && !e.Provider.AICodexModelAuthorized(e.Model) {
+				return Provider{}, "", false
+			}
 			return *e.Provider, e.Model, true
 		}
 	}
@@ -4591,6 +4644,9 @@ func resolveIn(entries []Entry, id string) (Provider, string, bool) {
 		// the providers a request holds (All): an agent's value of a
 		// model not listed lands here
 		if p := lookIn(sharedAll(), pid); p != nil {
+			if p.IsAICodexGateway() && !p.AICodexModelAuthorized(model) {
+				return Provider{}, "", false
+			}
 			if p.On() && !p.ServesNone() {
 				return p.clone(), model, true
 			}
@@ -4607,7 +4663,7 @@ func resolveIn(entries []Entry, id string) (Provider, string, bool) {
 		}
 	}
 	for i := range entries {
-		if e := &entries[i]; e.Model == id {
+		if e := &entries[i]; e.Model == id && !e.Provider.IsAICodexGateway() {
 			return *e.Provider, e.Model, true // the first that serves it
 		}
 	}
@@ -4617,7 +4673,7 @@ func resolveIn(entries []Entry, id string) (Provider, string, bool) {
 	// value no entry has (an agent's bare "gpt-5.5"), every provider's whole
 	// list was 835 MB of a live magpie's 33 GB in 53 minutes
 	for _, p := range heldOf("listed", func() map[string][]*Provider { return keptOf("listed", listedBy) })[id] {
-		if !p.OnlyDecides(id) {
+		if !p.IsAICodexGateway() && !p.OnlyDecides(id) {
 			found = append(found, *p)
 		}
 	}

@@ -64,9 +64,9 @@ func httpsNow() httpsState {
 	return s
 }
 
-var errFarPage = errors.New("this page is open from another computer, and HTTPS changes how it is reached: turn it on or off from the computer magpie runs on")
+var errFarPage = errors.New("this page is open from another computer, and HTTPS changes how it is reached: turn it on or off from the computer Pigeon runs on")
 
-var errFarTrust = errors.New("this page is open from another computer: trust magpie on the computer it runs on, from there")
+var errFarTrust = errors.New("this page is open from another computer: trust Pigeon on the computer it runs on, from there")
 
 func httpsRoutes(mux *http.ServeMux, w Windows) {
 	mux.HandleFunc("GET /api/settings/https", func(rw http.ResponseWriter, r *http.Request) {

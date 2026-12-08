@@ -726,8 +726,9 @@ var trayEgress = func() egress.Result {
 // It is in lang, magpie's language as the tray menu's is (yi_time on
 // Discord: in English on a Windows magpie set to Chinese).
 func trayIdleTip(lang string, t usage.Totals, currency string, rate float64) string {
+	brand := trayText(lang, "magpie") + "\n"
 	if t.Calls == 0 {
-		return "magpie\n" + trayText(lang, "Today: no requests yet")
+		return brand + trayText(lang, "Today: no requests yet")
 	}
 	line := trayText(lang, "Today: %s", trayTokens(lang, t)) + "\n"
 	if t.Cost > 0 {
@@ -741,7 +742,7 @@ func trayIdleTip(lang string, t usage.Totals, currency string, rate float64) str
 	if t.Calls == 1 {
 		n = "%d request"
 	}
-	return "magpie\n" + line + trayText(lang, n, t.Calls)
+	return brand + line + trayText(lang, n, t.Calls)
 }
 
 // trayChineseUnits is Settings' 万/亿 choice, read when a count is said.

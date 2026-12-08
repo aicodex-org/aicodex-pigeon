@@ -157,6 +157,9 @@ func customIDs() map[string]bool {
 // installed plugin's, signed in or not: a provider of the user's own never
 // takes it, or it would hide that subscription once signed in.
 func subscriptionID(id string) bool {
+	if id == AICodexGatewayID {
+		return true
+	}
 	if slices.Contains(accountIDs, id) {
 		return true
 	}
@@ -1232,6 +1235,9 @@ func (p Provider) Do(client *http.Client, req *http.Request) (*http.Response, er
 var SendsThroughPlugin func(id string, req *http.Request) func(*http.Response, error)
 
 func (p Provider) do(client *http.Client, req *http.Request) (*http.Response, error) {
+	if p.IsAICodexGateway() {
+		return p.sendAICodexInference(client, req)
+	}
 	if p.Account != nil && p.Account.transport != nil {
 		if SendsThroughPlugin == nil {
 			return p.Account.transport(req)

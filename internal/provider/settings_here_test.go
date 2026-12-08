@@ -19,7 +19,10 @@ var (
 		"Chat", "Responses", "Anthropic", "Gemini", "GeminiFilled", "Decide", "BaseAPI", "ModelsURL", "MediaURL", "MediaAPI", "Addresses",
 		"AuthHeader", "ClientCert", "ClientKey", "ServerCA", "ServerPin", "ZhipuTeam", "Vertex",
 	}
-	hereFields = []string{"KeepLogin", "KeepLoginAs", "SwitchOnly", "AutoSwitch", "AutoSwitchSet", "RestartApp", "KeepSelf", "ThisDevice", "Account", "CapsPassed"}
+	hereFields = []string{
+		"KeepLogin", "KeepLoginAs", "SwitchOnly", "AutoSwitch", "AutoSwitchSet", "RestartApp", "KeepSelf", "ThisDevice", "Account", "CapsPassed",
+		"AICodexServer", // its entire sign-in provider is marked ThisDevice
+	}
 )
 
 // Every field of Provider is either a setting, kept on each computer when

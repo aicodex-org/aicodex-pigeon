@@ -14,7 +14,7 @@ const words = {
   ja: ["問題を報告", "情報をコピーしました。返信に貼り付けてください"],
   de: ["Problem melden", "Angaben kopiert. Fügen Sie sie in Ihre Antwort ein"],
 };
-const block = "magpie 0.1.9\nOS: macOS 26.2\nArch: arm64\nOpened in: app";
+const block = "Pigeon 0.1.9\nOS: macOS 26.2\nArch: arm64\nOpened in: app";
 const post = "https://x.com/magpie_router/status/2119861020978188499";
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -42,7 +42,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(events.find((e) => e.action === "clipboard").body.text, block);
         const opened = events.find((e) => e.action === "open");
         assert.equal(opened.body.url, post);
-        assert.equal(opened.body.url.includes(encodeURIComponent("magpie 0.1.9")), false);
+        assert.equal(opened.body.url.includes(encodeURIComponent("Pigeon 0.1.9")), false);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "About wider than the window");
         assert.deepEqual(errors, []);
       });

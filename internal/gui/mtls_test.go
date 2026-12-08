@@ -69,7 +69,7 @@ func TestSettingsMTLSIssueRevoke(t *testing.T) {
 	if code != 200 || len(s.MTLSCerts) != 1 || s.MTLSCerts[0].Name != "laptop" || s.MTLSSaved == "" {
 		t.Fatalf("issue: %d %s", code, out)
 	}
-	dir := filepath.Join(h, "Downloads", "magpie-laptop")
+	dir := filepath.Join(h, "Downloads", "pigeon-laptop")
 	for _, f := range []string{"client.pem", "client-key.pem", "ca.pem"} {
 		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
 			t.Fatalf("not saved: %v", err)
@@ -108,7 +108,7 @@ func TestSettingsMTLSPageLockout(t *testing.T) {
 		t.Fatal("not issued")
 	}
 	serial := s.MTLSCerts[0].Serial
-	leaf := leafFile(t, filepath.Join(h, "Downloads", "magpie-phone", "client.pem"))
+	leaf := leafFile(t, filepath.Join(h, "Downloads", "pigeon-phone", "client.pem"))
 	web := mtlsMux(t, webHost{})
 
 	far := mtlsReq("/api/settings/mtls", `{"on":true}`)
@@ -164,18 +164,18 @@ func TestProviderSaveClientCert(t *testing.T) {
 		return w.Code, w.Body.String()
 	}
 	base := `{"id":"home","name":"Home","key":"k","chat":"https://home.example:3425/v1","icon":"generic"`
-	certs := `"clientCert":"~/Downloads/magpie-laptop/client.pem","clientKey":"~/Downloads/magpie-laptop/client-key.pem","serverCA":"~/Downloads/magpie-laptop/ca.pem"`
+	certs := `"clientCert":"~/Downloads/pigeon-laptop/client.pem","clientKey":"~/Downloads/pigeon-laptop/client-key.pem","serverCA":"~/Downloads/pigeon-laptop/ca.pem"`
 	if code, out := post(base + `,"new":true,` + certs + `}`); code != 200 {
 		t.Fatalf("%d %s", code, out)
 	}
 	p, _ := provider.Find("home")
-	if p.ClientCert != filepath.Join(h, "Downloads", "magpie-laptop", "client.pem") || p.ServerCA == "" {
+	if p.ClientCert != filepath.Join(h, "Downloads", "pigeon-laptop", "client.pem") || p.ServerCA == "" {
 		t.Fatalf("saved %q %q", p.ClientCert, p.ServerCA)
 	}
 	info := providerInfo(*p, nil)
 	// shown with the system's separator: "~\Downloads\…" on Windows,
 	// which CertPath reads back the same (#5928)
-	if want := "~" + string(filepath.Separator) + filepath.Join("Downloads", "magpie-laptop", "client.pem"); !info.TakesClientCert || info.ClientCert != want {
+	if want := "~" + string(filepath.Separator) + filepath.Join("Downloads", "pigeon-laptop", "client.pem"); !info.TakesClientCert || info.ClientCert != want {
 		t.Fatalf("shown %v %q", info.TakesClientCert, info.ClientCert)
 	}
 	if back, err := provider.CertPath(info.ClientCert); err != nil || back != p.ClientCert {

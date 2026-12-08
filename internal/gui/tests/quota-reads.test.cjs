@@ -90,7 +90,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           await opts.first().waitFor();
           assert.equal((await row.locator(".name").textContent()).trim(), name);
           const sub = (await row.locator(".sub").textContent()).trim();
-          assert(sub.includes("magpie quota"), "the sub says what counts as asking: " + sub);
+          assert(sub.includes("pigeon quota"), "the sub says what counts as asking: " + sub);
           if (lang !== "en") assert(!sub.startsWith("When I ask"), lang + " sub not translated");
           assert.deepEqual((await opts.allTextContents()).map((s) => s.trim()), [auto, asked]);
           assert.equal(await opts.nth(0).evaluate((b) => b.classList.contains("on")), true, "Automatic by default");

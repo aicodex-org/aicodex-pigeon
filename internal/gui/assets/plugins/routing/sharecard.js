@@ -3,7 +3,7 @@
 // 的截图): a card drawn on a canvas in the window's own colours, light or
 // dark, with the bird, what routing saved and how much less, the period,
 // its days drawn (spent against each group's priciest member, the room
-// between them soft green), the groups that saved most, and usemagpie.ai.
+// between them soft green), the groups that saved most, and Pigeon's project link.
 // Share copies it at once and opens a sheet with the picture, Copy image
 // and Save image. The window's webview can't put a picture on the
 // clipboard, so magpie does (POST /api/image, pageimage.go); in magpie web
@@ -12,6 +12,7 @@
 // saved.js calls savedShare from Share.
 (() => {
   const W = 1200, H = 630, SCALE = 2;
+  const PIGEON_PROJECT = "github.com/aicodex-org/aicodex-pigeon";
   // the card's frame, and the content's edges inside it
   const FRAME = 24, L = 72, R = W - 72;
   // in Settings' currency, as the card says it (saved.js)
@@ -92,7 +93,7 @@
     ctx.strokeStyle = c.line;
     ctx.stroke();
 
-    // the bird and magpie, the period at the right
+    // the Pigeon brand, with the period at the right
     const d = document.getElementById("bird")?.getAttribute("d");
     if (d) {
       ctx.save();
@@ -103,7 +104,7 @@
       ctx.restore();
     }
     font(26, 600);
-    text("magpie", L + (d ? 48 : 0), 90, c.fg);
+    text(t("Pigeon"), L + (d ? 48 : 0), 90, c.fg);
     font(20);
     text(when, R, 89, c.muted, "right");
 
@@ -213,7 +214,7 @@
     ctx.lineTo(R, 546.5);
     ctx.stroke();
     font(19, 500);
-    text("usemagpie.ai", L, 584, c.muted);
+    text(PIGEON_PROJECT, L, 584, c.muted);
     canvas.said = said;
     return canvas;
   }
@@ -240,12 +241,12 @@
     const canvas = savedCard(s, when);
     savedCard.said = canvas.said;
     const png = pngOf(canvas);
-    const name = "magpie-saved-" + new Date().toISOString().slice(0, 10);
+    const name = "pigeon-saved-" + new Date().toISOString().slice(0, 10);
     const ed = el("div", "editor sv-sheet");
     const head = el("div", "ehead");
     head.append(el("b", "", t("Share what routing saved")));
     const pic = el("img", "sv-pic");
-    pic.alt = text;
+    pic.alt = text + " https://" + PIGEON_PROJECT;
     pic.width = W;
     pic.height = H;
     png.then((b) => {

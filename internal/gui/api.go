@@ -249,6 +249,15 @@ type agentJSON struct {
 	Drift *agent.Drift `json:"drift,omitempty"`
 	// Wired: magpie is in its config, which its menu's Disconnect takes out
 	Wired bool `json:"wired,omitempty"`
+	// Magpie ownership and a backed-up handoff when this agent supports it.
+	ManagedByMagpie bool `json:"managedByMagpie,omitempty"`
+	MagpieHandoff   bool `json:"magpieHandoff,omitempty"`
+	// EnterpriseConnect opens local model selection and scoped key setup.
+	EnterpriseConnect bool   `json:"enterpriseConnect,omitempty"`
+	EnterpriseModels  int    `json:"enterpriseModels,omitempty"`
+	EnterpriseBeside  bool   `json:"enterpriseBeside,omitempty"`
+	EnterpriseOnly    bool   `json:"enterpriseOnly,omitempty"`
+	EnterpriseLaunch  string `json:"enterpriseLaunch,omitempty"`
 	// Import: an app that takes magpie by its own link (Cindy), and
 	// whether it has magpie already; omitted when the app has no status reader
 	Import string `json:"import,omitempty"`
@@ -424,6 +433,9 @@ type stateJSON struct {
 	// started card's first step ("add a model source") is done once
 	// there is one, agents found or not
 	Served int `json:"served"`
+	// AgentModelNotice explains an existing model source when an Agent has
+	// no model it can use with automatic wiring. It is translated in the page.
+	AgentModelNotice string `json:"agentModelNotice,omitempty"`
 	// GatewayOther is a magpie of another version serving the gateway in
 	// this one's place, which the Agents page says (gateway_older.go)
 	GatewayOther *gatewaySkew `json:"gatewayOther,omitempty"`
@@ -1947,7 +1959,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		}
 		var how *agent.Connection
 		var linked agent.Linked
-		if act := r.PathValue("action"); act == "connect" || act == "disconnect" {
+		if act := r.PathValue("action"); act == "connect" || act == "handoff" || act == "disconnect" {
 			linked = agent.LinkedOf(a)
 		}
 		switch r.PathValue("action") {
@@ -1955,9 +1967,13 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 			err = a.Reapply()
 		case "keep":
 			a.Keep()
-		case "connect":
+		case "connect", "handoff":
 			var c agent.Connection
-			c, err = a.ConnectHow()
+			if r.PathValue("action") == "handoff" {
+				c, err = a.HandoffMagpie()
+			} else {
+				c, err = a.ConnectHow()
+			}
 			how = &c
 			if err == nil {
 				resumeOnWire(a)
@@ -3911,7 +3927,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 	mux.HandleFunc("POST /api/settings/log/reveal", func(rw http.ResponseWriter, r *http.Request) {
 		path := applog.Current()
 		if path == "" {
-			fail(rw, errors.New("this magpie writes no log file"))
+			fail(rw, errors.New("Pigeon writes no log file"))
 			return
 		}
 		if err := w.OpenFolder(filepath.Dir(path)); err != nil {
@@ -4009,7 +4025,7 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 func noFramedAPI(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		if apiFramed(r) {
-			http.Error(rw, "magpie's API answers magpie's own window only", http.StatusForbidden)
+			http.Error(rw, "Pigeon's API answers its own window only", http.StatusForbidden)
 			return
 		}
 		h.ServeHTTP(rw, r)
@@ -4134,7 +4150,9 @@ func state() stateJSON {
 		s.GatewayOther = gatewayOther.Load()
 		s.GatewayHeld = gateway.LastHeld()
 	}
-	for _, e := range provider.Served() {
+	models := provider.Served()
+	s.AgentModelNotice = agent.ModelSourceSaid(models)
+	for _, e := range models {
 		if e.Group == "" {
 			s.Served++
 		}
@@ -4168,6 +4186,8 @@ func state() stateJSON {
 				aj.AppBack = provider.CodexAppBack()
 			}
 		} else {
+			aj.ManagedByMagpie = a.ManagedByMagpie()
+			aj.MagpieHandoff = aj.ManagedByMagpie && a.MagpieHandoff()
 			aj.Source = a.Source()
 			aj.Failover = a.FailingOver != nil && a.FailingOver()
 			if a.ThroughApp != nil {
@@ -4176,6 +4196,14 @@ func state() stateJSON {
 		}
 		if a.Runs != nil {
 			aj.Runs = agentNames(a.Runs())
+		}
+		if setup := enterpriseSetup(a); setup.models != nil {
+			aj.EnterpriseModels = len(setup.selected())
+			aj.EnterpriseBeside = setup.beside
+			aj.EnterpriseOnly = setup.single && aj.EnterpriseModels > 0
+			aj.EnterpriseLaunch = setup.launch
+			aj.EnterpriseConnect = aj.EnterpriseModels > 0 ||
+				(setup.beside || !aj.ManagedByMagpie || setup.handoff) && len(setup.models()) > 0
 		}
 		if a.MenuIn != nil && aj.Wired {
 			aj.MenuIn, aj.MenuOff = a.MenuIn()
@@ -4624,11 +4652,26 @@ func fail(rw http.ResponseWriter, err error) {
 		out["code"] = "no_models"
 		out["agent"] = noModels.Agent
 	}
+	var owned *agent.MagpieOwnershipError
+	if errors.As(err, &owned) {
+		out["code"], out["agent"], out["said"] = "magpie_owned", owned.Agent, agent.MagpieOwnershipSaid
+		if owned.Handoff {
+			out["magpieHandoff"] = "true"
+		}
+	}
+	var handoff *agent.MagpieHandoffError
+	if errors.As(err, &handoff) {
+		out["code"], out["said"] = "magpie_handoff", handoff.Said
+	}
 	// magpie has models, and none is left in the agent's lists (#1989)
 	var allHidden *agent.AllHiddenError
 	if errors.As(err, &allHidden) {
 		out["code"] = "all_hidden"
 		out["agent"] = allHidden.Agent
+	}
+	var unavailableModels *agent.UnavailableModelsError
+	if errors.As(err, &unavailableModels) {
+		out["code"], out["said"] = "models_unavailable", unavailableModels.Said
 	}
 	var signedIn *provider.SignedInError
 	if errors.As(err, &signedIn) {
@@ -4790,7 +4833,7 @@ func countClient(m map[string]string, client, as string) (map[string]string, err
 		return nil, fmt.Errorf("%s is counted on its own", client)
 	}
 	if !usage.IsAgent(as) || as == "magpie" {
-		return nil, fmt.Errorf("%s is not an agent magpie knows", as)
+		return nil, fmt.Errorf("%s is not an agent Pigeon knows", as)
 	}
 	out[strings.ToLower(client)] = as
 	return out, nil

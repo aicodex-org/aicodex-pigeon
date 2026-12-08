@@ -79,7 +79,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const posts = [];
         await page.route("**/*", serve(lang, posts));
         await page.goto("http://magpie.test/?view=providers");
-        const w = await page.evaluate(([lang, ks]) => Object.fromEntries(ks.map((k) => [k, (I18N[lang] || {})[k] || k])), [lang, [...strings, "Save"]]);
+        const w = await page.evaluate((ks) => Object.fromEntries(ks.map((k) => [k, window.t(k)])), [...strings, "Save"]);
         await page.locator(".row.provider", { hasText: name }).click();
         await page.locator(".editor .bar").waitFor();
         return { page, errors, posts, w };

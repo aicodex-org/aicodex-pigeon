@@ -136,6 +136,9 @@ type Account struct {
 	// clientFor is the client a request of the account's goes through in
 	// place of the one it was given, nil for that one (zcode_start.go).
 	clientFor func(req *http.Request) *http.Client
+	// aicodexGeneration binds the signed-in enterprise provider and its
+	// model catalog to one login session.
+	aicodexGeneration string
 }
 
 // APIs lists the APIs model is served on, as the provider's last model
@@ -150,7 +153,9 @@ func (p Provider) apisAmong(speaks []Protocol, model string) []Protocol {
 	// the one the user said it is asked on, whatever the list says
 	if proto, ok := p.apiSet(model); ok {
 		if proto, ok := p.modelAPIAmong(len(speaks), proto); ok {
-			return []Protocol{proto}
+			if !p.IsAICodexGateway() || slices.Contains(p.ListedAPIs(model), proto) {
+				return []Protocol{proto}
+			}
 		}
 	}
 	return p.ListedAPIs(model)
@@ -170,8 +175,14 @@ func (p Provider) ListedAPIs(model string) []Protocol {
 			for i, a := range m.APIs {
 				out[i] = Protocol(a)
 			}
+			if p.IsAICodexGateway() {
+				out = slices.DeleteFunc(out, func(proto Protocol) bool { return p.Base(proto) == "" })
+			}
 			return out
 		}
+	}
+	if p.IsAICodexGateway() {
+		return nil
 	}
 	// the model Copilot's Auto picked may be one it lists for no picker
 	if p.ID == "copilot" {
@@ -231,6 +242,9 @@ func (p Provider) ListedAPIs(model string) []Protocol {
 // Sign authenticates a request to the provider, refreshing what needs it.
 // Plain providers get their key; accounts get the agent's tokens.
 func (p Provider) Sign(ctx context.Context, req *http.Request, proto Protocol, body []byte) error {
+	if p.IsAICodexGateway() {
+		return p.signAICodexInference(ctx, req, proto, body)
+	}
 	if p.Account != nil && settings.AccountDiscoveryOff() && !p.publicAccount() {
 		return errAccountDiscoveryOff
 	}
@@ -1131,8 +1145,12 @@ func refreshFailed(status int, agent, msg string) error {
 
 // Accounts lists the signed-in agents as providers.
 func Accounts() []Provider {
+	var enterprise []Provider
+	if p, ok := aicodexAccount(); ok {
+		enterprise = append(enterprise, p)
+	}
 	if settings.AccountDiscoveryOff() {
-		return pluginAccounts() // the public plugins' alone (publicPlugin)
+		return append(enterprise, pluginAccounts()...)
 	}
 	rememberLogins(false)
 	home, _ := os.UserHomeDir()
@@ -1140,7 +1158,7 @@ func Accounts() []Provider {
 	if cfg == "" {
 		cfg = filepath.Join(home, ".config")
 	}
-	var out []Provider
+	out := enterprise
 	if p, ok := claudeAccount(); ok {
 		out = append(out, p)
 	}

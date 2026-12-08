@@ -928,6 +928,24 @@ func identifyCaller(w http.ResponseWriter, r *http.Request) (*http.Request, bool
 	ok := false
 	var refused *access.Refused
 	for _, k := range callerKeys(r) {
+		if access.AgentKeySecret(k) {
+			proto := provider.Chat
+			if strings.HasPrefix(r.URL.Path, "/v1/messages") {
+				proto = provider.Anthropic
+			}
+			owner, agentKey, err := access.CheckAgentKey(k)
+			if err != nil {
+				writeError(w, proto, http.StatusUnauthorized, "The local Agent gateway key is no longer enabled")
+				return r, false
+			}
+			if !localAgentKeyRoute(r, owner) {
+				writeError(w, proto, http.StatusForbidden, "The local Agent gateway key is only for its Agent's model endpoint on this computer")
+				return r, false
+			}
+			r = r.WithContext(context.WithValue(r.Context(), scopedAgentCaller{}, true))
+			who, ok = agentKey, true
+			break
+		}
 		var err error
 		if who, err = access.Check(k); err == nil {
 			ok = true
@@ -963,7 +981,11 @@ func identifyCaller(w http.ResponseWriter, r *http.Request) (*http.Request, bool
 	if ok {
 		// a name for a found group stands for it by its listed id
 		who = publicAliases(who)
-		r = r.WithContext(access.WithIdentity(r.Context(), who))
+		ctx := access.WithIdentity(r.Context(), who)
+		if local(r) {
+			ctx = context.WithValue(ctx, aicodexLocalKey{}, who.KeyID)
+		}
+		r = r.WithContext(ctx)
 		// the names the key gives models, before any route reads one
 		r = aliasRequest(r, who)
 	}
@@ -982,6 +1004,30 @@ func identifyCaller(w http.ResponseWriter, r *http.Request) (*http.Request, bool
 		r.URL = &u
 	}
 	return r, true
+}
+
+func localAgentKeyRoute(r *http.Request, owner string) bool {
+	if !local(r) || sharedWith(r) || pathAgent(r) != owner ||
+		slices.ContainsFunc(forwardHeaders, func(h string) bool { return r.Header.Get(h) != "" }) {
+		return false
+	}
+	// A WSL relay can rewrite the peer as loopback. Its listener address
+	// still names Windows' network interface, not the local Agent endpoint.
+	if dst, ok := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok && !dst.IP.IsLoopback() {
+		return false
+	}
+	if r.Method == http.MethodGet && r.URL.Path == "/v1/models" {
+		return true
+	}
+	switch owner {
+	case "claude", "cc-haha":
+		return r.Method == http.MethodPost && (r.URL.Path == "/v1/messages" || r.URL.Path == "/v1/messages/count_tokens")
+	case "codex":
+		return r.URL.Path == "/v1/responses" && (r.Method == http.MethodPost || wantsSocket(r))
+	case "deveco", "workbuddy", "workbuddy-ai":
+		return r.Method == http.MethodPost && r.URL.Path == "/v1/chat/completions"
+	}
+	return false
 }
 
 // accountOf is the subscription account p answers as, named as the Routing

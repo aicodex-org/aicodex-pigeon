@@ -167,7 +167,7 @@ func (s *Server) memoryMCPCall(r *http.Request, m mcpMessage) (any, map[string]a
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": memoryServerName, "title": "Magpie Memory", "version": Version},
+			"serverInfo":      map[string]any{"name": memoryServerName, "title": memoryMCPTitle, "version": Version},
 			"instructions":    "Memory shared by every agent the user works with. Search it when starting a task, and before asking the user something they may have said before; save what they ask to be remembered, and preferences, rules and corrections they state; forget what they say no longer holds.",
 		}, nil
 	case "ping":

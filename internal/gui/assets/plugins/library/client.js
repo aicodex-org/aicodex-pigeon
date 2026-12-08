@@ -1796,10 +1796,11 @@ magpie.plugin("library", (ctx) => {
     if (sem) card.append(semRow());
     if (cm?.error || cm?.new > 0) card.append(claudeMemRow());
     if (!lib.servers.some((s) => s.name === "magpie-memory")) {
+      const name = t("Magpie Memory");
       const r = el("div", "row lib-row lib-memtools");
       const w = el("div", "who");
-      w.append(el("div", "name", "Magpie Memory"), el("div", "sub", t("Add it for agents to search and save memories")));
-      r.append(glyph(GLYPH.search), w, button(t("Add"), "action", () => change("market/server", { id: "magpie-memory", values: {} }, t("{name} is in the library now", { name: "Magpie Memory" }))));
+      w.append(el("div", "name", name), el("div", "sub", t("Add it for agents to search and save memories")));
+      r.append(glyph(GLYPH.search), w, button(t("Add"), "action", () => change("market/server", { id: "magpie-memory", values: {} }, t("{name} is in the library now", { name }))));
       card.append(r);
     }
     if (card.childElementCount) body.append(card);
@@ -5147,7 +5148,8 @@ magpie.plugin("library", (ctx) => {
     const row = el("div", "row lib-row click lib-server" + (s.hidden ? " off" : ""));
     row.dataset.server = s.name;
     const who = el("div", "who");
-    const nm = el("div", "name mono", s.name);
+    const label = s.displayName || s.name;
+    const nm = el("div", s.displayName ? "name" : "name mono", label);
     if (s.signIn?.dead) nm.append(tag(t("Sign-in ran out"), "warn", t("Open it to sign in again")));
     else if (s.signIn?.signedIn) nm.append(tag(t("Signed in"), "lib-signed", t("The agents given it use magpie's sign-in")));
     // the server check (skillcheck.js): a tag when it has warnings; not
@@ -5180,7 +5182,7 @@ magpie.plugin("library", (ctx) => {
     // a line of its own under the row, not in the name's column (tao0194)
     if (s.name === "magpie-browser" && !s.agents?.length) row.append(browserAsk(row));
     row.onclick = (e) => { if (!(lib.servers.length > 1 && mcpAgents().length && modPick(e, "servers", s.name))) editServer(s); };
-    row.title = t("Edit {name}", { name: s.name });
+    row.title = t("Edit {name}", { name: label });
     return row;
   }
 
@@ -6184,7 +6186,7 @@ magpie.plugin("library", (ctx) => {
     // another way of running is another server
     const look = () => [s && (s.ownIcon || d.transport === s.transport) ? s.icon : "", d.transport === "stdio" ? GLYPH.cmd : GLYPH.web];
     const headIcon = () => head.firstChild.redraw ? head.firstChild.redraw() : head.firstChild.replaceWith(mark(...look()));
-    head.append(...(s ? serverIconPick(s, look) : [mark(...look())]), el("b", "", s ? s.name : t("New MCP server")));
+    head.append(...(s ? serverIconPick(s, look) : [mark(...look())]), el("b", "", s ? s.displayName || s.name : t("New MCP server")));
     if (!s) head.append(el("span", "note", t("or paste its JSON anywhere here")));
     // the form, or the server as JSON (hema_17384 on Discord), in Claude
     // Code's .mcp.json shape, as Copy config gives it: read whole, edited,
@@ -11834,8 +11836,8 @@ magpie.plugin("library", (ctx) => {
       : t("{agents} read ~/.agents/skills themselves. They keep them, ticked here, and you can turn each off for any of them, or on this computer only.", { agents: readers })));
     if (lib.sharedSkills) ed.append(el("p", "lib-confirm", t("Every skill is kept in ~/.agents/skills now, which can't go with choosing agents. That setting goes off: magpie's links there are taken away, your own entries stay.")));
     ed.append(el("p", "lib-confirm lib-muted", one
-      ? t("To put it back: {cmd}", { cmd: "magpie library skill hand-back " + s.name })
-      : t("To put one back: {cmd}", { cmd: "magpie library skill hand-back <name>" })));
+      ? t("To put it back: {cmd}", { cmd: "pigeon library skill hand-back " + s.name })
+      : t("To put one back: {cmd}", { cmd: "pigeon library skill hand-back <name>" })));
     const bar = el("div", "bar");
     const go = button(t("Move into the library"), "primary", async () => {
       go.disabled = true;
@@ -12706,15 +12708,16 @@ magpie.plugin("library", (ctx) => {
     img.loading = "lazy";
     img.referrerPolicy = "no-referrer";
     // a server's own icon, picked here (library/server_icon.go)
-    const own = url.startsWith("own:");
-    img.src = own ? "/api/library/mcp-icon/" + encodeURIComponent(url.slice(4))
+    const own = url.startsWith("own:"), bundled = url === "/icons/pigeon-favicon.png";
+    img.src = bundled ? url
+      : own ? "/api/library/mcp-icon/" + encodeURIComponent(url.slice(4))
       : url.startsWith("file:") ? "/api/icons/" + encodeURIComponent(url.slice(5))
       : "/api/library/icon?u=" + encodeURIComponent(url);
     if (/\.svg(\?|$)/i.test(url)) box.classList.add("svg");
     // a first fetch from GitHub can fail once (magpie-community's avatar
     // showed an M on the user's first look), so it's asked once more
     img.onerror = () => {
-      if (own || img.dataset.again) return fallback();
+      if (own || bundled || img.dataset.again) return fallback();
       img.dataset.again = "1";
       setTimeout(() => { if (img.isConnected) img.src = "/api/library/icon?again=1&u=" + encodeURIComponent(url); }, 2000);
     };

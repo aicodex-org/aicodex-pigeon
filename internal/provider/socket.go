@@ -45,6 +45,9 @@ func ParseSocket(v string) (string, bool) {
 // (SocketRelay): one that refuses the socket is spoken HTTP for hours,
 // and a delta it doesn't answer as one is sent whole.
 func (p Provider) SocketMode() string {
+	if p.IsAICodexGateway() {
+		return ""
+	}
 	if p.AsksWhole() {
 		// its replies are asked whole (StreamOff), which the socket never
 		// gives
@@ -87,7 +90,7 @@ func openAIHost(host string) bool {
 // or a plugin's provider has its own way there, and Mistral's Responses
 // API has no socket (MistralResponses).
 func (p Provider) TakesSocket() bool {
-	return p.Account == nil && p.Responses != "" && !p.IsVertex() && !p.MistralResponses()
+	return p.Account == nil && p.Responses != "" && !p.IsVertex() && !p.MistralResponses() && !p.IsAICodexGateway()
 }
 
 type socketKey struct{}

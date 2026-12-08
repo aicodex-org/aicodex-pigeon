@@ -34,7 +34,7 @@ func fontRoutes(mux *http.ServeMux, web, off bool, discover func() ([]fonts.Fami
 	var cached []fonts.Family
 	mux.HandleFunc("GET /api/fonts", func(rw http.ResponseWriter, r *http.Request) {
 		if off && !web {
-			http.Error(rw, "installed fonts can't be read by this magpie", http.StatusNotFound)
+			http.Error(rw, "Pigeon can't read installed fonts", http.StatusNotFound)
 			return
 		}
 		mu.Lock()

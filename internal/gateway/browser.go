@@ -553,7 +553,7 @@ func (s *Server) browserMCPCall(r *http.Request, m mcpMessage) (any, map[string]
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": "magpie-browser", "title": "Magpie Browser", "version": Version},
+			"serverInfo":      map[string]any{"name": "magpie-browser", "title": browserMCPTitle, "version": Version},
 			"instructions":    browserInstructions,
 		}, nil
 	case "ping":

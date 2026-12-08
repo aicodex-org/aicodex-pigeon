@@ -1381,7 +1381,7 @@ func notRestarted(err error) {
 	os.Remove(filepath.Join(settings.Dir(), updatedInAppFile))
 	unmarkQuietRestart()
 	updates.mu.Lock()
-	updates.err = "the new version is installed but couldn't be started (" + err.Error() + "): quit magpie and open it again"
+	updates.err = "the new version is installed but couldn't be started (" + err.Error() + "): quit Pigeon and open it again"
 	updates.mu.Unlock()
 }
 

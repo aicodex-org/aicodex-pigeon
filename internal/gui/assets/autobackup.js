@@ -209,7 +209,7 @@ function dataFolderAsk(d, back) {
   ed.append(head);
   if (back) ed.append(el("p", "lib-confirm", t("They go back to {dir}, and the folder on the other disk is removed. magpie restarts to move them.", { dir: d.config })));
   else {
-    ed.append(el("p", "lib-confirm", t("Its files and cache go into a folder named magpie in the folder you pick, and a link is left where they were, so agents still find them. magpie restarts to move them.")));
+    ed.append(el("p", "lib-confirm", t("Its files and cache go into a folder named pigeon in the folder you pick, and a link is left where they were, so agents still find them. Pigeon restarts to move them.")));
     ed.append(el("p", "lib-confirm", t("Keep that disk connected: without it magpie won't open until it is back.")));
   }
   const err = el("p", "editor-error", "");

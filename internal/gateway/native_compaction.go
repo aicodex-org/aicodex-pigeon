@@ -96,7 +96,7 @@ func sealedCompactions(body []byte) []string {
 // compaction for model: its wire carries it, and model is asked on
 // Responses there.
 func (s *Server) carriesCompaction(p provider.Provider, model string) bool {
-	return p.CarriesCompaction() && slices.Contains(s.usable(p, model), provider.Responses)
+	return !p.IsAICodexGateway() && p.CarriesCompaction() && slices.Contains(s.usable(p, model), provider.Responses)
 }
 
 // compactsNatively is whether a Codex compaction for model at p goes to it

@@ -41,30 +41,30 @@ func webView2Notice(lang string) (title, body string) {
 }
 
 var webView2Words = map[string][2]string{
-	"en": {"magpie needs WebView2",
-		"magpie's windows need Microsoft Edge WebView2 Runtime, which isn't installed on this computer.\r\n\r\n" +
+	"en": {"Pigeon needs WebView2",
+		"Pigeon's windows need Microsoft Edge WebView2 Runtime, which isn't installed on this computer.\r\n\r\n" +
 			"Install it from:\r\n%s\r\n\r\nor in a terminal:\r\nwinget install Microsoft.EdgeWebView2Runtime\r\n\r\n" +
-			"Until then, \"magpie web\" opens magpie in your browser and \"magpie tui\" in a terminal.\r\n\r\n" +
+			"Until then, \"pigeon web\" opens Pigeon in your browser and \"pigeon tui\" in a terminal.\r\n\r\n" +
 			"Open the download page now?"},
-	"zh": {"magpie 需要 WebView2",
-		"magpie 的窗口需要 Microsoft Edge WebView2 运行时，这台电脑上没有安装。\r\n\r\n" +
+	"zh": {"Pigeon 需要 WebView2",
+		"Pigeon 的窗口需要 Microsoft Edge WebView2 运行时，这台电脑上没有安装。\r\n\r\n" +
 			"请从这里安装：\r\n%s\r\n\r\n或在终端里运行：\r\nwinget install Microsoft.EdgeWebView2Runtime\r\n\r\n" +
-			"装好之前，可以用 \"magpie web\" 在浏览器里打开 magpie，或用 \"magpie tui\" 在终端里打开。\r\n\r\n" +
+			"装好之前，可以用 \"pigeon web\" 在浏览器里打开 Pigeon，或用 \"pigeon tui\" 在终端里打开。\r\n\r\n" +
 			"现在打开下载页面吗？"},
-	"zh-TW": {"magpie 需要 WebView2",
-		"magpie 的視窗需要 Microsoft Edge WebView2 執行階段，這台電腦上沒有安裝。\r\n\r\n" +
+	"zh-TW": {"Pigeon 需要 WebView2",
+		"Pigeon 的視窗需要 Microsoft Edge WebView2 執行階段，這台電腦上沒有安裝。\r\n\r\n" +
 			"請從這裡安裝：\r\n%s\r\n\r\n或在終端機裡執行：\r\nwinget install Microsoft.EdgeWebView2Runtime\r\n\r\n" +
-			"裝好之前，可以用 \"magpie web\" 在瀏覽器裡開啟 magpie，或用 \"magpie tui\" 在終端機裡開啟。\r\n\r\n" +
+			"裝好之前，可以用 \"pigeon web\" 在瀏覽器裡開啟 Pigeon，或用 \"pigeon tui\" 在終端機裡開啟。\r\n\r\n" +
 			"現在開啟下載頁面嗎？"},
-	"ja": {"magpie には WebView2 が必要です",
-		"magpie のウィンドウには Microsoft Edge WebView2 ランタイムが必要ですが、このコンピューターにはインストールされていません。\r\n\r\n" +
+	"ja": {"Pigeon には WebView2 が必要です",
+		"Pigeon のウィンドウには Microsoft Edge WebView2 ランタイムが必要ですが、このコンピューターにはインストールされていません。\r\n\r\n" +
 			"こちらからインストールしてください：\r\n%s\r\n\r\nまたはターミナルで：\r\nwinget install Microsoft.EdgeWebView2Runtime\r\n\r\n" +
-			"それまでは \"magpie web\" でブラウザーから、\"magpie tui\" でターミナルから magpie を使えます。\r\n\r\n" +
+			"それまでは \"pigeon web\" でブラウザーから、\"pigeon tui\" でターミナルから Pigeon を使えます。\r\n\r\n" +
 			"今すぐダウンロードページを開きますか？"},
-	"de": {"magpie braucht WebView2",
-		"Die Fenster von magpie brauchen die Microsoft Edge WebView2 Runtime, die auf diesem Computer nicht installiert ist.\r\n\r\n" +
+	"de": {"Pigeon braucht WebView2",
+		"Die Fenster von Pigeon brauchen die Microsoft Edge WebView2 Runtime, die auf diesem Computer nicht installiert ist.\r\n\r\n" +
 			"Installieren Sie sie von:\r\n%s\r\n\r\noder im Terminal:\r\nwinget install Microsoft.EdgeWebView2Runtime\r\n\r\n" +
-			"Bis dahin öffnet \"magpie web\" magpie im Browser und \"magpie tui\" im Terminal.\r\n\r\n" +
+			"Bis dahin öffnet \"pigeon web\" Pigeon im Browser und \"pigeon tui\" im Terminal.\r\n\r\n" +
 			"Die Download-Seite jetzt öffnen?"},
 }
 
@@ -243,9 +243,9 @@ func awaitWebView2Folder(free func() bool, max, step time.Duration, sleep func(t
 // has none of its own).
 func webView2FailedNotice(lang, reason, version string) (title, body string) {
 	if strings.HasPrefix(lang, "zh") {
-		return "magpie 的窗口没能打开",
-			fmt.Sprintf("WebView2 在 %d 次启动里都没有就绪（运行时 %s）。\r\n\r\n%s\r\n\r\n请结束残留的 msedgewebview2.exe 后重新打开 magpie；也可以用 \"magpie web\" 在浏览器里打开。详情见 magpie 的日志。", webView2Tries, version, reason)
+		return "Pigeon 的窗口没能打开",
+			fmt.Sprintf("WebView2 在 %d 次启动里都没有就绪（运行时 %s）。\r\n\r\n%s\r\n\r\n请结束残留的 msedgewebview2.exe 后重新打开 Pigeon；也可以用 \"pigeon web\" 在浏览器里打开。详情见 Pigeon 的日志。", webView2Tries, version, reason)
 	}
-	return "magpie's window didn't open",
-		fmt.Sprintf("WebView2 was not ready in %d starts (runtime %s).\r\n\r\n%s\r\n\r\nEnd any leftover msedgewebview2.exe and open magpie again, or use \"magpie web\" in your browser. The details are in magpie's log.", webView2Tries, version, reason)
+	return "Pigeon's window didn't open",
+		fmt.Sprintf("WebView2 was not ready in %d starts (runtime %s).\r\n\r\n%s\r\n\r\nEnd any leftover msedgewebview2.exe and open Pigeon again, or use \"pigeon web\" in your browser. The details are in Pigeon's log.", webView2Tries, version, reason)
 }

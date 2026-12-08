@@ -21,7 +21,7 @@ func TestFeedbackBlockHoldsNoPrivateFacts(t *testing.T) {
 	if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &got) != nil {
 		t.Fatalf("feedback: %d %s", rec.Code, rec.Body)
 	}
-	for _, want := range []string{"magpie " + Version, "OS: ", "Arch: " + runtime.GOARCH, "Opened in: browser"} {
+	for _, want := range []string{"Pigeon " + Version, "OS: ", "Arch: " + runtime.GOARCH, "Opened in: browser"} {
 		if !strings.Contains(got.Text, want) {
 			t.Errorf("block lacks %q:\n%s", want, got.Text)
 		}

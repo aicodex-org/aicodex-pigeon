@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/provider"
 )
 
@@ -52,8 +53,8 @@ func TestWorkBuddy(t *testing.T) {
 		t.Fatalf("models: %v", ms)
 	}
 	pro := ms[1]
-	if pro["id"] != "deepseek/pro" || pro["vendor"] != "magpie" || pro["apiKey"] != "magpie-workbuddy" ||
-		pro["url"] != gatewayV1()+"/chat/completions" || pro["supportsToolCall"] != true || pro["maxInputTokens"] == nil {
+	if pro["id"] != "deepseek/pro" || pro["vendor"] != "pigeon" || pro["apiKey"] != "magpie" ||
+		pro["url"] != gateway.URL()+buddyPigeonPath("workbuddy") || pro["supportsToolCall"] != true || pro["maxInputTokens"] == nil {
 		t.Fatalf("magpie model: %v", pro)
 	}
 	if f.Get() != "magpie" {
@@ -203,7 +204,7 @@ func TestWorkBuddyKeepsRemoteAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, m := range read() {
-		if m["url"] != gatewayV1()+"/chat/completions" || m["apiKey"] != "magpie-workbuddy" {
+		if m["url"] != gateway.URL()+buddyPigeonPath("workbuddy") || m["apiKey"] != "magpie" {
 			t.Fatalf("local address not followed: %v", m)
 		}
 	}
@@ -249,7 +250,8 @@ func TestWorkBuddyAIWritesItsOwnFolder(t *testing.T) {
 	if err := json.Unmarshal(b, &ms); err != nil {
 		t.Fatalf("not a bare list: %v\n%s", err, b)
 	}
-	if len(ms) != 1 || ms[0]["id"] != "deepseek/pro" || ms[0]["apiKey"] != "magpie-workbuddy-ai" {
+	if len(ms) != 1 || ms[0]["id"] != "deepseek/pro" || ms[0]["apiKey"] != "magpie" || ms[0]["vendor"] != "pigeon" ||
+		ms[0]["url"] != gateway.URL()+buddyPigeonPath("workbuddy-ai") {
 		t.Fatalf("models: %v", ms)
 	}
 	if got := a.Field("provider").Get(); got != "magpie" {

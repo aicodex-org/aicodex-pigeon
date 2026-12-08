@@ -36,7 +36,7 @@ const library = () => ({
   ],
   foundServers: [], projects: [], foundSkills: [], problems: [],
 });
-const IMAGE = { id: "magpie-image", name: "magpie-image", title: "Magpie Image", publisher: "Magpie", description: "Generate images.", transport: "stdio", runs: "magpie", featured: true, optIn: true, have: "" };
+const IMAGE = { id: "magpie-image", name: "magpie-image", title: "Pigeon Image", publisher: "Pigeon", description: "Generate images.", transport: "stdio", runs: "pigeon", featured: true, optIn: true, have: "" };
 const PDF = { id: "acme/skills/pdf", name: "pdf", source: "acme/skills", skillId: "pdf", installs: 1200, description: "PDFs" };
 
 function server(lang) {

@@ -52,8 +52,8 @@ const claudeArtifactTool = "Artifact"
 // artifacts`, which passes each call to the gateway's ArtifactsMCPPath
 // with the folder the agent started it in.
 func artifactsServer() MarketServer {
-	return localServer(ArtifactsServerName, "Magpie Artifacts", "Magpie", "https://usemagpie.ai/favicon.png", "https://usemagpie.ai",
-		"Pages your agents make for you (reports, charts, diagrams, prototypes, small apps), kept on this computer with every version and opened in your browser, whichever account made them. For Claude Code it takes the place of its own Artifact tool: magpie adds \"Artifact\" to permissions.deny in ~/.claude/settings.json while Claude Code has it. Delete that line to keep both.", magpieCommand, []string{"mcp", "artifacts"})
+	return pigeonServer(ArtifactsServerName, "Artifacts", "artifacts",
+		"Pages your agents make for you (reports, charts, diagrams, prototypes, small apps), kept on this computer with every version and opened in your browser, whichever account made them. For Claude Code it takes the place of its own Artifact tool: magpie adds \"Artifact\" to permissions.deny in ~/.claude/settings.json while Claude Code has it. Delete that line to keep both.")
 }
 
 // withdrawArtifacts takes back, once, the Magpie Artifacts the first

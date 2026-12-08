@@ -36,6 +36,9 @@ func Rename(from, to string) error {
 	if to == from {
 		return nil
 	}
+	if IsAICodexGatewayID(to) {
+		return errors.New("AICodex Gateway provider IDs are reserved")
+	}
 	f, err := read()
 	if err != nil {
 		return err
@@ -45,8 +48,11 @@ func Rename(from, to string) error {
 	// (a "WorkBuddy" key before v0.1.261) can be moved off it; the
 	// subscription itself can't
 	custom := i >= 0 && hasEndpoint(f.Providers[i])
+	if IsAICodexGatewayID(from) && (!custom || f.Providers[i].AICodexServer != "" || f.Providers[i].Preset == AICodexGatewayKeyID) {
+		return errors.New("AICodex Gateway provider IDs are reserved")
+	}
 	_, signedIn := find(Accounts(), from)
-	sub := subscriptionID(from)
+	sub := subscriptionID(from) || IsAICodexGatewayID(from)
 	if (signedIn || sub) && !custom {
 		return fmt.Errorf("%s is a subscription: its id is its agent's", from)
 	}

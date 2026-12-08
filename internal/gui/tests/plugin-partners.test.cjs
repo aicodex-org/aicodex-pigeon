@@ -1,13 +1,13 @@
 // Run with Node's test runner and Playwright on the module path; see README.md.
 // Discover's Partners (yetone: 在插件页也增加一个赞助位…有些合作方不是做 LLM
 // provider 的): the sponsors whose product is a plugin, first on the page
-// under the add sheet's heading and its Become a sponsor. Who they are
+// under the Partners heading with a Become a sponsor button. Who they are
 // comes from usemagpie.ai through /api/providers' pluginPartners
 // (provider.PluginPartners); one that names its languages is listed in
 // those only, and its tagline is its own in the page's language, else its
 // English one, on a quiet second line. Each row has the plugin's one
 // button (Install, Installed), its site through usemagpie.ai/go, and opens
-// the plugin's page. Counted as the add sheet's: shown once a showing,
+// the plugin's page. Each partner is counted once per showing and
 // opened when opened; an install magpie counts itself (provider.AddPlugin),
 // and the page's own openings are counted (provider.CountPage),
 // so the page says nothing of it. A kind picked lists the partners of that
@@ -243,22 +243,14 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(side, width === 1280);
         const dot = await nav.evaluate((b) => { const s = getComputedStyle(b, "::after"); return { w: s.width, pos: s.position, anim: s.animationName }; });
         assert.deepEqual(dot, { w: side ? "6px" : "5px", pos: "absolute", anim: "none" });
-        // in the colour of Providers' partner dot (yetone: 跟 provider 的提示点
-        // 同样颜色), never red
         const colour = await page.evaluate(() => {
-          const b = document.querySelector('#nav button[data-view="providers"]');
-          const had = b.classList.contains("has-dot");
-          b.classList.add("has-dot");
-          const c = getComputedStyle(b, "::after").backgroundColor;
-          b.classList.toggle("has-dot", had);
           const probe = document.body.appendChild(document.createElement("i"));
-          probe.style.color = "var(--red)";
-          const red = getComputedStyle(probe).color;
+          probe.style.color = "var(--accent)";
+          const accent = getComputedStyle(probe).color;
           probe.remove();
-          return { c, red };
+          return accent;
         });
-        assert.equal(await nav.evaluate((b) => getComputedStyle(b, "::after").backgroundColor), colour.c);
-        assert.notEqual(colour.c, colour.red);
+        assert.equal(await nav.evaluate((b) => getComputedStyle(b, "::after").backgroundColor), colour);
 
         // opened on Installed: still new, and Discover says so
         await nav.click();
@@ -273,13 +265,17 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
           assert.equal(await sub.getAttribute("title"), title);
           const d = await sub.locator("i.nav-new").evaluate((e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); return { w: s.width, anim: s.animationName, inside: r.right <= b.right && r.left >= b.left }; });
           assert.deepEqual(d, { w: "6px", anim: "none", inside: true });
-          assert.equal(await sub.locator("i.nav-new").evaluate((e) => getComputedStyle(e).backgroundColor), colour.c);
+          assert.equal(await sub.locator("i.nav-new").evaluate((e) => getComputedStyle(e).backgroundColor), colour);
           assert.equal(await page.locator(".nav-sub i.nav-new").count(), 1, "only Discover");
           to = sub;
         } else {
           to = page.locator('#view-plugins .lib-tabs > [data-seg="discover"]');
-          const d = await to.evaluate((b) => { const s = getComputedStyle(b, "::after"); return { c: s.content, w: s.width, pos: s.position, bg: s.backgroundColor }; });
-          assert.deepEqual(d, { c: '""', w: "5px", pos: "absolute", bg: colour.c });
+          await page.waitForFunction((colour) => {
+            const tab = document.querySelector('#view-plugins .lib-tabs > [data-seg="discover"]');
+            if (!tab) return false;
+            const dot = getComputedStyle(tab, "::after");
+            return dot.content === '""' && dot.width === "5px" && dot.position === "absolute" && dot.backgroundColor === colour;
+          }, colour);
         }
 
         // Discover shows them: the dots go

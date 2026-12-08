@@ -6,7 +6,7 @@
 // field and its Add button (or Enter), saved as the gateway cleaned it,
 // and taken away with its Remove; one that isn't an address, and a list
 // that would shut out the page saving it, are refused in the page's
-// language and nothing is saved. Set by MAGPIE_ALLOW_IPS, the list is
+// language and nothing is saved. Set by PIGEON_ALLOW_IPS, the list is
 // shown with no field and no Remove. At a 390px panel every row fits, and
 // no click moves the page. English and Chinese, Chromium and WebKit, the
 // strings in all four languages; no backend, the API is faked here.
@@ -60,7 +60,7 @@ function server(lang, posts, over) {
     if (url.pathname === "/api/settings/allowips") {
       const body = route.request().postDataJSON();
       posts.push(body.ips);
-      if (s.allowIPsEnv) return json({ error: "MAGPIE_ALLOW_IPS sets the allow list; change it there" }, 400);
+      if (s.allowIPsEnv) return json({ error: "PIGEON_ALLOW_IPS sets the allow list; change it there" }, 400);
       const c = clean(body.ips);
       if (c.error) return json({ error: c.error }, 400);
       s.allowIPs = c.ips;
@@ -79,12 +79,12 @@ function server(lang, posts, over) {
 const en = {
   name: "Allowed addresses", add: "Add", remove: "Remove", field: "IP address or range",
   sub: "Other computers reach magpie only from these addresses or ranges (CIDR), even with a gateway key; this computer always can. None listed lets every address in",
-  envSub: "Set by MAGPIE_ALLOW_IPS. Other computers reach magpie only from these addresses, even with a gateway key; this computer always can",
+  envSub: "Set by PIGEON_ALLOW_IPS. Other computers reach magpie only from these addresses, even with a gateway key; this computer always can",
   notIP: "Write an address as 203.0.113.7, or a range as 10.0.0.0/8 or 2001:db8::/32",
   shutOut: "That list leaves out {addr}, the address magpie sees this page open from: add it first, or this page can’t reach magpie",
   fix: "Add {addr}",
   fixTip: "Behind Docker or a reverse proxy, this is the proxy’s address, not your computer’s: adding it lets in everyone who comes through that proxy",
-  envSet: "MAGPIE_ALLOW_IPS sets this list; change it there",
+  envSet: "PIGEON_ALLOW_IPS sets this list; change it there",
 };
 const zh = { name: "允许的地址", add: "添加", remove: "移除" };
 
@@ -268,14 +268,16 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       await page.context().close();
     });
 
-    await t.test("set by MAGPIE_ALLOW_IPS: shown, not edited", async () => {
+    await t.test("set by PIGEON_ALLOW_IPS: shown, not edited", async () => {
       const { page, errors } = await open(browser, "en", [], {
         lan: false, lanURLs: [], onNetwork: true,
         allowIPsEnv: "1.2.3.4,10.0.0.0/8", allowIPsFromEnv: ["1.2.3.4", "10.0.0.0/8"], allowIPs: ["9.9.9.9"],
       });
       const box = page.locator("#allowList");
       await box.locator(".rule-row").waitFor();
-      assert.equal((await box.locator(".rule-row .sub").textContent()).trim(), en.envSub);
+      const envSub = (await box.locator(".rule-row .sub").textContent()).trim();
+      assert.equal(envSub, await page.evaluate((s) => t(s), en.envSub));
+      assert.match(envSub, /reach Pigeon only from these addresses/);
       assert.deepEqual(await box.locator(".allow-ip-row .name").allTextContents(), ["1.2.3.4", "10.0.0.0/8"]);
       assert.equal(await box.locator("input").count(), 0);
       assert.equal(await box.locator("button").count(), 0);

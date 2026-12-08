@@ -117,7 +117,7 @@ for (const engine of engines) {
       assert.equal(control.reads, 1);
       assert.equal(await picker.locator('.approw input:disabled').count(), 2);
       // one already added names the provider that holds it (#1486)
-      assert.equal(await picker.locator(".approw", { hasText: "Already here" }).locator(".sub", { hasText: lang === "zh" ? "magpie 里已有 Existing Relay" : "magpie has Existing Relay already" }).count(), 1);
+      assert.equal(await picker.locator(".approw", { hasText: "Already here" }).locator(".sub", { hasText: lang === "zh" ? "Pigeon 里已有 Existing Relay" : "Pigeon has Existing Relay already" }).count(), 1);
       await picker.locator(".approw", { hasText: "Beta Relay" }).locator("input").uncheck();
       await picker.locator(".bar .primary").click();
       await page.waitForFunction(() => document.querySelector("#providerDiscoveryCount").textContent.includes("1") && !document.querySelector("#providerDiscovery").hidden);

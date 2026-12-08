@@ -9,10 +9,10 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const { test } = require("node:test");
 const { chromium, webkit } = require("playwright");
+const { renderedStrings } = require("./strings.cjs");
 
 const assets = path.resolve(__dirname, "../assets");
-const translationSource = require("node:fs").readFileSync(path.join(assets, "i18n.js"), "utf8");
-const dictionary = new Function(translationSource.slice(0, translationSource.indexOf("\n};") + 3) + "; return I18N;")();
+const translate = renderedStrings();
 
 const sas = "sv=2022-11-02&ss=b&srt=co&sp=racwdl&se=2027-01-01T00%3A00%3A00Z&spr=https&sig=fixture%2Bsig%3D";
 const address = "https://acct.blob.core.windows.net/magpie-sync/team";
@@ -87,7 +87,7 @@ async function open(engine, lang, width, t) {
   const toEnd = () => wheel(80, async () => (await view((v) => v.scrollHeight - v.clientHeight - v.scrollTop)) <= 0.5);
   const toStart = () => wheel(-80, async () => (await view((v) => v.scrollTop)) <= 0.5);
   const form = list.locator(".sync-form");
-  const tr = (key) => dictionary[lang]?.[key] || key;
+  const tr = (key) => translate(key, lang);
   const box = (label) => form.locator(":scope > label:visible", { hasText: new RegExp("^" + tr(label) + "$") }).locator("xpath=following-sibling::div[1]").locator("input");
   const key = form.locator(".sync-azure-key");
   return { page, first, form, posts, errors, tr, box, key, toEnd, toStart };

@@ -266,6 +266,11 @@ func TestPasskeySignsInAsItsKey(t *testing.T) {
 	passkeyHome(t)
 	key := "0123456789abcdef-passkey"
 	h := passkeyServed(key)
+	w, options := pkDo(h, pkReq("POST", pkOrigin, "/api/passkeys/options", key, map[string]any{}))
+	rp, _ := options["rp"].(map[string]any)
+	if w.Code != http.StatusOK || rp["name"] != "Pigeon" {
+		t.Fatalf("passkey prompt must name Pigeon: %d", w.Code)
+	}
 	for _, alg := range []int{coseES256, coseEdDSA, coseRS256} {
 		a := newSoftAuth(t, alg)
 		if code, o := a.register(t, h, pkOrigin, key, "  My   laptop ", nil); code != 200 {
@@ -322,7 +327,7 @@ func TestPasskeyGoesWithItsKey(t *testing.T) {
 		t.Fatalf("add: %d %v", code, o)
 	}
 	h := passkeyServed(newKey)
-	if w, cookie := a.signIn(t, h, pkOrigin, nil, nil); w.Code != http.StatusUnauthorized || cookie != "" || !strings.Contains(w.Body.String(), "no longer has") {
+	if w, cookie := a.signIn(t, h, pkOrigin, nil, nil); w.Code != http.StatusUnauthorized || cookie != "" || !strings.Contains(w.Body.String(), "no longer available in Pigeon") {
 		t.Fatalf("under a new key: %d %s %q", w.Code, w.Body, cookie)
 	}
 	if _, o := pkDo(h, pkReq("GET", pkOrigin, "/api/passkeys", newKey, nil)); len(o["passkeys"].([]any)) != 0 {

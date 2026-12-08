@@ -639,6 +639,13 @@ var notYet = map[string]string{
 	"GET /api/whatsnew":                          W,  // whatsnew.go
 	"POST /api/whatsnew/seen":                    W,  // whatsnew.go
 	"POST /api/whatsnew/today":                   W,  // whatsnew.go
+
+	"POST /api/aicodex-gateway/signin":             P, // aicodex_gateway.go: desktop browser sign-in
+	"GET /api/aicodex-gateway/signin/{id}":         P, // aicodex_gateway.go
+	"POST /api/aicodex-gateway/signin/{id}/cancel": P, // aicodex_gateway.go
+	"POST /api/aicodex-gateway/{action}":           P, // aicodex_gateway.go
+	"GET /api/agents/enterprise/{id}":              W, // aicodex_gateway.go: desktop enterprise model picker
+	"POST /api/agents/enterprise/{id}":             W, // aicodex_gateway.go: applies the desktop picker's selection
 }
 
 // guiRoutes are the /api routes internal/gui serves, as "METHOD /path".

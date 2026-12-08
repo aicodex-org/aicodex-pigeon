@@ -5,7 +5,7 @@
 // (yetone: 社区插件、非官方插件散落的太厉害了，你要把它统筹起来): in Agents,
 // and alone under the Other authors origin. Browsed or found by a search,
 // by its name or its publisher, it is under its publisher's name and never
-// with the magpie community badge, on its card and on its page. PinK's listing is
+// with the community badge, on its card and on its page. PinK's listing is
 // registry.json's before plugins#617. Every language, both engines, at a
 // narrow width too; the API is faked here.
 const assert = require("node:assert/strict");
@@ -66,11 +66,11 @@ function server(lang) {
 }
 
 const L = {
-  en: { agents: "Agents", community: "magpie community" },
-  zh: { agents: "Agent", community: "magpie 社区" },
-  "zh-TW": { agents: "Agent", community: "magpie 社群" },
-  ja: { agents: "エージェント", community: "magpie コミュニティ" },
-  de: { agents: "Agenten", community: "magpie-Community" },
+  en: { agents: "Agents", community: "Community plugins" },
+  zh: { agents: "Agent", community: "社区插件" },
+  "zh-TW": { agents: "Agent", community: "社群外掛" },
+  ja: { agents: "エージェント", community: "コミュニティのプラグイン" },
+  de: { agents: "Agenten", community: "Community-Plugins" },
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -110,6 +110,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         await page.locator(".proto-menu").waitFor({ state: "hidden" }).catch(() => {});
         assert.equal(await card(RIVER).locator(".pm-verified").count(), 1);
         assert.equal((await card(RIVER).locator(".pm-verified").innerText()).trim(), w.community);
+        assert.match(await card(RIVER).locator(".pm-verified").getAttribute("title"), /github\.com\/magpie-community\/plugins/);
         await shot("browse");
 
         // searched by its name: its card once, by its publisher, no badge

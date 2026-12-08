@@ -781,50 +781,55 @@ func magpieProviderJSONAt(shape, catalog, gw string) any {
 	return magpieProviderJSONOn(shape, catalog, gw, "")
 }
 
+func openCodeModelRows(models []catalog.Model, api string) orderedJSON {
+	// models in the order magpieModels has them (#4575): OpenCode lists
+	// the models in the file's key order, and a map's keys marshal
+	// sorted — the variants under each kept theirs since #713
+	ms := orderedJSON{}
+	for _, m := range models {
+		e := map[string]any{"name": m.Name}
+		// modalities alone says a model takes images: OpenCode 1 takes
+		// its image input from them, and its attachment flag, which
+		// nothing of OpenCode 1.18 reads, is a legacy field OpenCode 2
+		// drops with a WARN per model on every load (#2209)
+		if in := openCodeInputs(m); in != nil {
+			e["modalities"] = map[string]any{"input": in, "output": []string{"text"}}
+		}
+		// without it OpenCode doesn't know when to compact, and a
+		// group's context (magpie group set … context=) never reaches
+		// it; keep a known output even with no known window. OpenCode 1
+		// requires both sizes, with 0 its own unknown-window default.
+		if m.Context > 0 || m.Output > 0 {
+			e["limit"] = openCodeLimit(m)
+		}
+		if openCodeReasons(m) {
+			e["reasoning"] = true
+		}
+		e["variants"] = openCodeModelVariants(m, api)
+		// each model on its own API: one not on the provider's names
+		// its package, models.dev's per-model provider.npm, which
+		// OpenCode 2 reads as the model's package (migrate.ts)
+		if own := openCodeAPIOf(m, api); api == openCodeEach && own != "" {
+			e["provider"] = map[string]any{"npm": openCodePackages[own]}
+		}
+		// OpenCode counts a session's cost by it, in USD per million
+		// tokens (models.dev's cost; OpenCode 2.0.25 reads input,
+		// output, cache_read, cache_write), and counted 0 without it
+		if p := m.Price; p != nil {
+			e["cost"] = map[string]any{"input": p.Input, "output": p.Output, "cache_read": p.CacheRead, "cache_write": p.CacheWrite}
+		}
+		ms = append(ms, jsonPair{m.ID, e})
+	}
+	return ms
+}
+
 // magpieProviderJSONOn is magpieProviderJSONAt with OpenCode's provider on
 // the protocol api, "" for Chat Completions (opencode_protocol.go).
 func magpieProviderJSONOn(shape, catalog, gw, api string) any {
 	models := magpieModels(catalog) // the catalog is the agent's
 	switch shape {
 	case "opencode":
-		// models in the order magpieModels has them (#4575): OpenCode lists
-		// the models in the file's key order, and a map's keys marshal
-		// sorted — the variants under each kept theirs since #713
-		ms := orderedJSON{}
-		for _, m := range models {
-			e := map[string]any{"name": m.Name}
-			// modalities alone says a model takes images: OpenCode 1 takes
-			// its image input from them, and its attachment flag, which
-			// nothing of OpenCode 1.18 reads, is a legacy field OpenCode 2
-			// drops with a WARN per model on every load (#2209)
-			if in := openCodeInputs(m); in != nil {
-				e["modalities"] = map[string]any{"input": in, "output": []string{"text"}}
-			}
-			// without it OpenCode doesn't know when to compact, and a
-			// group's context (magpie group set … context=) never reaches
-			// it; keep a known output even with no known window. OpenCode 1
-			// requires both sizes, with 0 its own unknown-window default.
-			if m.Context > 0 || m.Output > 0 {
-				e["limit"] = openCodeLimit(m)
-			}
-			if openCodeReasons(m) {
-				e["reasoning"] = true
-			}
-			e["variants"] = openCodeModelVariants(m, api)
-			// each model on its own API: one not on the provider's names
-			// its package, models.dev's per-model provider.npm, which
-			// OpenCode 2 reads as the model's package (migrate.ts)
-			if own := openCodeAPIOf(m, api); api == openCodeEach && own != "" {
-				e["provider"] = map[string]any{"npm": openCodePackages[own]}
-			}
-			// OpenCode counts a session's cost by it, in USD per million
-			// tokens (models.dev's cost; OpenCode 2.0.25 reads input,
-			// output, cache_read, cache_write), and counted 0 without it
-			if p := m.Price; p != nil {
-				e["cost"] = map[string]any{"input": p.Input, "output": p.Output, "cache_read": p.CacheRead, "cache_write": p.CacheWrite}
-			}
-			ms = append(ms, jsonPair{m.ID, e})
-		}
+		ms := openCodeModelRows(models, api)
 		// setCacheKey: without it OpenCode sends no prompt_cache_key, and an
 		// upstream that caches by it misses every turn (#5468): OpenCode
 		// 2.1.4 and later read it as compatibility.supportsPromptCacheKey

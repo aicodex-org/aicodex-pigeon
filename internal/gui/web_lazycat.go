@@ -59,7 +59,7 @@ func webBoxSignIn() (boxSignIn, error) {
 		return nil, nil
 	case "lazycat":
 		if gateway.LazyCatURL() == "" {
-			return nil, errors.New("PIGEON_WEB_SIGN_IN=lazycat is for magpie web behind a LazyCat box's ingress, and LAZYCAT_APP_DOMAIN, which LazyCat sets in an app's containers, isn't set to the app's domain: without the ingress, anyone could send the headers it reads")
+			return nil, errors.New("PIGEON_WEB_SIGN_IN=lazycat is for pigeon web behind a LazyCat box's ingress, and LAZYCAT_APP_DOMAIN, which LazyCat sets in an app's containers, isn't set to the app's domain: without the ingress, anyone could send the headers it reads")
 		}
 		return lazyCatSignIn, nil
 	default:
@@ -92,13 +92,13 @@ func lazyCatSignIn(r *http.Request) (why, short string) {
 	user, role, from := r.Header.Get("X-HC-User-ID"), r.Header.Get("X-HC-User-Role"), r.Header.Get("X-HC-Source")
 	switch {
 	case user == "":
-		return "The LazyCat box sent no signed-in account with this request, so it came past the box's sign-in: through a port the app publishes (a TCP ingress, the box's LAN port forwarding), or a path its manifest leaves public (public_path). Open magpie at " + gateway.LazyCatURL() + ", signed in to the box.", "no box account sent"
+		return "The LazyCat box sent no signed-in account with this request, so it came past the box's sign-in: through a port the app publishes (a TCP ingress, the box's LAN port forwarding), or a path its manifest leaves public (public_path). Open Pigeon at " + gateway.LazyCatURL() + ", signed in to the box.", "no box account sent"
 	case role != "ADMIN":
-		return fmt.Sprintf("The box account %q isn't one of the box's administrators (its role is %q), and magpie's settings and keys are theirs. An administrator can give it a gateway key for its agents.", user, role), fmt.Sprintf("box account %q is %q", user, role)
+		return fmt.Sprintf("The box account %q isn't one of the box's administrators (its role is %q), and Pigeon's settings and keys are theirs. An administrator can give it a gateway key for its agents.", user, role), fmt.Sprintf("box account %q is %q", user, role)
 	case from == "":
-		return "The box didn't say what sent this request (X-HC-Source): magpie's settings open in a person's browser (client) alone.", "no X-HC-Source sent"
+		return "The box didn't say what sent this request (X-HC-Source): Pigeon's settings open in a person's browser (client) alone.", "no X-HC-Source sent"
 	case from != "client":
-		return fmt.Sprintf("The box says %q sent this request, not a person's browser (client): magpie's settings open in a browser alone.", from), fmt.Sprintf("sent by %q", from)
+		return fmt.Sprintf("The box says %q sent this request, not a person's browser (client): Pigeon's settings open in a browser alone.", from), fmt.Sprintf("sent by %q", from)
 	}
 	return boxFetched(r)
 }
@@ -123,9 +123,9 @@ func boxFetched(r *http.Request) (why, short string) {
 		if r.Header.Get("Sec-Fetch-Mode") == "navigate" && r.Header.Get("Sec-Fetch-Dest") == "document" && (r.Method == http.MethodGet || r.Method == http.MethodHead) {
 			return "", ""
 		}
-		return "Another page asked for this (Sec-Fetch-Site " + site + "), and the box's sign-in opens magpie in a tab of its own: never in another page's frame, or for its scripts and requests.", "asked by another page (" + site + ")"
+		return "Another page asked for this (Sec-Fetch-Site " + site + "), and the box's sign-in opens Pigeon in a tab of its own: never in another page's frame, or for its scripts and requests.", "asked by another page (" + site + ")"
 	case "":
-		return "This browser didn't say where the request came from (Sec-Fetch-Site), and the box's sign-in is taken from a browser that does, so that another page can't use it. Open magpie in a current browser, or with the link that carries the key, in the app's log.", "no Sec-Fetch-Site sent"
+		return "This browser didn't say where the request came from (Sec-Fetch-Site), and the box's sign-in is taken from a browser that does, so that another page can't use it. Open Pigeon in a current browser, or with the link that carries the key, in the app's log.", "no Sec-Fetch-Site sent"
 	default:
 		return fmt.Sprintf("This browser says the request came from %q (Sec-Fetch-Site), which the box's sign-in doesn't take.", site), fmt.Sprintf("Sec-Fetch-Site %q", site)
 	}

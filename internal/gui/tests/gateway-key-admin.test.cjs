@@ -2,7 +2,7 @@
 // ljayic on X) from its row's menu, under Advanced: off, from this
 // computer or from any. A key that can manage magpie says so in its row.
 // Beside it, Advanced lets a key's agents on other computers read and
-// save Magpie Memory (Niapyaya on X), and such a key says so in its row.
+// save Pigeon Memory (Niapyaya on X), and such a key says so in its row.
 // The sharing key, a read-only key and Magpie Browser's can't hold
 // either, so their menus don't offer them.
 const assert = require("node:assert/strict");
@@ -12,11 +12,11 @@ const { fixture } = require("./fixtures/caller-keys.cjs");
 const { watchSettingsReads, settingsDrawn } = require("./reader.cjs");
 
 const words = {
-  en: { more: "Key actions", adv: "Advanced", head: "Management API", off: "Off", local: "From this computer", any: "From any computer", tag: "Manages magpie", madeLocal: "Server can manage magpie from this computer", madeOff: "Server can't manage magpie", mem: "Magpie Memory", memTag: "Memory from any computer", memOn: "Server can read and save Magpie Memory from any computer", memOff: "Server uses Magpie Memory from this computer only" },
-  zh: { more: "密钥操作", adv: "高级", head: "管理 API", off: "关闭", local: "仅限本机", any: "任何电脑均可", tag: "可管理 magpie", madeLocal: "Server 现在可在本机管理 magpie", madeOff: "Server 不再能管理 magpie", mem: "Magpie Memory", memTag: "任何电脑可用记忆", memOn: "Server 现在可在任何电脑上读写 Magpie Memory", memOff: "Server 只在本机使用 Magpie Memory" },
-  "zh-TW": { more: "金鑰操作", adv: "進階", head: "管理 API", off: "關閉", local: "僅限本機", any: "任何電腦均可", tag: "可管理 magpie", madeLocal: "Server 現在可在本機管理 magpie", madeOff: "Server 不再能管理 magpie", mem: "Magpie Memory", memTag: "任何電腦可用記憶", memOn: "Server 現在可在任何電腦上讀寫 Magpie Memory", memOff: "Server 只在本機使用 Magpie Memory" },
-  ja: { more: "キーの操作", adv: "詳細設定", head: "管理 API", off: "オフ", local: "このコンピュータから", any: "どのコンピュータからでも", tag: "magpie を管理", madeLocal: "Server はこのコンピュータから magpie を管理できます", madeOff: "Server は magpie を管理できなくなりました", mem: "Magpie Memory", memTag: "どこからでもメモリー", memOn: "Server はどのコンピュータからでも Magpie Memory を読み書きできます", memOff: "Server はこのコンピュータでのみ Magpie Memory を使います" },
-  de: { more: "Schlüsselaktionen", adv: "Erweitert", head: "Verwaltungs-API", off: "Aus", local: "Von diesem Computer", any: "Von jedem Computer", tag: "Verwaltet magpie", madeLocal: "Server kann magpie von diesem Computer aus verwalten", madeOff: "Server kann magpie nicht mehr verwalten", mem: "Magpie Memory", memTag: "Memory von jedem Computer", memOn: "Server kann Magpie Memory von jedem Computer aus lesen und speichern", memOff: "Server nutzt Magpie Memory nur von diesem Computer aus" },
+  en: { more: "Key actions", adv: "Advanced", head: "Management API", off: "Off", local: "From this computer", any: "From any computer", tag: "Manages Pigeon", madeLocal: "Server can manage Pigeon from this computer", madeOff: "Server can't manage Pigeon", mem: "Pigeon Memory", memTag: "Memory from any computer", memOn: "Server can read and save Pigeon Memory from any computer", memOff: "Server uses Pigeon Memory from this computer only" },
+  zh: { more: "密钥操作", adv: "高级", head: "管理 API", off: "关闭", local: "仅限本机", any: "任何电脑均可", tag: "可管理 Pigeon", madeLocal: "Server 现在可在本机管理 Pigeon", madeOff: "Server 不再能管理 Pigeon", mem: "Pigeon Memory", memTag: "任何电脑可用记忆", memOn: "Server 现在可在任何电脑上读写 Pigeon Memory", memOff: "Server 只在本机使用 Pigeon Memory" },
+  "zh-TW": { more: "金鑰操作", adv: "進階", head: "管理 API", off: "關閉", local: "僅限本機", any: "任何電腦均可", tag: "可管理 Pigeon", madeLocal: "Server 現在可在本機管理 Pigeon", madeOff: "Server 不再能管理 Pigeon", mem: "Pigeon Memory", memTag: "任何電腦可用記憶", memOn: "Server 現在可在任何電腦上讀寫 Pigeon Memory", memOff: "Server 只在本機使用 Pigeon Memory" },
+  ja: { more: "キーの操作", adv: "詳細設定", head: "管理 API", off: "オフ", local: "このコンピュータから", any: "どのコンピュータからでも", tag: "Pigeon を管理", madeLocal: "Server はこのコンピュータから Pigeon を管理できます", madeOff: "Server は Pigeon を管理できなくなりました", mem: "Pigeon Memory", memTag: "どこからでもメモリー", memOn: "Server はどのコンピュータからでも Pigeon Memory を読み書きできます", memOff: "Server はこのコンピュータでのみ Pigeon Memory を使います" },
+  de: { more: "Schlüsselaktionen", adv: "Erweitert", head: "Verwaltungs-API", off: "Aus", local: "Von diesem Computer", any: "Von jedem Computer", tag: "Verwaltet Pigeon", madeLocal: "Server kann Pigeon von diesem Computer aus verwalten", madeOff: "Server kann Pigeon nicht mehr verwalten", mem: "Pigeon Memory", memTag: "Memory von jedem Computer", memOn: "Server kann Pigeon Memory von jedem Computer aus lesen und speichern", memOff: "Server nutzt Pigeon Memory nur von diesem Computer aus" },
 };
 
 const keys = () => [
@@ -24,7 +24,7 @@ const keys = () => [
   { id: "server", name: "Server", masked: "sk-magpie-key-…222222" },
   { id: "laptop", name: "Laptop", masked: "sk-magpie-key-…111111", readOnly: true },
   { id: "magpie", name: "Magpie", masked: "sk-magpie-key-…444444", lan: true },
-  { id: "ext", name: "Magpie Browser", masked: "sk-magpie-key-…555555", readOnly: true, browser: true },
+  { id: "ext", name: "Pigeon Browser", masked: "sk-magpie-key-…555555", readOnly: true, browser: true },
 ];
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
@@ -102,7 +102,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(await level(w.any).getAttribute("aria-checked"), "true");
         await page.keyboard.press("Escape");
 
-        // Magpie Memory from other computers: off unless given, and said
+        // Pigeon Memory from other computers: off unless given, and said
         // in the row while on
         assert.equal((await memTag("ops").textContent()).trim(), w.memTag);
         assert.ok((await memTag("ops").getAttribute("title")).length > 10, "the memory tag says what it means");

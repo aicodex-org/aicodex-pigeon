@@ -80,7 +80,7 @@ window.tlsCertRows = function ({ p, pr, draft, at, certTakes, http1Takes, onHTTP
   if (certTakes()) {
     const box = el("div", "client-cert");
     for (const [k, label, hold] of [["clientCert", t("Certificate"), "client.pem"], ["clientKey", t("Key"), "client-key.pem"], ["serverCA", t("Server CA"), "ca.pem"]]) {
-      const i = input(draft[k] || "", "~/magpie-laptop/" + hold);
+      const i = input(draft[k] || "", "~/pigeon-laptop/" + hold);
       i.className = "words cert-" + k;
       i.setAttribute("aria-label", label);
       i.oninput = () => { draft[k] = i.value; };

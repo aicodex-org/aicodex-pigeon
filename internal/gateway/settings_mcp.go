@@ -77,7 +77,7 @@ func (s *Server) settingsMCPCall(r *http.Request, m mcpMessage) (any, map[string
 		return map[string]any{
 			"protocolVersion": mcpVersion(m),
 			"capabilities":    map[string]any{"tools": map[string]any{}},
-			"serverInfo":      map[string]any{"name": settingsServerName, "title": "Magpie Settings", "version": Version},
+			"serverInfo":      map[string]any{"name": settingsServerName, "title": settingsMCPTitle, "version": Version},
 			"instructions": "How magpie is set up on this computer: the agents and the models each is on, the providers and their models, the routing groups, and the settings. " +
 				"Read it before suggesting a change. A change is made only when the user asks for it, and says what it changed. " +
 				"Keys, tokens and sign-ins are never read or written here, and nothing is removed.",

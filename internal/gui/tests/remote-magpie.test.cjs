@@ -36,7 +36,7 @@ const presets = [
 ];
 const providers = [{ id: "openrouter", name: "OpenRouter", icon: "openai", preset: "openrouter", models: [], agents: [], key: { set: true, masked: "sk-…ab12" } },
   { id: "office", name: "Office", icon: "magpie", preset: "remote-magpie", chat: "http://office/v1", responses: "http://office/v1", anthropic: "http://office", decide: "http://office/v1",
-    libraryMCP: true, deciders: ["judge/custom-a", "judge/custom-b"], models: [{ id: "lib/m1", name: "Chat", on: true }, { id: "judge/custom-a", name: "custom-a · judge", on: false }, { id: "judge/custom-b", name: "custom-b · judge", on: false }], agents: [], key: { set: true, masked: "sk-…ab12" } },
+    libraryMCP: true, chosen: [], deciders: ["judge/custom-a", "judge/custom-b"], models: [{ id: "lib/m1", name: "Chat", on: true }, { id: "judge/custom-a", name: "custom-a · judge", on: false }, { id: "judge/custom-b", name: "custom-b · judge", on: false }], agents: [], key: { set: true, masked: "sk-…ab12" } },
 ];
 
 function server(lang, saves) {
@@ -62,9 +62,9 @@ function server(lang, saves) {
 }
 
 const L = {
-  en: { field: "Endpoint", hint: /Settings › Network and sharing, under Share on local network.*the API the agent spoke/, needed: "The other magpie's address is needed", note: "another computer's magpie, shared on its network", add: "Add", name: "Name", mcp: "Add its MCP servers to the Library",
+  en: { field: "Endpoint", hint: /Settings › Network and sharing, under Share on local network.*the API the agent spoke/, needed: "The other Pigeon's address is needed", note: "another computer's Pigeon, shared on its network", add: "Add", name: "Name", mcp: "Add its MCP servers to the Library",
     decide: ["Jev endpoint", "System One endpoint"] },
-  zh: { field: "接口地址", hint: /设置 › 网络与共享 › 局域网共享.*原样转发/, needed: "需要填写另一台 magpie 的地址", note: "远程：另一台电脑上的 magpie，局域网共享", add: "添加", name: "名称", mcp: "把它的 MCP 服务器加到资源库",
+  zh: { field: "接口地址", hint: /设置 › 网络与共享 › 局域网共享.*原样转发/, needed: "需要填写另一台 Pigeon 的地址", note: "远程：另一台电脑上的 Pigeon，局域网共享", add: "添加", name: "名称", mcp: "把它的 MCP 服务器加到资源库",
     decide: ["Jev 端点", "System One 端点"] },
 };
 
@@ -74,13 +74,13 @@ const sections = (page) => page.evaluate(() => [...document.querySelectorAll("#a
   [...k.nextElementSibling.querySelectorAll(".tile .n")].map((n) => n.textContent),
 ]));
 const H = {
-  en: { remote: ["Another computer's magpie", "shared on its network"], local: "On this machine", relays: "Relays", finds: ["remote", "Magpie"] },
-  zh: { remote: ["另一台电脑上的 magpie", "在它的局域网上共享"], local: "本机", relays: "中转", finds: ["remote", "magpie", "远程"] },
+  en: { remote: ["Another computer's Pigeon", "shared on its network"], local: "On this machine", relays: "Relays", finds: ["remote", "Pigeon"] },
+  zh: { remote: ["另一台电脑上的 Pigeon", "在它的局域网上共享"], local: "本机", relays: "中转", finds: ["remote", "Pigeon", "远程"] },
 };
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  test(engine + ": Remote magpie has its own heading in the add sheet", async (t) => {
-    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+  test(engine + ": Remote Pigeon has its own heading in the add sheet", async (t) => {
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
     t.after(() => browser.close());
     for (const lang of ["en", "zh"]) {
       await t.test(lang, async () => {
@@ -96,9 +96,9 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         const all = await sections(page);
         const at = all.findIndex(([b]) => b === h.remote[0]);
         assert(at >= 0, "no heading of its own: " + JSON.stringify(all));
-        assert.deepEqual(all[at], [...h.remote, ["Remote magpie"]]);
+        assert.deepEqual(all[at], [...h.remote, ["Remote Pigeon"]]);
         assert.equal(all[at - 1][0], h.local, "right after On this machine");
-        for (const [b, , names] of all) if (b !== h.remote[0]) assert(!names.includes("Remote magpie"), "also under " + b);
+        for (const [b, , names] of all) if (b !== h.remote[0]) assert(!names.includes("Remote Pigeon"), "also under " + b);
         assert.deepEqual(all.find(([b]) => b === h.relays)[2], ["OpenRouter"]);
         assert.equal(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), true, "no sideways scroll");
 
@@ -106,7 +106,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         for (const word of h.finds) {
           await q.fill(word);
           await page.waitForFunction(() => document.querySelectorAll("#addSheet .tile").length === 1);
-          assert.deepEqual(await sections(page), [[...h.remote, ["Remote magpie"]]], word);
+          assert.deepEqual(await sections(page), [[...h.remote, ["Remote Pigeon"]]], word);
         }
         assert.deepEqual(errors, []);
         await page.context().close();
@@ -116,9 +116,9 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
 }
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
-  test(engine + ": Remote magpie asks for the other magpie's address", async (t) => {
+  test(engine + ": Remote Pigeon asks for the other Pigeon's address", async (t) => {
     assert(["chromium", "webkit"].includes(engine), "BROWSER must be chromium or webkit");
-    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || "chromium" }));
     t.after(() => browser.close());
     for (const lang of ["en", "zh"]) {
       await t.test(lang, async () => {
@@ -171,7 +171,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         }
         await page.locator("#addProvider").click();
         const sheet = page.locator("#addSheet");
-        const tile = sheet.locator(".tile", { has: page.locator(".n", { hasText: /^Remote magpie$/ }) });
+        const tile = sheet.locator(".tile", { has: page.locator(".n", { hasText: /^Remote Pigeon$/ }) });
         assert.equal(await tile.getAttribute("title"), w.note);
         // the sheet's last row, under the fold at this height: the reader's
         // wheel brings it up (a scroll from code, Playwright's own included,
@@ -185,7 +185,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         }
         await tile.click();
         const ed = page.locator(".editor.new");
-        await ed.locator(".ehead b", { hasText: "Remote magpie" }).waitFor();
+        await ed.locator(".ehead b", { hasText: "Remote Pigeon" }).waitFor();
 
         // the field, above the key, focused first; the OpenAI preset has none
         const label = ed.locator("label", { hasText: new RegExp("^" + w.field + "$") });
@@ -206,7 +206,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // that may use all of that magpie (starballl on X)
         const name = ed.locator("input.provider-name"), id = ed.locator("input.provider-id");
         assert.equal(await ed.locator("label", { hasText: new RegExp("^" + w.name + "$") }).count(), 1);
-        assert.equal(await name.getAttribute("placeholder"), "Remote magpie");
+        assert.equal(await name.getAttribute("placeholder"), "Remote Pigeon");
         assert.equal(await id.getAttribute("placeholder"), "remote-magpie");
         const ny = await name.evaluate((n) => n.getBoundingClientRect().top);
         assert(ky < ny, "the name under the key");
@@ -233,7 +233,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.equal(s.preset, "remote-magpie");
         assert.equal(s.key, "sk-magpie-x");
         assert.equal(s.chat, "192.168.1.20:3425");
-        assert.equal(s.name, "Remote magpie");
+        assert.equal(s.name, "Remote Pigeon");
         assert.equal(s.id, "remote-magpie");
         assert.equal("libraryMCP" in s, false, "untouched: left to magpie");
         assert.equal("libraryShared" in s, false, "skills and prompts untouched: left to magpie");
@@ -242,7 +242,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         // skills unticked and ticked again: each sent as the user left it
         await page.locator("#addProvider").click();
         await tile.click();
-        await ed.locator(".ehead b", { hasText: "Remote magpie" }).waitFor();
+        await ed.locator(".ehead b", { hasText: "Remote Pigeon" }).waitFor();
         await ed.locator("input.endpoint").fill("192.168.1.21:3425");
         await ed.locator("input[type=password]").first().fill("sk-magpie-y");
         await ed.locator("input.provider-name").fill("Home Lab");
@@ -255,7 +255,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
         assert.deepEqual([saves[1].name, saves[1].id, saves[1].libraryMCP, saves[1].libraryShared], ["Home Lab", "home-lab", false, true]);
         await page.locator("#addProvider").click();
         await tile.click();
-        await ed.locator(".ehead b", { hasText: "Remote magpie" }).waitFor();
+        await ed.locator(".ehead b", { hasText: "Remote Pigeon" }).waitFor();
         await ed.locator("input.endpoint").fill("192.168.1.22:3425");
         await ed.locator("input[type=password]").first().fill("sk-magpie-z");
         await ed.locator("input.provider-name").fill("Home Lab");

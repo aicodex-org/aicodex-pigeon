@@ -208,6 +208,7 @@ func DisconnectPreview(a *Agent, exe string) ([]FileChange, error) {
 	for _, n := range names {
 		was, had := before[n]
 		now, has := after[n]
+		was, now = maskAgentPreviewKey(was), maskAgentPreviewKey(now)
 		switch {
 		case had && !has:
 			changes = append(changes, FileChange{Path: shown(n), Removed: true})
@@ -220,6 +221,16 @@ func DisconnectPreview(a *Agent, exe string) ([]FileChange, error) {
 		}
 	}
 	return changes, nil
+}
+
+// Compact config files can put a gateway key on the same line as ordinary settings.
+var agentPreviewKey = lazyre.New(`sk-magpie-agent-[A-Za-z0-9_-]+`)
+
+func maskAgentPreviewKey(data []byte) []byte {
+	if !bytes.Contains(data, []byte("sk-magpie-agent-")) {
+		return data
+	}
+	return agentPreviewKey.ReplaceAll(data, []byte("••••"))
 }
 
 // previewStale is how old a sandbox in the temporary dir must be for the

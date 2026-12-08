@@ -31,4 +31,19 @@ function strings() {
   return { I18N, files, twice };
 }
 
-module.exports = { strings };
+let render;
+function renderedStrings() {
+  if (!render) {
+    const { I18N, files } = strings();
+    render = new Function("words", files[0].src + `
+      Object.assign(I18N, words);
+      return (key, lang = "en", vars) => {
+        locale = lang;
+        return t(key, vars);
+      };
+    `)(I18N);
+  }
+  return render;
+}
+
+module.exports = { strings, renderedStrings };

@@ -316,6 +316,7 @@ func modelCount(id string) *modelCountJSON {
 
 func countModels(id string) modelCountJSON {
 	listed, _ := provider.ListedFor(id)
+	listed = provider.DefaultAgentEntries(listed)
 	off := provider.ModelOff(id)
 	c := &modelCountJSON{Listed: len(listed)}
 	set := settings.Shared() // Model IDs as names, read once for the list
@@ -364,6 +365,7 @@ func usedBy(a *agent.Agent, vals map[string]string, e provider.Entry) bool {
 func agentModelList(a *agent.Agent) []agentModelJSON {
 	id := a.ListsFor()
 	listed, kept := provider.ListedFor(id)
+	listed, kept = provider.DefaultAgentEntries(listed), provider.DefaultAgentEntries(kept)
 	off, every := provider.ModelOff(id), provider.AgentsOff()
 	vals := a.Values()
 	set := settings.Shared() // Model IDs as names, read once for the list

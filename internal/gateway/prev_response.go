@@ -276,7 +276,7 @@ func prevVendorKeeps(p provider.Provider) bool {
 // Mistral's is none: its responses are not stored, as its docs say
 // (provider.MistralResponses), so its turns are sent whole from the first.
 func prevRelay(p provider.Provider) bool {
-	return p.Account == nil && p.PluginProvider() == "" && !p.IsRemoteMagpie() && !prevVendorKeeps(p) && !p.MistralResponses()
+	return p.Account == nil && p.PluginProvider() == "" && !p.IsRemoteMagpie() && !p.IsAICodexGateway() && !prevVendorKeeps(p) && !p.MistralResponses()
 }
 
 // prevDeltaLapse is how long a relay that answered a delta not as one is
@@ -437,6 +437,9 @@ func previousResponse(w http.ResponseWriter, r *http.Request, from provider.Prot
 		return w, r, body, nothing
 	}
 	scope := prevScope(r)
+	if enterprise := aicodexHistory(modelOf(body)); enterprise != "" {
+		scope += "\x00enterprise:" + enterprise
+	}
 	ask := &prevAsk{}
 	var prior []json.RawMessage
 	var priorTurn *prevTurn

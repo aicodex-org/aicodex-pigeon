@@ -96,11 +96,6 @@ let advanced = null; // { of, open }: the editor's Advanced as it was opened or 
 // what the editor edits (editing), not its draft: a move to the plugin or a
 // refresh made under it starts a new draft, and the fold stays as left
 let adding = false; // the preset sheet is open
-// the partners counted as shown since the sheet opened: once an opening,
-// however often it is drawn (countPartner)
-let partnersCounted = null;
-// the Partners heading's light has run since the sheet opened (shinePartners)
-let partnersShone = false;
 // a magpie://import link waiting for a yes: { provider, error, replaces }
 let importing = null;
 let importingApps = null; // the Import from other apps dialog: { sources, picks }
@@ -375,7 +370,7 @@ function toneCheck(img) {
     swap();
   }, { once: true });
 }
-const pngIcons = new Set(["aigocode", "crush", "zcode", "alma", "hanako", "cindy", "lody", "typesafe", "atomcode", "snow", "mlx-serve", "gpustack", "mothx", "zoo-code", "kimi-code-desktop", "catpaw", "openbot", "avibe", "kun", "nowledge-mem", "orca", "pi-desktop", "popagent", "hindsight", "copilot-app"]);
+const pngIcons = new Set(["aicodex-gateway", "aigocode", "crush", "zcode", "alma", "hanako", "cindy", "lody", "typesafe", "atomcode", "snow", "mlx-serve", "gpustack", "mothx", "zoo-code", "kimi-code-desktop", "catpaw", "openbot", "avibe", "kun", "nowledge-mem", "orca", "pi-desktop", "popagent", "hindsight", "copilot-app"]);
 
 // lazy: a picture in a long list (Plugins' rows) is asked for near the
 // screen: each SVG an <img> draws is a ~0.6 MB webview document, kept (#909)
@@ -466,7 +461,7 @@ function optionFor(field, value) {
 }
 
 // a pick as "Name · Provider", as namedIn says it (nb5p); a routing group by name
-const optNamed = (o, v) => o ? (o.label || o.value) + (o.group && o.group !== ROUTING_GROUPS ? " · " + o.group : "") : v;
+const optNamed = (o, v) => o ? (optionLabel(o) || o.value) + (o.group && o.group !== ROUTING_GROUPS ? " · " + o.group : "") : v;
 
 // directSaid: a model the agent asks its own vendor for itself, magpie not
 // in the way (Claude Code on its own sign-in), so its config names no magpie
@@ -554,7 +549,7 @@ function renderAgents() {
       const b = el("button", "field " + cls);
       const opt = ownOpt(f, optionFor(f, f.value));
       b.title = claudePicks(a, f) && !f.value ? t("{label}: {value}", { label: t(f.label), value: t(AUTO_MODE_UNSET) }) + "\n" + t(CLAUDE_PICKS)
-        : t("{label}: {value}", { label: t(f.label), value: (ownWords(f) && opt?.label) || f.value || t("agent default") }) + (opt?.note ? ` · ${opt.note}` : "");
+        : t("{label}: {value}", { label: t(f.label), value: (ownWords(f) || gatewayOption(opt) ? optionLabel(opt) : "") || f.value || t("agent default") }) + (opt?.note ? ` · ${optionNote(opt)}` : "");
       if (f.value && opt?.direct) b.title += "\n" + directSaid(a, opt);
       const effort = f.key === "effort" || f.label === "effort" || f.label === "thinking" || TIER_EFFORTS.includes(f.label) || f.label === SUB_EFFORT;
       if (opt?.icon || opt?.icons?.length) b.append(optionIcon(opt));
@@ -563,8 +558,8 @@ function renderAgents() {
       else if (!f.value && !f.menu && a.icon) b.append(icon(a.icon));
       else if (!wide(f) || !f.value) b.append(el("span", "k", t(f.label)));
       if ((f.label === "executor" || f.label === "planner") && !b.querySelector(".k")) b.append(el("span", "k", t(f.label)));
-      const shown = f.menu ? f.summary : effort ? effortName(opt || { value: f.value }) : (opt?.label || f.value || t(claudePicks(a, f) ? AUTO_MODE_UNSET : f.label === ADVISOR ? "Off" : FOLLOWS_MODEL.includes(f.label) ? "same as model" : "default"));
-      if (f.menu) b.title = f.options.map((o) => `${o.label}: ${o.note}`).join("\n");
+      const shown = f.menu ? f.summary : effort ? effortName(opt || { value: f.value }) : (optionLabel(opt) || f.value || t(claudePicks(a, f) ? AUTO_MODE_UNSET : f.label === ADVISOR ? "Off" : FOLLOWS_MODEL.includes(f.label) ? "same as model" : "default"));
+      if (f.menu) b.title = f.options.map((o) => `${optionLabel(o)}: ${optionNote(o)}`).join("\n");
       b.append(el("span", "v" + (f.value || f.custom ? "" : " empty"), shown));
       if (f.value && opt?.fast) b.append(fastTag(opt.ultra));
       if (f.value && opt?.ref) { b.dataset.ref = opt.ref; b.dataset.agent = a.id || ""; b.listedTag = opt.tag; const mt = modelTag(tagFor(opt.ref, opt.tag)); if (mt) b.append(mt); const g = loadTag(...loadOf(opt.ref, a.id)); if (g) b.append(g); }
@@ -735,7 +730,7 @@ function renderAgents() {
     }
     // connected to magpie or not, said under the name, with where the agent
     // picks among magpie's models itself
-    const sw = connectable(a) ? connectSwitch(a) : null;
+    const sw = a.wired || a.magpieHandoff || connectable(a) || enterpriseFirst(a) ? connectSwitch(a) : null;
     if (kind) {
       // Claude Code's tiers, subagents and auto mode have rows of their own
       // when opened
@@ -1239,34 +1234,14 @@ function menuInSaid(a) {
 
 function connectSaid(a) {
   if (!a.wired) return t("Not connected · {agent} uses its own settings", { agent: a.name });
+  if (a.enterpriseModels && !a.enterpriseBeside) return t("Connected · {n} enterprise models selected", { n: a.enterpriseModels });
   // no more than its menu takes (Antigravity's 32, 0xBCD18E on X)
   if (menuFromList(a)) return a.menuIn ? menuInSaid(a) : t("Connected · {n} models in {agent}'s model menu", { n: menuCount(a), agent: a.name });
   const at = PICKS_IN[kindOf(a)];
   return at ? t("Connected · pick magpie's models with {cmd} in {agent}", { cmd: at, agent: a.name }) : t("Connected · magpie's models are in {agent}'s model list", { agent: a.name });
 }
 
-// connectedSaid: what the switch connected an agent on, and why (#726:
-// switched on, Codex kept its last pick, Claude Code started on a Sonnet
-// through magpie and Antigravity on some model, with nothing to say why).
-// c is agent.Connection: how the model was chosen.
-const CONN_WAS = "{agent} is connected to magpie · on {model} through magpie, the model it was on";
-const CONNECTED_HOW = {
-  again: "{agent} is connected to magpie · back on {model}, what it was on when it was switched off",
-  same: CONN_WAS,
-  alike: CONN_WAS,
-  default: "{agent} is connected to magpie · on {model} through magpie: it had no model set, so the first of its own",
-  first: "{agent} is connected to magpie · on {model} through magpie: magpie doesn't serve the model it was on",
-  remote: "{agent} is connected to magpie · on {model}, as on the remote magpie",
-};
-function connectedSaid(a, c) {
-  const plain = t("{agent} is connected to magpie", { agent: a.name });
-  if (a.native && c?.how === "joined") return plain;
-  if (c?.how === "joined") return t("{agent} is connected to magpie · it stays on its own last pick; magpie's models join its {cmd}", { agent: a.name, cmd: PICKS_IN[kindOf(a)] || "/model" });
-  const now = state.agents.find((x) => x.id === a.id);
-  const f = now && startField(now);
-  const model = f?.value ? optionFor(f, f.value)?.label || f.value : "";
-  return CONNECTED_HOW[c?.how] && model ? t(CONNECTED_HOW[c.how], { agent: a.name, model }) : plain;
-}
+const connectedSaid = (a, c) => import("./agententerprise.js").then((m) => m.connectedSaid(a, c));
 
 // menuOf: b opens a menu, closed now
 const menuOf = (b) => (b.setAttribute("aria-haspopup", "menu"), b.setAttribute("aria-expanded", "false"));
@@ -1280,33 +1255,49 @@ function libSwitch(cls, on, label) {
   b.append(el("i"));
   return b;
 }
+function agentConnectAction(a) {
+  if (!a.wired && enterpriseFirst(a)) return t("Connect enterprise models");
+  return a.magpieHandoff ? t("Switch to Pigeon") : "";
+}
 function connectSwitch(a) {
-  const s = libSwitch("ag-conn", a.wired, t("Connect {agent} to magpie", { agent: a.name }));
-  s.title = a.wired ? t("Connected · switch off to put back what {agent} had before magpie", { agent: a.name }) : t("Switch on and {agent}'s model list gets magpie's models", { agent: a.name });
+  const move = agentConnectAction(a);
+  const blocked = !!a.managedByMagpie && !move;
+  const s = libSwitch("ag-conn", a.wired, move || t("Connect {agent} to magpie", { agent: a.name }));
+  s.disabled = blocked;
+  s.title = blocked ? t("Configured for Magpie · disconnect it there first") : move || (a.wired ? t("Connected · switch off to put back what {agent} had before magpie", { agent: a.name }) : t("Switch on and {agent}'s model list gets magpie's models", { agent: a.name }));
   // the list opened from a failed connect, drawn again while it is open
   if (!a.wired) holdAgentModels(a, s);
   s.onclick = async (e) => {
     e.stopPropagation();
     if (a.wired) { askDisconnect(a); return; }
     if (s.disabled) return;
-    s.classList.add("on");
+    if (!move) s.classList.add("on");
     await connectNow(a, s, e, () => s.classList.remove("on"));
   };
   return s;
 }
 
+async function requestAgentConnect(a, enterprise = enterpriseFirst(a)) {
+  if (enterprise) return (await import("./agententerprise.js")).connectEnterpriseModels(a);
+  if (a.magpieHandoff && !await confirmAction(t("Switch {agent} to Pigeon?", { agent: a.name }),
+    t("Pigeon will back up models.json and replace the Magpie entries with Pigeon models. Reopen {agent} to load the new list.", { agent: a.name }),
+    t("Switch to Pigeon"))) return null;
+  return api("agents/" + (a.magpieHandoff ? "handoff/" : "connect/") + a.id, {});
+}
+
 // connectNow: an agent's switch turned on (agents/connect), from the
 // switch or another row's button (Paseo's for its Claude Code); undo
 // puts the control back when it fails
-async function connectNow(a, at, e, undo) {
+async function connectNow(a, at, e, undo, enterprise) {
   at.disabled = true;
   try {
-    state = await api("agents/connect/" + a.id, {});
+    const next = await requestAgentConnect(a, enterprise);
+    if (!next) return;
+    state = next;
     renderAgents();
-    const msg = connectedSaid(a, state.connected);
+    const msg = await connectedSaid(a, state.connected);
     saidOk(msg, msg !== t("{agent} is connected to magpie", { agent: a.name }) ? 7000 : undefined);
   } catch (err) {
-    at.disabled = false;
     undo?.();
     // every model taken out of its list: the Pick that puts one back is
     // in a connected agent's row only, so its list opens here (塔哥 on
@@ -1318,6 +1309,8 @@ async function connectNow(a, at, e, undo) {
       return;
     }
     status(t(err.message), "err");
+  } finally {
+    at.disabled = false;
   }
 }
 
@@ -1396,13 +1389,22 @@ const staleSeen = {}; // agent id → the running copies the reader was told of
 const previews = {}; // agent id → its disconnect preview, as last read
 
 const anyMagpieModels = () => state.agents.some((a) => connectField(a)?.options.some((o) => o.ref));
+const ENTERPRISE_AGENT_KEY = "AICodex Gateway models require a named local gateway key with access to the exact model. Configure it in the Agent.";
+const ADD_AGENT_SOURCE = "Add a key or a subscription first; then there are models to connect";
+const agentModelNotice = () => t(state.agentModelNotice || (state.served ? "No models available for automatic connection · check Providers and Routes" : ADD_AGENT_SOURCE));
+const offersEnterprise = (a) => !web && a.enterpriseConnect;
+const isWorkBuddy = (a) => /^(workbuddy|workbuddy-ai)$/.test(kindOf(a));
+const enterpriseFirst = (a) => offersEnterprise(a) && !a.enterpriseBeside && (isWorkBuddy(a) || a.managedByMagpie && !a.magpieHandoff || !a.models?.listed && !connectField(a)?.options.some((o) => o.ref));
 
-// connectKind: "ok", "empty", "no", "link" (Cindy) or "" (the row as it was)
+// connectKind: "ok", "empty", "blocked", "no", "link" or "" (the row as it was)
 function connectKind(a) {
   if (a.cliMissing) return "no";
   if (a.import) return "link";
-  if (connectable(a)) return "ok";
+  if (a.wired || a.magpieHandoff || offersEnterprise(a) && !a.enterpriseBeside) return "ok";
+  const modelMenuEmpty = a.menu && kindOf(a) !== "cursor-local" && !a.models?.listed && !connectField(a)?.options.some((o) => o.ref);
+  if (connectable(a) && !(modelMenuEmpty && state.agentModelNotice)) return "ok";
   if (NATIVE_ONLY[kindOf(a)]) return "no";
+  if (a.fields.length && (state.agentModelNotice || state.served)) return "blocked";
   if (a.fields.length && !anyMagpieModels()) return "empty";
   return "";
 }
@@ -1459,6 +1461,11 @@ function connectLine(a, kind) {
   const words = el("span", "ag-st-t");
   line.append(dot, words);
   const say = (s, cls) => { words.textContent = s; if (cls) line.classList.add(cls); };
+  if (a.enterpriseOnly || a.enterpriseBeside && a.enterpriseModels && !a.wired) {
+    say(a.enterpriseLaunch ? t("Start the enterprise profile with {cmd}.", { cmd: a.enterpriseLaunch })
+      : t("Connected · {n} enterprise models selected", { n: a.enterpriseModels }), "on");
+    return line;
+  }
   // the reason wraps, never cut short: it is the row's only words
   if (kind === "no") { say(t(NATIVE_ONLY[kindOf(a)]), NATIVE_ONLY[kindOf(a)] ? "why" : ""); return line; }
   if (kind === "link") {
@@ -1467,7 +1474,7 @@ function connectLine(a, kind) {
     else say(t("Not added · {agent} asks to add magpie when its link opens", { agent: a.name }));
     return line;
   }
-  if (kind === "empty" && !switchable(a) && !a.signIns) { say(t("Add a key or a subscription first; then there are models to connect")); return line; }
+  if (kind === "empty" && !switchable(a) && !a.signIns) { say(agentModelNotice()); return line; }
   if (a.appSnag) { say(t("The {agent} app hit an error · quit it and open it again", { agent: a.name }), "wait"); return line; }
   if (!a.wired && a.native && a.native.provider !== "disconnected") {
     say(t(a.native.detail), "bad");
@@ -1479,7 +1486,11 @@ function connectLine(a, kind) {
     const sw = switchEntry(a);
     // on magpie through another app's gateway, which it reads and can't
     // stay off alone (agent.ThroughApp: agy and the Antigravity app, KorwinTeo on X)
-    if (a.through) say(t("On magpie through the {app} app · goes off only with it", { app: a.through }), "on");
+    if (enterpriseFirst(a)) say(t(a.managedByMagpie ? "Configured for Magpie · switch on to choose enterprise models" : "Enterprise models available · switch on to choose"), "wait");
+    else if (a.magpieHandoff) say(t("Configured for Magpie · switch on to move to Pigeon"), "wait");
+    else if (a.managedByMagpie) say(kind === "blocked" ? t("Configured for Magpie") + " · " + agentModelNotice() : t("Configured for Magpie · disconnect it there first"), "wait");
+    else if (kind === "blocked") say(offersEnterprise(a) ? t("Enterprise models available") : agentModelNotice(), "wait");
+    else if (a.through) say(t("On magpie through the {app} app · goes off only with it", { app: a.through }), "on");
     // through magpie only for failover (#1385): the line says so
     else if (a.failover) {
       say(t("Not connected · goes through magpie only to fail over to your other ChatGPT accounts"));
@@ -1657,6 +1668,14 @@ function startButton(a, f, fieldBtn) {
 }
 
 // connectRow finishes a window row that has 「接入」
+function enterpriseButton(a, ordinary = false) {
+  const label = ordinary ? "Connect non-enterprise models" : a.enterpriseModels ? "Enterprise models" : "Connect enterprise models";
+  const use = el("button", "ag-add", t(label));
+  use.type = "button";
+  use.onclick = (e) => { e.stopPropagation(); connectNow(a, use, e, undefined, !ordinary); };
+  return use;
+}
+
 function connectRow(a, row, who, { fields, extras, fieldBtn, sw, kind }) {
   // its list open, what was picked there until the state has it
   if (agentModels?.a.id === a.id && agentModels.count) a.models = agentModels.count;
@@ -1667,8 +1686,13 @@ function connectRow(a, row, who, { fields, extras, fieldBtn, sw, kind }) {
   // a hidden one's Show centred in the row, as its switch is (#842)
   const back = who.querySelector(":scope > .ag-show");
   if (back) row.append(back);
+  if (a.enterpriseOnly && a.wired) {
+    if (offersEnterprise(a)) row.append(enterpriseButton(a));
+    row.append(sw);
+    return;
+  }
   // the model it starts on, beside the switch; picked, it connects (the owner)
-  const start = kind === "ok" && !listsMenu(a) ? startField(a) : null;
+  const start = kind === "ok" && !a.managedByMagpie && !listsMenu(a) ? startField(a) : null;
   if (start) fields.querySelector(`:scope > [data-key="${CSS.escape(start.key)}"]`)?.remove();
   if (kind === "ok") {
     if (a.wired) {
@@ -1687,19 +1711,33 @@ function connectRow(a, row, who, { fields, extras, fieldBtn, sw, kind }) {
     if (launch) row.append(launch);
     if (start) row.append(startButton(a, start, fieldBtn));
     // Claude Desktop's: which models its own menu lists
-    else if (menuFromList(a)) row.append(menuButton(a));
+    else if (menuFromList(a) && (a.models.listed || !a.enterpriseModels)) row.append(menuButton(a));
     // Use Claude Magpie, beside the switch: the twin, made without the user's own Desktop (xMopf7RF on X).
     // Shown whenever Desktop isn't on magpie, the twin made already too: it was hidden then, with the
     // app perhaps deleted since, and the row read as if the switch moved the user's own Desktop
     if (!a.wired && a.isolated) row.append(isoLazy("desktopTwinBtn", a));
+    const offerOther = !a.wired && isWorkBuddy(a) && offersEnterprise(a) && (a.magpieHandoff || !a.managedByMagpie && a.models?.shown > 0);
+    if (offerOther || offersEnterprise(a) && (a.wired || !enterpriseFirst(a))) row.append(enterpriseButton(a, offerOther));
     row.append(sw);
-  } else if (kind === "empty") {
-    const add = el("button", "ag-add", t("Add a provider"));
+  } else if (offersEnterprise(a) && a.enterpriseBeside) {
+    row.append(enterpriseButton(a));
+  } else if (kind === "empty" || kind === "blocked") {
+    const enterprise = state.agentModelNotice === ENTERPRISE_AGENT_KEY;
+    const guide = enterprise && /^(vscode|vscode-insiders|vscodium|openclaw|grok|zcode|pencil)$/.test(kindOf(a));
+    const add = el("button", "ag-add", t(kind === "empty" ? "Add a provider" : guide ? "How to connect" : enterprise ? "Gateway keys" : "Providers"));
     add.type = "button";
-    add.onclick = (e) => { e.stopPropagation(); addProviderFromAgents(); };
+    add.onclick = (e) => {
+      e.stopPropagation();
+      if (kind === "empty") addProviderFromAgents();
+      else if (guide) import("./agententerprisehelp.js").then((m) => m.showEnterpriseHelp(a), statusErr);
+      else show(enterprise ? "gateway" : "providers");
+    };
     const off = libSwitch("ag-conn", false, t("Connect {agent} to magpie", { agent: a.name }));
     off.disabled = true;
-    off.title = t("Add a key or a subscription first; then there are models to connect");
+    off.title = agentModelNotice();
+    if (enterprise && isWorkBuddy(a)) {
+      add.title = t("In WorkBuddy, add an OpenAI-compatible Chat Completions model. Use {url}, the exact Pigeon model reference, and the named local gateway key as the API key.", { url: `${state.gateway}/v1/chat/completions` });
+    }
     row.append(add, off);
   } else if (kind === "link") {
     // its link where a model stands, the switch's room kept (the owner)
@@ -1848,12 +1886,12 @@ function agentsLead(list) {
   const first = !state.agents.some((a) => a.wired);
   lead.classList.toggle("welcome", first);
   if (!first) {
-    const [pre, post] = t("Switch an agent on and the models you set up in magpie show up as the {magpie} provider in its own model list; or pick its model right here.").split("{magpie}");
-    lead.append(pre, el("b", "", "magpie"), post || "");
+    const [pre, post] = t("Switch an agent on to use the models configured in {product} from its model list. You can also pick a model here.").split("{product}");
+    lead.append(pre, el("b", "", "Pigeon"), post || "");
     return;
   }
-  lead.append(el("b", "ag-lead-h", t("Let your agents use the models you set up in magpie")));
-  lead.append(el("p", "", t("Switch an agent on and your models show up as the magpie provider in its own model list, to change in the agent. Or pick a model right here: the agent is connected and starts on it. Switch it off and it goes back to how it was.")));
+  lead.append(el("b", "ag-lead-h", t("Let your agents use the models you set up in Pigeon")));
+  lead.append(el("p", "", t("Switch an agent on to use these models from its own model list. Picking a model here connects the agent and starts it on that model. Switch it off to restore its previous setup.")));
   if (!anyMagpieModels()) {
     const add = el("button", "text primary", t("Add a provider"));
     add.type = "button";
@@ -1924,14 +1962,14 @@ function guideCard(g) {
 
   // 1: a model source
   const one = guideStep(1, g.source, t("Add a model source"),
-    g.source ? t("{n} models ready to use", { n: state.served || 0 }) : t("A subscription you already pay for, a provider, or an API key"));
+    g.source ? t("{n} models ready to use", { n: state.served || 0 }) : state.agentModelNotice ? agentModelNotice() : t("A subscription you already pay for, a provider, or an API key"));
   one.li.dataset.step = "source";
   if (!g.source) {
-    const add = el("button", "text primary guide-go", t("Add a provider"));
+    const add = el("button", "text primary guide-go", t(state.agentModelNotice ? "Providers" : "Add a provider"));
     add.type = "button";
     add.onclick = (e) => {
       e.stopPropagation();
-      if (mode === "window") addProviderFromAgents();
+      if (mode === "window") { if (state.agentModelNotice) show("providers"); else addProviderFromAgents(); }
       else api("window/main?view=providers", {}).catch(statusErr);
     };
     one.body.append(add);
@@ -1939,9 +1977,9 @@ function guideCard(g) {
   list.append(one.li);
 
   // 2: an agent, those found here named, each connected in a click
-  const found = state.agents.filter((a) => connectKind(a) === "ok" || connectKind(a) === "empty");
+  const found = state.agents.filter((a) => ["ok", "empty", "blocked"].includes(connectKind(a)));
   const two = guideStep(2, g.agent, t("Connect an agent"),
-    g.agent ? "" : found.length ? t("magpie found these on this computer. Click one to connect it:") : t("Install Claude Code, Codex, Gemini CLI, OpenCode… and Pigeon will list them here."));
+    g.agent ? "" : found.some((a) => connectKind(a) === "ok") ? t("magpie found these on this computer. Click one to connect it:") : found.length ? agentModelNotice() : t("Install Claude Code, Codex, Gemini CLI, OpenCode… and Pigeon will list them here."));
   two.li.dataset.step = "agent";
   if (!g.agent && found.length) {
     const chips = el("div", "guide-agents");
@@ -1950,10 +1988,11 @@ function guideCard(g) {
       b.type = "button";
       b.dataset.id = a.id;
       b.append(icon(a.icon), el("span", "", a.name));
-      const ready = connectKind(a) === "ok";
+      const owned = a.managedByMagpie && !a.magpieHandoff && !enterpriseFirst(a);
+      const ready = connectKind(a) === "ok" && !owned;
       b.disabled = !ready || !!guideBusy;
       b.classList.toggle("busy", guideBusy === a.id);
-      b.title = ready ? t("Switch on and {agent}'s model list gets magpie's models", { agent: a.name }) : t("Add a key or a subscription first; then there are models to connect");
+      b.title = ready ? agentConnectAction(a) || t("Switch on and {agent}'s model list gets magpie's models", { agent: a.name }) : owned ? t("Configured for Magpie · disconnect it there first") : agentModelNotice();
       b.onclick = (e) => { e.stopPropagation(); guideConnect(a, e); };
       chips.append(b);
     }
@@ -2023,10 +2062,12 @@ async function guideConnect(a, ev) {
   guideBusy = a.id;
   guideRedraw();
   try {
-    state = await api("agents/connect/" + a.id, {});
+    const next = await requestAgentConnect(a);
     guideBusy = "";
+    if (!next) { guideRedraw(); return; }
+    state = next;
     renderAgents();
-    const msg = connectedSaid(a, state.connected);
+    const msg = await connectedSaid(a, state.connected);
     saidOk(msg, 7000);
   } catch (err) {
     guideBusy = "";
@@ -4219,7 +4260,7 @@ function extraField(a, f) {
 
 // menuTitle: a menu square's title, its summary and then each of its entries
 function menuTitle(f) {
-  return t("{label}: {value}", { label: t(f.label), value: f.summary }) + "\n" + f.options.map((o) => `${t(o.label)}: ${o.note}`).join("\n");
+  return t("{label}: {value}", { label: t(f.label), value: f.summary }) + "\n" + f.options.map((o) => `${t(optionLabel(o))}: ${optionNote(o)}`).join("\n");
 }
 
 // subEffortTitle: the effort subagents start at, and unset, what that means:
@@ -5705,7 +5746,8 @@ function renderList() {
     const words = el("span", "option-words");
     // a choice of magpie's own (Codex's sign-in) reads in the page's language
     const own = ownWords(pick.field);
-    words.append(el("span", "v", own ? t(o.label || o.value) : o.label || o.value));
+    const label = optionLabel(o) || o.value;
+    words.append(el("span", "v", own ? t(label) : label));
     const tell = tellTag(o.tell);
     if (tell) words.append(tell);
     if (o.free || o.zero || (pick.modelPicker && o.value && namedFree(o.value, o.label))) words.append(freeBadge(o.free, o.zero));
@@ -5719,11 +5761,13 @@ function renderList() {
     if (mt) words.append(mt);
     const busy = pick.modelPicker && loadTag(...loadOf(o.ref, pick.agent?.id));
     if (busy) words.append(busy);
-    // an Aside account's note: its e-mail (as is), then magpie's words
-    let note = o.note && o.note !== (o.label || o.value) ? (own ? t(o.note) : asideAccount(pick.agent, pick.field) ? o.note.split(" · ").map((w) => t(w)).join(" · ") : o.note) : "";
     // which way the model goes, a tag the note's ellipsis can't cut (#726)
     const path = pathTag(o);
-    if (path) { words.append(path); note = note.replace(/(^| · )via magpie$/, ""); }
+    if (path) words.append(path);
+    let note = o.note !== (o.label || o.value) ? optionNote(o, !!path) : "";
+    // an Aside account's note: its e-mail (as is), then magpie's words
+    if (note && own) note = t(note);
+    else if (note && asideAccount(pick.agent, pick.field)) note = note.split(" · ").map((w) => t(w)).join(" · ");
     if (q && o.group && !note) note = o.group;
     if (o.whose && pick.groupFilter !== o.home && !note.split(" · ").includes(o.home)) note = note ? o.home + " · " + note : o.home;
     // a note cut off by its ellipsis reads whole on hover (#907)
@@ -6171,7 +6215,7 @@ function prefetchProviders() {
   const e = providersEarly = { read: api("providers") };
   e.read.then((s) => {
     e.got = s;
-    markNewPartners();
+    window.pluginPartnerDot?.();
     if (state?.agents?.some(switchesAccounts)) renderAgents();
   }, () => { if (providersEarly === e) providersEarly = null; });
 }
@@ -6205,7 +6249,7 @@ async function loadProvidersNow() {
       fresh = early ? early.read : api("providers");
       if (view === "providers") {
         kept = await Promise.race([fresh.then(() => null, () => null), api("providers?last=1").catch(() => null)]);
-        if (!kept?.providers?.length || providers) kept = null;
+        if (!(kept?.providers?.length || kept?.aicodexGateway?.configured) || providers) kept = null;
         // a kept list, whatever it says of itself: a row clicked on it
         // waits for the fresh one, never opened to be drawn again under
         // the reader's hands when that comes in
@@ -6217,7 +6261,7 @@ async function loadProvidersNow() {
   if (kept) {
     providers = kept;
     renderSideGw(providers.gateway);
-    if (typeof editing === "string" && !providers.providers.some((p) => p.id === editing)) editing = null;
+    if (typeof editing === "string" && editing !== AICODEX_GATEWAY && !providers.providers.some((p) => p.id === editing)) editing = null;
     if (providersPage(view)) magpie.call(view, "render", null);
     else renderProviders();
   }
@@ -6235,14 +6279,14 @@ async function loadProvidersNow() {
   providers = next;
   renderSideGw(providers.gateway);
   // a reload's provider may be gone since
-  if (typeof editing === "string" && !providers.providers.some((p) => p.id === editing)) editing = null;
+  if (typeof editing === "string" && editing !== AICODEX_GATEWAY && !providers.providers.some((p) => p.id === editing)) editing = null;
   // a providers.json that can't be read is not a first use: no Add sheet
-  if (!providers.providers.length && editing === null && !providers.fileError) adding = true;
+  if (!providers.providers.length && !aicodexGatewayCard()?.configured && editing === null && !providers.fileError) adding = true;
   if (providersPage(view)) {
     magpie.call(view, "render", was);
     backAfterLoad($("#view-" + view));
   // under Routing: drawn when opened (#4652)
-  } else if (rtView(view)) { providersBehind = true; markNewPartners(); }
+  } else if (rtView(view)) { providersBehind = true; window.pluginPartnerDot?.(); }
   else renderProviders();
   renderArchive();
   providersWhileFetching();
@@ -6397,7 +6441,7 @@ function renderProviders(quiet) {
   providersBehind = false;
   // a rebuild clamps the scroll to the top: put it back
   const view = $("#view-providers"), top = view.scrollTop;
-  markNewPartners();
+  window.pluginPartnerDot?.();
   // with groups, the list of the ones in none is in #pvGroups: once, or two rows share a logo
   keepIcons($("#pvGroups") || $("#providers"), $("#offProviders"), $("#addSheet"), $("#excluded"));
   view.classList.remove("loading");
@@ -6412,6 +6456,7 @@ function renderProviders(quiet) {
   $("#foldOff").title = t(offFolded ? "Show the providers turned off" : "Fold the providers turned off away");
   let dialog = null; // the editor, if one is open
   for (const p of providers.providers) {
+    if (p.id === AICODEX_GATEWAY) continue; // its desktop card owns its settings and login
     const list = p.off ? offList : onList;
     const open = editing === p.id;
     const row = el("div", "row provider" + (open ? " selected" : "") + (p.off ? " off" : ""));
@@ -6500,10 +6545,14 @@ function renderProviders(quiet) {
     list.append(row);
     if (open) dialog = renderEditor(p);
   }
+  aicodexGateway();
+  const aicodex = aicodexGatewayCard(), enterprise = aicodexGateway.loaded;
+  if (aicodex?.configured && enterprise) (aicodex.enabled ? onList : offList).append(enterprise.row(aicodex));
+  if (aicodex && editing === AICODEX_GATEWAY) dialog = enterprise?.editor(aicodex);
   self.pvGroups?.();
   findProviders();
   // while picking (pvpick.js), its rows and bar take the place of these
-  $("#pvSelect").hidden = !!pvSel || providers.providers.length < 2;
+  $("#pvSelect").hidden = !!pvSel || providers.providers.filter((p) => p.id !== AICODEX_GATEWAY).length < 2;
   if (pvSel) pvSelBar();
   renderExcluded();
   renderFileError();
@@ -6587,16 +6636,18 @@ const pvSq = (s) => (s || "").toLowerCase().replace(/[\s._-]+/g, "");
 function findProviders() {
   const view = $("#view-providers"), q = $("#pvQ"), none = $("#pvNone");
   q.setAttribute("aria-label", t("Find a provider"));
-  $("#pvHead").hidden = !providers.providers.length;
+  $("#pvHead").hidden = !(providers.providers.length || aicodexGatewayCard()?.configured);
   view.classList.toggle("pv-searching", !!pvQuery);
   const words = pvQuery.split(/\s+/).filter(Boolean), byId = new Map(providers.providers.map((p) => [p.id, p]));
   let n = 0;
   for (const row of view.querySelectorAll(PV_ROWS)) {
     const p = byId.get(row.dataset.id);
     row.querySelector(".pv-hits")?.remove();
-    const own = p ? providerText(p, row) : "", rest = words.filter((w) => !own.includes(w));
+    const enterpriseRow = row.dataset.id === AICODEX_GATEWAY;
+    const own = enterpriseRow ? row.querySelector(".who").textContent.toLowerCase() : p ? providerText(p, row) : "";
+    const rest = words.filter((w) => !own.includes(w));
     const hits = rest.length ? (p?.models || []).filter((m) => m.on && rest.every((w) => (pvSq(m.id) + "|" + pvSq(m.name)).includes(pvSq(w)))).map((m) => m.id) : [];
-    const hit = !p || !rest.length || hits.length;
+    const hit = (!p && !enterpriseRow) || !rest.length || hits.length;
     if (hits.length) row.querySelector(".who").append(el("div", "sub pv-hits", t("Serves {models}", { models: hits.join(", ") })));
     row.hidden = !hit;
     if (hit) n++;
@@ -6692,6 +6743,18 @@ async function switchProvider(p, on, s) {
     s?.classList.toggle("on", !on);
     statusErr(e);
   }
+}
+
+const AICODEX_GATEWAY = "aicodex-gateway";
+const aicodexGatewayCard = () => !web && providers?.aicodexGateway;
+// Accounts on the page or the Add sheet can ask for this optional card.
+function aicodexGateway() {
+  const a = aicodexGatewayCard();
+  if (!a || !(a.configured || adding || editing === AICODEX_GATEWAY)) return;
+  aicodexGateway.loading ??= import("./aicodexgateway.js").then((m) => {
+    aicodexGateway.loaded = m;
+    if (view === "providers") renderProviders(true);
+  }, statusErr);
 }
 
 // renderFileError: over the list, that providers.json is there but can't
@@ -7257,29 +7320,6 @@ function renderArchive() {
   } else err?.remove();
 }
 
-// shinePartners: a hairline of light runs once round the Partners heading
-// and, at the same time, round its tiles, when the sheet opens, as the
-// reader reaches it (the owner picked it, of three; 标题跟这一块要一起播放).
-// Once an opening: a search or a reload drawing it again doesn't.
-function shinePartners(k, grid) {
-  if (partnersShone || calm()) return;
-  for (const x of [k, grid]) {
-    x.classList.add("shine");
-    x.append(el("i", "glow"), el("i", "ring"));
-  }
-  const seen = new IntersectionObserver(([en]) => {
-    // a redraw's new heading takes over from this one
-    if (!k.isConnected) return seen.disconnect();
-    if (!en.isIntersecting || !adding) return;
-    seen.disconnect();
-    if (partnersShone) return;
-    partnersShone = true;
-    k.classList.add("lit");
-    grid.classList.add("lit");
-  }, { root: $("#view-providers"), threshold: 1 });
-  seen.observe(k);
-}
-
 // The add sheet: presets, and a custom provider beside its search (jackutan on X).
 let presetQuery = "", addReturnPick = null;
 function renderAdd() {
@@ -7300,11 +7340,11 @@ function renderAdd() {
     setRoom(view, 0);
   }
   sheet.hidden = !adding;
-  if (!adding) { partnersCounted = null; partnersShone = false; }
   // Duplicate and Add another open a new provider's editor with no sheet
   if (!adding) return editing && typeof editing === "object" ? renderEditor(null, editing.preset) : null;
   const head = el("div", "row-head");
-  head.append(el("span", "label", t(providers.providers.length ? "Add a provider" : "Add your first provider")), el("span", "grow"));
+  const haveProviders = providers.providers.length || aicodexGatewayCard()?.configured;
+  head.append(el("span", "label", t(haveProviders ? "Add a provider" : "Add your first provider")), el("span", "grow"));
   const q = input(presetQuery, t("Find a vendor, or paste a URL and key…"));
   q.className = "find";
   // Escape empties the search, then closes the sheet; it never hides the tray
@@ -7312,7 +7352,7 @@ function renderAdd() {
     if (e.key !== "Escape") return;
     e.preventDefault();
     e.stopPropagation();
-    if (q.value) { q.value = presetQuery = ""; drawTiles(); } else if (providers.providers.length) closeAddSheet();
+    if (q.value) { q.value = presetQuery = ""; drawTiles(); } else if (haveProviders) closeAddSheet();
   };
   q.oninput = () => { presetQuery = q.value; drawTiles(); };
   setupPaste(q);
@@ -7332,7 +7372,7 @@ function renderAdd() {
   const tools = el("span", "add-tools");
   tools.append(q, c, imp);
   head.append(tools);
-  if (providers.providers.length) {
+  if (haveProviders) {
     const x = el("button", "text", t("Close"));
     x.onclick = closeAddSheet;
     head.append(x);
@@ -7344,7 +7384,7 @@ function renderAdd() {
     tiles.replaceChildren();
     const f = presetQuery.trim().toLowerCase();
     // the note is found in the words it is shown in, too (远程 for Remote magpie)
-    const hit = (pr) => !f || pr.name.toLowerCase().includes(f) || pr.id.includes(f) || hostOf(pr.chat || pr.responses || pr.anthropic).includes(f) || (pr.note || "").toLowerCase().includes(f) || (pr.note ? t(pr.note).toLowerCase().includes(f) : false);
+    const hit = (pr) => !f || presetLabel(pr).toLowerCase().includes(f) || pr.id.includes(f) || hostOf(pr.chat || pr.responses || pr.anthropic).includes(f) || (pr.note || "").toLowerCase().includes(f) || (pr.note ? t(pr.note).toLowerCase().includes(f) : false);
     // a section: its name, what it is in a word, and its rows, three to a line
     const section = (title, hint) => {
       const k = el("div", "kind");
@@ -7354,43 +7394,13 @@ function renderAdd() {
       tiles.append(k, grid);
       return grid;
     };
-    let any = false;
+    let any = aicodexGateway.loaded?.add(aicodexGatewayCard(), f, section) || false;
     // one moved onto its plugin stays where it was, signing in through it;
     // a deprecated one whose plugin is installed is that plugin's row alone
     // (ARNO on Discord: Qoder CN twice), and one with no account isn't
     const named = (x) => !f || x.name.toLowerCase().includes(f) || x.agent.includes(f) || "subscription".includes(f);
     const subs = SUBS.filter((x) => !(replacedSub(x.agent) || unusedSub(x.agent)) || signing?.agent === x.agent).map((x) => subOf(x.agent)).filter(named);
     const inPlugins = f && SUBS.some((x) => unusedSub(x.agent) && signing?.agent !== x.agent && named(subOf(x.agent)));
-    // partners pay to be listed first, under a heading that says so; who
-    // they are comes from usemagpie.ai (internal/provider/partners.go), and
-    // each may name the languages it is shown in
-    const partners = providers.presets.filter((p) => p.kind === "partner" && partnerShown(p) && (hit(p) || partnerNote(p).toLowerCase().includes(f)));
-    if (partners.length) {
-      any = true;
-      const grid = section("Partners", "magpie's sponsors");
-      const k = grid.previousElementSibling;
-      // the heading's row ends in the way to join them, the address
-      // usemagpie.ai's own "Become a sponsor" writes to
-      const head = el("div", "kind-row");
-      const join = el("button", "sponsor-me");
-      join.type = "button";
-      join.append(svg(HEART, 12, 1.4), el("span", "", t("Become a sponsor")));
-      join.onclick = () => (web ? (location.href = SPONSOR_MAIL) : api("open", { url: SPONSOR_MAIL }));
-      k.replaceWith(head);
-      head.append(k, join);
-      shinePartners(k, grid);
-      // a new one's tile keeps a dot until opened (partnerTile)
-      newPartnerTiles ??= new Set();
-      for (const p of partners) if (p.new && !p.added) newPartnerTiles.add(p.id);
-      for (const pr of partners) grid.append(partnerTile(pr));
-      partnersCounted ??= new Set();
-      const fresh = partners.filter((p) => !partnersCounted.has(p.id));
-      for (const p of fresh) partnersCounted.add(p.id);
-      countPartner("shown", fresh.map((p) => p.id));
-      // shown, they are new no more (provider.NoticePartners)
-      for (const p of partners) p.new = false;
-      markNewPartners();
-    }
     if (subs.length || inPlugins) {
       any = true;
       const grid = section("Subscriptions", "sign in, no key");
@@ -7540,10 +7550,11 @@ function markAdded(b, n = 1) {
 // the add sheet names a row without what its title tells: a subscription's
 // plan in brackets, a preset's long name
 const shortName = (name) => name.replace(/\s*[(（][^()（）]*[)）]\s*$/, "") || name;
+const presetLabel = (pr) => pr.id === "remote-magpie" && pr.name === "Remote magpie" ? "Remote Pigeon" : pr.name;
 
 // a vendor's China endpoint is a preset of its own, id-cn beside the global id
-const chinaOf = (pr) => providers.presets.find((x) => x.id === pr.id + "-cn");
-const globalOf = (pr) => pr.id.endsWith("-cn") ? providers.presets.find((x) => x.id === pr.id.slice(0, -3)) : null;
+const chinaOf = (pr) => providers.presets.find((x) => x.kind === pr.kind && x.id === pr.id + "-cn");
+const globalOf = (pr) => pr.id.endsWith("-cn") ? providers.presets.find((x) => x.kind === pr.kind && x.id === pr.id.slice(0, -3)) : null;
 
 // pairTile is a vendor's global and China presets as one row; the editor
 // switches between them. A click adds the one not added yet, or opens the
@@ -7592,12 +7603,13 @@ function subTile(x) {
 }
 
 function tile(pr) {
-  const b = pickRow(pr.icon || "generic", pr.short || pr.name, editing?.preset === pr.id ? " on" : "");
+  const name = presetLabel(pr);
+  const b = pickRow(pr.icon || "generic", pr.short || name, editing?.preset === pr.id ? " on" : "");
   if (pr.sponsored) b.querySelector(".nm").append(el("span", "badge", t("sponsored")));
-  b.title = (pr.short ? pr.name + " · " : "") + (pr.note ? t(pr.note) : hostOf(pr.chat || pr.responses || pr.anthropic));
+  b.title = (pr.short ? name + " · " : "") + (pr.note ? t(pr.note) : hostOf(pr.chat || pr.responses || pr.anthropic));
   if (pr.added) {
     markAdded(b);
-    b.title = t("{name} is already added — open it", { name: pr.name });
+    b.title = t("{name} is already added — open it", { name });
     const have = presetProvider(pr);
     b.onclick = () => reEdit(have?.id ?? pr.id);
   } else {
@@ -7629,61 +7641,6 @@ function partnerNote(pr) {
 // counts them only when the stats are on, and nothing waits on it
 function countPartner(what, ids) {
   if (ids.length) api("partner", { what, ids }).catch(() => {});
-}
-
-// a partner listed since the add sheet last showed the partners puts a
-// small dot on the add button, its name in the button's title, until the
-// sheet shows it (yetone: 有了新的合作伙伴的时候…提醒吸引用户点击查看),
-// and a still one on Providers in the nav, as Plugins has for an update
-// (yetone: 侧边栏…不要太打扰用户)
-function markNewPartners() {
-  const list = providers || providersEarly?.got;
-  const fresh = adding ? [] : (list?.presets || []).filter((p) => p.kind === "partner" && p.new && !p.added && partnerShown(p));
-  const title = fresh.length ? t("New in Partners: {names}", { names: fresh.map((p) => p.name).join(", ") }) : "";
-  const nav = mode === "window" && document.querySelector('#nav button[data-view="providers"]');
-  for (const [b, cls] of [[$("#addProvider"), "has-new"], [nav, "has-dot"]]) {
-    if (!b) continue;
-    b.classList.toggle(cls, fresh.length > 0);
-    if (title) b.title = title;
-    else b.removeAttribute("title");
-  }
-  // and Plugins' for a plugin partner (plugindot.js)
-  window.pluginPartnerDot?.();
-}
-
-// partners new when the sheet showed them, each dotted until opened, this
-// run; a dot scales in once
-let newPartnerTiles = null;
-const newPartnerDotsIn = new Set();
-
-// a partner's row: its own section says it is sponsored, so no badge; its
-// tagline goes on a quiet line under the name, where it is read, not only
-// in the title (yetone: 上 A 方案)
-function partnerTile(pr) {
-  const b = tile({ ...pr, sponsored: false, note: "" });
-  const note = partnerNote(pr);
-  if (note) {
-    const n = b.querySelector(".nm .n");
-    const col = el("span", "col");
-    n.replaceWith(col);
-    col.append(n, el("span", "sub", note));
-    b.classList.add("two");
-  }
-  if (!pr.added) {
-    const open = b.onclick;
-    b.onclick = (e) => { newPartnerTiles?.delete(pr.id); countPartner("opened", [pr.id]); open(e); };
-  }
-  if (!pr.added && newPartnerTiles?.has(pr.id)) {
-    const d = el("span", "new-dot" + (newPartnerDotsIn.has(pr.id) ? "" : " in"));
-    newPartnerDotsIn.add(pr.id);
-    // a hidden dot's animation starts over when shown again
-    d.addEventListener("animationend", (e) => { if (e.animationName === "new-dot-ring") d.classList.remove("in"); });
-    d.setAttribute("role", "img");
-    d.setAttribute("aria-label", t("New"));
-    b.querySelector(".nm").append(d);
-  }
-  if (!pr.added) b.title = pr.name + (partnerNote(pr) ? " · " + partnerNote(pr) : "") + "\n" + hostOf(pr.chat || pr.responses || pr.anthropic);
-  return b;
 }
 
 let fieldIDs = 0;
@@ -7872,7 +7829,10 @@ function reEdit(x) { editing = x; draft = null; renderProviders(); }
 const leaveDraft = async () => !providerDirty() || await confirmDiscard();
 async function cancelEdit(keep) {
   if ((providerDirty() || ((importing || importingApps) && modalFormDirty())) && !(await confirmDiscard())) return false;
-  if (keep !== true) dropSigningIn(editing);
+  if (keep !== true) {
+    if (editing === AICODEX_GATEWAY) aicodexGateway.loaded?.cancelAICodexGatewaySignin();
+    else dropSigningIn(editing);
+  }
   editing = null; draft = null; acctModels = null; importing = null; importingApps = null; renderProviders();
   return true;
 }
@@ -9630,7 +9590,7 @@ function drawEditor(p, presetID) {
   draft = draft || (p
     ? draftOf(p)
     : pr
-      ? { id: pr.id, name: pr.name, preset: pr.id, key: "", chosen: [], extra: [], headers: [] }
+      ? { id: pr.id, name: presetLabel(pr), preset: pr.id, key: "", chosen: [], extra: [], headers: [] }
       : { id: "", name: "", preset: "", chat: "", responses: "", anthropic: "", decide: "", catalog: "", key: "", api: "openai", chosen: [], extra: [], headers: [], icon: "" });
   const ed = el("div", "editor roomy" + (isNew ? " new" : ""));
   ed.onclick = (e) => e.stopPropagation();
@@ -9638,7 +9598,7 @@ function drawEditor(p, presetID) {
   {
     const h = el("div", "ehead");
     const copyOf = draft.copyOf && provById(draft.copyOf);
-    h.append(icon(p?.icon || (copyOf && draft.icon) || pr?.icon || "generic"), el("b", "", p ? p.name : copyOf ? t("Copy of {name}", { name: copyOf.name }) : pr ? pr.name : t("Custom provider")));
+    h.append(icon(p?.icon || (copyOf && draft.icon) || pr?.icon || "generic"), el("b", "", p ? p.name : copyOf ? t("Copy of {name}", { name: copyOf.name }) : pr ? presetLabel(pr) : t("Custom provider")));
     if (pr?.kind === "partner") { if (partnerNote(pr)) h.append(el("span", "note", partnerNote(pr))); } else if (pr?.note) h.append(el("span", "note", t(pr.note)));
     h.append(el("span", "grow"));
     // a region's own page (Tencent Cloud's), following the region picked
@@ -10126,10 +10086,10 @@ function drawEditor(p, presetID) {
   // blank, the preset's (treeman_26897)
   if (remoteNew) {
     const idIn = input("", pr.id);
-    name = input("", pr.name);
+    name = input("", presetLabel(pr));
     name.className = "provider-name";
     idIn.className = "provider-id";
-    name.oninput = idIn.oninput = () => { draft.name = name.value.trim() || pr.name; draft.id = slug(idIn.value) || slug(name.value) || pr.id; idIn.placeholder = draft.id; };
+    name.oninput = idIn.oninput = () => { draft.name = name.value.trim() || presetLabel(pr); draft.id = slug(idIn.value) || slug(name.value) || pr.id; idIn.placeholder = draft.id; };
     name.onkeydown = idIn.onkeydown = key.onkeydown;
     ed.append(...field(t("Name"), name), ...field(t("ID"), idIn));
   }
