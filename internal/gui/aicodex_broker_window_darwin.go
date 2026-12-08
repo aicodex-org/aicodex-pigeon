@@ -11,45 +11,38 @@ void pigeonCloseAICodexBrokerWindow(const char *id);
 import "C"
 
 import (
+	"context"
 	"errors"
-	"net/url"
-	"strings"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-type aicodexBrokerWindowCallbacks struct {
-	expected   *url.URL
-	onCallback func(string)
-	onClose    func()
-}
-
 // Broker windows and their callbacks belong to the AppKit main thread.
 var aicodexBrokerWindows = make(map[string]aicodexBrokerWindowCallbacks)
 
-func (h *host) OpenAICodexBrokerWindow(id, startURL, callbackURL string, onCallback func(string), onClose func()) error {
-	if h == nil || h.app == nil || id == "" || strings.ContainsRune(id, '\x00') || onCallback == nil || onClose == nil {
+func (h *host) OpenAICodexBrokerWindow(ctx context.Context, id, startURL, callbackURL string, onCallback func(string), onClose func()) error {
+	if h == nil || h.app == nil {
 		return errors.New("invalid AICodex authorization window request")
 	}
-	start := aicodexBrokerHTTPSURL(startURL)
-	expected := aicodexBrokerHTTPSURL(callbackURL)
-	if !sameAICodexBrokerOrigin(start, expected) || expected.RawQuery != "" || expected.ForceQuery ||
-		!strings.HasSuffix(start.EscapedPath(), "/api/oauth/aicodex-admin/desktop-authorize") ||
-		!strings.HasSuffix(expected.EscapedPath(), "/oauth/aicodex-admin") {
-		return errors.New("invalid AICodex authorization window URL")
+	callbacks, err := newAICodexBrokerWindowCallbacks(id, startURL, callbackURL, onCallback, onClose)
+	if err != nil {
+		return err
 	}
 	return application.InvokeSyncWithError(func() error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if _, exists := aicodexBrokerWindows[id]; exists {
 			return errors.New("AICodex authorization window is already open")
 		}
-		aicodexBrokerWindows[id] = aicodexBrokerWindowCallbacks{expected: expected, onCallback: onCallback, onClose: onClose}
+		aicodexBrokerWindows[id] = callbacks
 		nativeID, nativeURL := C.CString(id), C.CString(startURL)
 		defer C.free(unsafe.Pointer(nativeID))
 		defer C.free(unsafe.Pointer(nativeURL))
 		if C.pigeonOpenAICodexBrokerWindow(nativeID, nativeURL) == 0 {
 			delete(aicodexBrokerWindows, id)
-			return errors.New("could not open AICodex authorization window")
+			return errAICodexBrokerWindow
 		}
 		return nil
 	})

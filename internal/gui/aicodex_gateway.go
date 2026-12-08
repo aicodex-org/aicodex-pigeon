@@ -14,7 +14,7 @@ import (
 )
 
 type aicodexBrokerWindowHost interface {
-	OpenAICodexBrokerWindow(id, startURL, callbackURL string, onCallback func(string), onClose func()) error
+	OpenAICodexBrokerWindow(ctx context.Context, id, startURL, callbackURL string, onCallback func(string), onClose func()) error
 	CloseAICodexBrokerWindow(id string)
 }
 
@@ -52,24 +52,16 @@ func aicodexGatewayRoutes(mux *http.ServeMux, w Windows) {
 		defer cancel()
 		linkOnly := settings.Shared().SignInLinkOnly
 		if window, ok := w.(aicodexBrokerWindowHost); ok && !linkOnly {
-			st, callback, err := provider.StartAICodexBrokerSignIn(ctx, in.Server)
+			attempt, err := provider.StartAICodexBrokerSignIn(ctx, in.Server)
 			if err != nil {
 				fail(rw, err)
 				return
 			}
-			id := st.ID
-			err = window.OpenAICodexBrokerWindow(id, st.URL, callback, func(raw string) {
-				provider.CompleteAICodexBrokerSignIn(id, raw)
-			}, func() {
-				provider.CancelAICodexSignIn(id)
-			})
-			if err != nil {
-				provider.CancelAICodexSignIn(id)
-				fail(rw, err)
-				return
-			}
+			// Give the card a cancellable ID while the native view starts.
+			st := attempt.SignInState
 			st.URL = ""
 			writeJSON(rw, aicodexSignInOpened{signInOpened: signInOpened{SignInState: st}, NativeWindow: true})
+			go openAICodexBrokerWindow(window, attempt)
 			return
 		}
 		st, err := provider.StartAICodexSignIn(ctx, in.Server)
@@ -88,20 +80,34 @@ func aicodexGatewayRoutes(mux *http.ServeMux, w Windows) {
 			http.NotFound(rw, r)
 			return
 		}
-		if window, ok := w.(aicodexBrokerWindowHost); ok && st.State != "waiting" {
-			window.CloseAICodexBrokerWindow(id)
-		}
 		writeJSON(rw, map[string]string{"state": st.State, "error": st.Error})
 	}))
 	mux.HandleFunc("POST /api/aicodex-gateway/signin/{id}/cancel", desktop(func(rw http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		provider.CancelAICodexSignIn(id)
-		if window, ok := w.(aicodexBrokerWindowHost); ok {
-			window.CloseAICodexBrokerWindow(id)
-		}
 		rw.WriteHeader(http.StatusNoContent)
 	}))
 	mux.HandleFunc("POST /api/aicodex-gateway/{action}", desktop(changeAICodexGateway))
+}
+
+func openAICodexBrokerWindow(window aicodexBrokerWindowHost, attempt provider.AICodexBrokerAttempt) {
+	// WebView2 may need time to launch a cold profile. The startup limit
+	// applies to the window while the attempt owns its entire lifetime.
+	ctx, cancel := context.WithTimeout(attempt.Context, 45*time.Second)
+	defer cancel()
+	if ctx.Err() != nil {
+		return
+	}
+	err := window.OpenAICodexBrokerWindow(ctx, attempt.ID, attempt.URL, attempt.CallbackURL, attempt.Complete, attempt.Cancel)
+	if err != nil {
+		message := err.Error()
+		if errors.Is(err, context.DeadlineExceeded) {
+			message = "The AICodex gateway sign-in window took too long to open."
+		}
+		attempt.Fail(message)
+		return
+	}
+	context.AfterFunc(attempt.Context, func() { window.CloseAICodexBrokerWindow(attempt.ID) })
 }
 
 func showEnterpriseAgent(rw http.ResponseWriter, r *http.Request) {

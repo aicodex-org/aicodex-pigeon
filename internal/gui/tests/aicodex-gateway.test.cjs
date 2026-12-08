@@ -153,13 +153,38 @@ for (const engine of engines) {
     const dialog = page.getByRole("dialog", { name: "AICodex Gateway", exact: true });
     await dialog.getByLabel("Gateway URL").fill(gateway);
     await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
-    await dialog.getByText("Complete sign-in in your browser", { exact: true }).waitFor();
+    await dialog.getByText("Complete sign-in in the authorization window", { exact: true }).waitFor();
     assert.equal(await dialog.getByRole("button", { name: "Open again", exact: true }).count(), 0);
     await Promise.all([
       page.waitForResponse((r) => r.url().endsWith("/signin/flow-1/cancel")),
       dialog.getByRole("button", { name: "Cancel", exact: true }).click(),
     ]);
     assert.deepEqual(calls, [["cancel"]]);
+  });
+
+  test(`${engine}: an authorization window startup failure is translated and allows a retry`, async (t) => {
+    const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(7000);
+    const calls = [];
+    await page.route("**/*", fixture("zh", calls));
+    await page.route("**" + root + "/signin", (route) => route.fulfill({
+      json: { id: "flow-1", state: "waiting", nativeWindow: true },
+    }));
+    await page.route("**" + root + "/signin/flow-1", (route) => route.fulfill({
+      json: { state: "failed", error: "The AICodex gateway sign-in window took too long to open." },
+    }));
+    await page.goto("http://magpie.test/?view=providers");
+    await page.locator("#addProvider").click();
+    await page.locator("#addSheet").getByRole("button", { name: "AICodex 网关", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "AICodex 网关", exact: true });
+    await dialog.getByLabel("网关地址").fill(gateway);
+    const signIn = dialog.getByRole("button", { name: "登录", exact: true });
+    await signIn.click();
+    await dialog.getByRole("alert").getByText("打开 AICodex 网关登录窗口超时。", { exact: true }).waitFor();
+    assert.equal(await signIn.isEnabled(), true);
+    assert.deepEqual(calls, []);
   });
 
   test(`${engine}: desktop sign-in distinguishes empty, incompatible and failed model catalogs`, async (t) => {

@@ -23,6 +23,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/yetone/magpie/internal/access"
+	"github.com/yetone/magpie/internal/agent"
 	"github.com/yetone/magpie/internal/gateway"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
@@ -373,6 +374,9 @@ func TestAICodexGatewayAcceptance(t *testing.T) {
 	windows := &importWindows{}
 	gui := httptest.NewServer(Handler(windows, nil))
 	defer gui.Close()
+	// Saving a provider rewrites agent model files in the background. Finish
+	// these writes while the test gateway and its temporary home still exist.
+	defer agent.SyncCatalogSettled()
 	client := &http.Client{Timeout: 15 * time.Second}
 	const control = "/api/aicodex-gateway"
 	post := func(path, value string) string {
@@ -739,6 +743,7 @@ func TestAICodexGatewayAPIKeyAcceptance(t *testing.T) {
 	t.Setenv("PIGEON_ADDR", strings.TrimPrefix(local.URL, "http://"))
 	gui := httptest.NewServer(Handler(&importWindows{}, nil))
 	defer gui.Close()
+	defer agent.SyncCatalogSettled()
 	client := &http.Client{Timeout: 5 * time.Second}
 	save := fmt.Sprintf(`{"id":%q,"preset":%q,"key":%q,"responses":%q,"baseAPI":"responses","new":true}`,
 		id, id, enterpriseKeyValue, enterpriseOrigin+"/v1")

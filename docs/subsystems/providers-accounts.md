@@ -213,7 +213,7 @@ and signing out clears the credential from this machine. Use the enterprise
 identity center to manage the organization account and its grants.
 
 The server field is the gateway's HTTPS root, including any deployment path
-prefix. On macOS the built-in login window uses the gateway's existing
+prefix. On Windows, macOS, and Linux the built-in login window uses the gateway's existing
 `aicodex-admin` desktop OIDC authorization and exchange endpoints. Pigeon
 verifies the callback against the gateway and pending state, then verifies the
 returned identity and access token with the issuer's signing keys. Refresh

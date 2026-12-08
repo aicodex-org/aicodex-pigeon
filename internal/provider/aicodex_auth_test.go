@@ -66,6 +66,18 @@ func (s *aicodexFaultStore) save(c *aicodexCredential) error {
 	return s.aicodexMemoryStore.save(c)
 }
 
+type aicodexPendingSave struct {
+	aicodexMemoryStore
+	saving  chan struct{}
+	release chan struct{}
+}
+
+func (s *aicodexPendingSave) save(c *aicodexCredential) error {
+	close(s.saving)
+	<-s.release
+	return s.aicodexMemoryStore.save(c)
+}
+
 func aicodexFixtureLogin(a *aicodexAuthManager) *aicodexLogin {
 	ctx, cancel := context.WithCancel(context.Background())
 	redirect, _ := url.Parse("http://127.0.0.1:12345" + aicodexCallbackPath)
@@ -153,6 +165,96 @@ func TestAICodexDoesNotPublishSignInAfterGatewayChanges(t *testing.T) {
 	got, err := a.startFlow(testAICodexServer, aicodexFixtureConfig(), listener, epoch, "")
 	if !errors.Is(err, errSignInOver) || got.URL != "" {
 		t.Fatalf("obsolete configuration published an authorization URL: %v", err)
+	}
+}
+
+func TestAICodexGatewayChangeWaitsForSignInCommit(t *testing.T) {
+	isolate(t)
+	t.Cleanup(AICodexAuthForTest(&http.Client{}))
+	a := aicodexAuth
+	store := &aicodexPendingSave{saving: make(chan struct{}), release: make(chan struct{})}
+	a.store = store
+	if err := ConfigureAICodexGateway(testAICodexServer); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.current(); !errors.Is(err, ErrAICodexLoginRequired) {
+		t.Fatalf("expected an unsigned gateway before the callback, got %v", err)
+	}
+	flow := aicodexFixtureLogin(a)
+	defer flow.cancel()
+	release := sync.OnceFunc(func() { close(store.release) })
+	defer release()
+	saved := make(chan error, 1)
+	go func() { saved <- a.persistSignIn(flow, aicodexFixtureCredential()) }()
+	select {
+	case <-store.saving:
+	case err := <-saved:
+		t.Fatalf("callback ended before storing its credential: %v", err)
+	case <-time.After(5 * time.Second):
+		t.Fatal("callback did not reach the secure store")
+	}
+
+	// While the secure store is writing, the credential is not yet visible
+	// to a configuration edit. At this barrier the callback must own the
+	// edit lock, regardless of when the concurrent edit gets scheduled.
+	if aicodexProfileMu.TryLock() {
+		aicodexProfileMu.Unlock()
+		t.Error("gateway was editable before the sign-in credential became visible")
+	}
+	changed := make(chan error, 1)
+	go func() { changed <- ConfigureAICodexGateway("https://another-gateway.example.test") }()
+	release()
+	saveErr, changeErr := <-saved, <-changed
+	if saveErr != nil {
+		t.Fatal(saveErr)
+	}
+	if changeErr == nil || !strings.Contains(changeErr.Error(), "sign out") {
+		t.Fatalf("change after successful sign-in should require sign-out: %v", changeErr)
+	}
+	p, err := activeAICodexProfile()
+	if err != nil || p.AICodexServer != testAICodexServer {
+		t.Fatalf("configured server changed to %q with live credentials: %v", p.AICodexServer, err)
+	}
+}
+
+func TestAICodexCanceledRequestDoesNotReplaceSignIn(t *testing.T) {
+	client := &http.Client{Transport: aicodexFixtureTransport(func(*http.Request) (*http.Response, error) {
+		return nil, errors.New("unexpected discovery during a canceled request")
+	})}
+	a := newAICodexAuthManager(&aicodexMemoryStore{}, client, nil)
+	live := aicodexFixtureLogin(a)
+	defer live.cancel()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := a.startBroker(ctx, testAICodexServer); !errors.Is(err, context.Canceled) {
+		t.Fatalf("native request returned %v", err)
+	}
+	if st, ok := a.status(live.status.ID); !ok || st.State != "waiting" {
+		t.Fatal("an already-canceled native request interrupted the active sign-in")
+	}
+	if _, err := a.start(ctx, testAICodexServer); !errors.Is(err, context.Canceled) {
+		t.Fatalf("browser request returned %v", err)
+	}
+	if st, ok := a.status(live.status.ID); !ok || st.State != "waiting" {
+		t.Fatal("an already-canceled browser request interrupted the active sign-in")
+	}
+}
+
+func TestAICodexCancellationWhileCheckingConfigurationKeepsCurrentAttempt(t *testing.T) {
+	a := newAICodexAuthManager(&aicodexMemoryStore{}, &http.Client{}, nil)
+	live := aicodexFixtureLogin(a)
+	defer live.cancel()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	a.configured = func(string) bool {
+		cancel()
+		return true
+	}
+	if _, err := a.startBroker(ctx, testAICodexServer); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled request returned %v", err)
+	}
+	if st, ok := a.status(live.status.ID); !ok || st.State != "waiting" {
+		t.Fatal("canceling during configuration interrupted the active sign-in")
 	}
 }
 

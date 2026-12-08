@@ -111,16 +111,33 @@ func StartAICodexSignIn(ctx context.Context, server string) (SignInState, error)
 	return aicodexAuth.start(ctx, server)
 }
 
+// AICodexBrokerAttempt owns a native authorization window until Context ends.
+type AICodexBrokerAttempt struct {
+	SignInState
+	CallbackURL string
+	Context     context.Context
+	manager     *aicodexAuthManager
+}
+
 // StartAICodexBrokerSignIn prepares the gateway's existing desktop flow. The
 // desktop must intercept the returned HTTPS callback in an isolated window.
-func StartAICodexBrokerSignIn(ctx context.Context, server string) (SignInState, string, error) {
+func StartAICodexBrokerSignIn(ctx context.Context, server string) (AICodexBrokerAttempt, error) {
 	return aicodexAuth.startBroker(ctx, server)
 }
 
-// CompleteAICodexBrokerSignIn receives a navigation from the native sign-in
-// window. The callback and the resulting credentials stay outside the page API.
-func CompleteAICodexBrokerSignIn(id, callback string) {
-	aicodexAuth.brokerCallback(id, callback)
+// Complete receives the native window's callback outside the page API.
+func (a AICodexBrokerAttempt) Complete(callback string) {
+	a.manager.brokerCallback(a.ID, callback)
+}
+
+// Fail reports a native window startup failure to the waiting sign-in card.
+func (a AICodexBrokerAttempt) Fail(message string) {
+	a.manager.endLogin(a.ID, "failed", message)
+}
+
+// Cancel stops this attempt when the user closes the authorization window.
+func (a AICodexBrokerAttempt) Cancel() {
+	a.manager.endLogin(a.ID, "canceled", "")
 }
 
 // AICodexSignInStatus reads the current browser flow. Its result never
@@ -158,8 +175,8 @@ func aicodexBearerAfter401(ctx context.Context, server, generation, rejectedAcce
 	return aicodexAuth.bearerRejecting(ctx, server, generation, rejectedAccess)
 }
 
-// A server change invalidates discovery in flight and any open browser flow.
-// A subsequent Start rechecks the configured authority before publishing.
+// A server change holds aicodexProfileMu while invalidating discovery and
+// any open browser flow.
 func cancelAICodexConfigurationLogin() {
 	aicodexAuth.beginLogin()
 }
@@ -169,10 +186,10 @@ func (a *aicodexAuthManager) start(ctx context.Context, raw string) (SignInState
 	if err != nil {
 		return SignInState{}, err
 	}
-	if a.configured != nil && !a.configured(server) {
-		return SignInState{}, errors.New("configure the AICodex gateway before signing in")
+	epoch, err := a.beginConfiguredLogin(ctx, server)
+	if err != nil {
+		return SignInState{}, err
 	}
-	epoch := a.beginLogin()
 	revision, err := a.process.revision()
 	if err != nil {
 		return SignInState{}, err
@@ -191,26 +208,26 @@ func (a *aicodexAuthManager) start(ctx context.Context, raw string) (SignInState
 	return a.startFlow(server, config, ln, epoch, revision)
 }
 
-func (a *aicodexAuthManager) startBroker(ctx context.Context, raw string) (SignInState, string, error) {
+func (a *aicodexAuthManager) startBroker(ctx context.Context, raw string) (AICodexBrokerAttempt, error) {
 	server, err := NormalizeAICodexServer(raw)
 	if err != nil {
-		return SignInState{}, "", err
+		return AICodexBrokerAttempt{}, err
 	}
-	if a.configured != nil && !a.configured(server) {
-		return SignInState{}, "", errors.New("configure the AICodex gateway before signing in")
+	epoch, err := a.beginConfiguredLogin(ctx, server)
+	if err != nil {
+		return AICodexBrokerAttempt{}, err
 	}
-	epoch := a.beginLogin()
 	revision, err := a.process.revision()
 	if err != nil {
-		return SignInState{}, "", err
+		return AICodexBrokerAttempt{}, err
 	}
 	state := randomToken(32)
 	authorize, callback, err := aicodexDesktopBrokerAuthorization(server, state)
 	if err != nil {
-		return SignInState{}, "", err
+		return AICodexBrokerAttempt{}, err
 	}
 	if err := ctx.Err(); err != nil {
-		return SignInState{}, "", err
+		return AICodexBrokerAttempt{}, err
 	}
 	flowCtx, cancel := context.WithTimeout(context.Background(), signInTimeout)
 	initial := SignInState{ID: randomToken(24), Agent: "aicodex-gateway", State: "waiting", URL: authorize}
@@ -220,7 +237,7 @@ func (a *aicodexAuthManager) startBroker(ctx context.Context, raw string) (SignI
 	}
 	if !a.claimLogin(flow) {
 		cancel()
-		return SignInState{}, "", errSignInOver
+		return AICodexBrokerAttempt{}, errSignInOver
 	}
 	go func() {
 		<-flowCtx.Done()
@@ -228,21 +245,44 @@ func (a *aicodexAuthManager) startBroker(ctx context.Context, raw string) (SignI
 			a.endLogin(initial.ID, "failed", "The AICodex gateway sign-in timed out")
 		}
 	}()
-	return initial, callback.String(), nil
+	return AICodexBrokerAttempt{SignInState: initial, CallbackURL: callback.String(), Context: flowCtx, manager: a}, nil
 }
 
-// beginLogin reserves the next attempt before network discovery. A sign-out
-// or replacement sign-in invalidates that reservation even during discovery.
+// Reserve only after the current configuration is committed. Do not hold
+// the profile lock during discovery or while the user is signing in.
+func (a *aicodexAuthManager) beginConfiguredLogin(ctx context.Context, server string) (uint64, error) {
+	aicodexProfileMu.Lock()
+	defer aicodexProfileMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	if a.configured != nil && !a.configured(server) {
+		return 0, errors.New("configure the AICodex gateway before signing in")
+	}
+	return a.reserveLogin(ctx)
+}
+
+// beginLogin invalidates login state when the configuration changes.
 func (a *aicodexAuthManager) beginLogin() uint64 {
+	epoch, _ := a.reserveLogin(context.Background())
+	return epoch
+}
+
+// Reserve the attempt before discovery. The request may be canceled while
+// waiting for an existing credential read or write.
+func (a *aicodexAuthManager) reserveLogin(ctx context.Context) (uint64, error) {
 	a.write.Lock()
 	defer a.write.Unlock()
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
 	a.epoch++
 	if a.login != nil && a.login.status.State == "waiting" {
 		a.completeLogin(a.login, "canceled", "", "")
 	}
-	return a.epoch
+	return a.epoch, nil
 }
 
 func (a *aicodexAuthManager) startFlow(server string, config aicodexOAuthConfig, ln net.Listener, epoch uint64, revision string) (SignInState, error) {
@@ -430,17 +470,22 @@ func (a *aicodexAuthManager) exchange(flow *aicodexLogin, code string) error {
 }
 
 func (a *aicodexAuthManager) persistSignIn(flow *aicodexLogin, next *aicodexCredential) error {
-	release, err := a.process.lock()
-	if err != nil {
-		return err
-	}
 	signedIn := false
 	defer func() {
-		release()
 		if signedIn {
 			a.changed()
 		}
 	}()
+	// Configure and Remove take these locks in the same order. Otherwise
+	// Configure can see no credential, then replace the server just after a
+	// callback saves a credential for the previous server.
+	aicodexProfileMu.Lock()
+	defer aicodexProfileMu.Unlock()
+	release, err := a.process.lock()
+	if err != nil {
+		return err
+	}
+	defer release()
 	revision, err := a.process.revision()
 	if err != nil {
 		return err

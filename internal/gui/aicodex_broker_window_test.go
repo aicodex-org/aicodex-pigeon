@@ -2,6 +2,36 @@ package gui
 
 import "testing"
 
+func TestAICodexBrokerWindowNavigation(t *testing.T) {
+	const start = "https://gateway.example/tenant/api/oauth/aicodex-admin/desktop-authorize?state=test"
+	const callback = "https://gateway.example/tenant/oauth/aicodex-admin"
+	c, err := newAICodexBrokerWindowCallbacks("attempt", start, callback, func(string) {}, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newAICodexBrokerWindowCallbacks("attempt", start, "https://gateway.example/elsewhere/oauth/aicodex-admin", func(string) {}, func() {}); err == nil {
+		t.Fatal("accepted a callback in a different tenant")
+	}
+	for _, tc := range []struct {
+		url                  string
+		main, load, complete bool
+	}{
+		{start, true, true, false},
+		{"https://identity.example/#/qr", true, true, false},
+		{"https://identity.example/qr", false, true, false},
+		{callback + "?state=test&code=ok", true, false, true},
+		{callback + "?state=test&code=ok", false, false, false},
+		{"http://gateway.example/tenant/oauth/aicodex-admin", true, false, false},
+		{"about:blank", true, false, false},
+		{"about:blank", false, true, false},
+		{"file:///test", false, false, false},
+	} {
+		if load, complete := c.navigationPolicy(tc.url, tc.main); load != tc.load || complete != tc.complete {
+			t.Errorf("%s main=%t: load=%t, complete=%t", tc.url, tc.main, load, complete)
+		}
+	}
+}
+
 func TestAICodexBrokerCallbackMatchesOnlyConfiguredOriginAndPath(t *testing.T) {
 	expected := aicodexBrokerHTTPSURL("https://gateway.example.com/prefix/oauth/aicodex-admin")
 	for _, tc := range []struct {

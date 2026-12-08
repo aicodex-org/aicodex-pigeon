@@ -59,11 +59,16 @@ silhouette. See
 Models › Providers › Add a provider offers **AICodex Gateway** on the
 desktop. Its card stays visible once configured, including after signing
 out. The card sends the gateway address to the local server and polls the
-attempt. On macOS the local server can open an isolated authorization window
-with an ephemeral WebKit data store. The window hands the gateway's exact
-HTTPS callback to the local server before navigating and provides no access
-to the app's Wails bridge. The identity center owns the sign-in page and QR
-code. The system-browser flow waits for a local callback. A browser launch
+attempt. Windows opens a WebView2 InPrivate authorization window with a
+temporary data folder for each attempt. The window requires a runtime with
+download and external URI launch controls. macOS and Linux use ephemeral
+WebKit sessions. The window hands the gateway's exact top-level HTTPS callback to
+the local server before displaying the callback page. The identity center
+owns the sign-in page and QR code, and the authorization window has no Wails
+bridge. The card receives the attempt ID as the window starts so it can
+cancel immediately. Window startup errors are reported on the next poll.
+Canceling, timing out, or replacing the attempt closes its window.
+The system-browser flow waits for a local callback. A browser launch
 failure or the manual-link preference leaves a copyable link for a browser
 on the same computer.
 
@@ -73,7 +78,8 @@ authorized models through the supplier. Turning it off keeps its sign-in
 and the selected Agent model references. Signing out disables the supplier
 and clears this desktop's credentials. Removing it also removes its local
 configuration. Shared browser pages cannot manage the desktop sign-in.
-See [`aicodex_gateway.go`](../../internal/gui/aicodex_gateway.go) and
+See [`aicodex_gateway.go`](../../internal/gui/aicodex_gateway.go),
+[`aicodex_broker_window_linux.go`](../../internal/gui/aicodex_broker_window_linux.go), and
 [`aicodex-gateway.test.cjs`](../../internal/gui/tests/aicodex-gateway.test.cjs).
 
 The desktop Agent picker uses `GET /api/agents/enterprise/{id}` for eligible

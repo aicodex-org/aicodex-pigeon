@@ -66,10 +66,10 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
         decisionHandler(WKNavigationActionPolicyCancel);
         return;
     }
-    if (action.targetFrame.isMainFrame && brokerAllowsHTTPS(url) &&
+    if (brokerAllowsHTTPS(url) &&
         pigeonAICodexBrokerWantsCallback((char *)self.attempt.UTF8String, (char *)url.absoluteString.UTF8String)) {
         decisionHandler(WKNavigationActionPolicyCancel);
-        [self finishWithURL:url];
+        if (action.targetFrame.isMainFrame) [self finishWithURL:url];
         return;
     }
     // Blank subframes are allowed, including iframe bootstrap documents. The
@@ -86,10 +86,9 @@ decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
         decisionHandler(WKNavigationResponsePolicyCancel);
         return;
     }
-    if (response.isForMainFrame &&
-        pigeonAICodexBrokerWantsCallback((char *)self.attempt.UTF8String, (char *)url.absoluteString.UTF8String)) {
+    if (pigeonAICodexBrokerWantsCallback((char *)self.attempt.UTF8String, (char *)url.absoluteString.UTF8String)) {
         decisionHandler(WKNavigationResponsePolicyCancel);
-        [self finishWithURL:url];
+        if (response.isForMainFrame) [self finishWithURL:url];
         return;
     }
     decisionHandler(response.canShowMIMEType ? WKNavigationResponsePolicyAllow : WKNavigationResponsePolicyCancel);

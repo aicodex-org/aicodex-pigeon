@@ -242,8 +242,8 @@ func TestAICodexDesktopBrokerExchangesAndRenewsVerifiedBearer(t *testing.T) {
 		t.Fatal("renewal sent a refresh credential outside its configured issuer")
 	}
 
-	started, redirect, err := manager.startBroker(ctx, gateway)
-	if err != nil || redirect != callback {
+	started, err := manager.startBroker(ctx, gateway)
+	if err != nil || started.CallbackURL != callback {
 		t.Fatalf("starting desktop sign-in: %v", err)
 	}
 	authorize, err := url.Parse(started.URL)
@@ -251,7 +251,7 @@ func TestAICodexDesktopBrokerExchangesAndRenewsVerifiedBearer(t *testing.T) {
 		t.Fatal(err)
 	}
 	expectedState = authorize.Query().Get("state")
-	completedURL := redirect + "?" + url.Values{"state": {expectedState}, "code": {"code-here"}}.Encode()
+	completedURL := started.CallbackURL + "?" + url.Values{"state": {expectedState}, "code": {"code-here"}}.Encode()
 	manager.brokerCallback(started.ID, completedURL)
 	manager.brokerCallback(started.ID, completedURL)
 	status, found := manager.status(started.ID)

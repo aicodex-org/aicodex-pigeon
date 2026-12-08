@@ -74,7 +74,8 @@ export function editor(a) {
     banner.append(el("span", "tt", ui.error ||
       (openError ? t("The sign-in page could not be opened. Copy the link into a browser on this computer.")
         : login?.linkOnly && !login.opened ? t("Copy the sign-in link into a browser on this computer.")
-        : t(login?.url || login?.nativeWindow ? "Complete sign-in in your browser" : "Starting the sign-in…"))));
+        : login?.nativeWindow ? t("Complete sign-in in the authorization window")
+        : login?.url ? t("Complete sign-in in your browser") : t("Starting the sign-in…"))));
     if (login?.url) {
       const reopen = el("button", "text", t(login.linkOnly && !login.opened ? "Open in browser" : "Open again"));
       reopen.onclick = () => openAICodexGatewayBrowser(login);
@@ -169,7 +170,7 @@ async function startAICodexGatewaySignin(server) {
       await aicodexGatewayChange("refresh");
       return;
     }
-    if (next.state !== "canceled") ui.error = next.error ? tHint(next.error) : t("Sign-in didn't finish");
+    if (next.state !== "canceled") ui.error = next.error ? tHint(t(next.error)) : t("Sign-in didn't finish");
   } catch (err) {
     if (ui.login !== login) return;
     discardAICodexGatewaySignin(login.id);
