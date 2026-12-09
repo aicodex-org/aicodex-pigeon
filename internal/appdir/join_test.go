@@ -12,8 +12,6 @@ func TestFoldersJoinedOnce(t *testing.T) {
 	r := root(t)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(r, "cfg"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(r, "cache"))
-	t.Cleanup(func() { UseExecutable("") })
-	UseExecutable("")
 
 	for name, f := range map[string]func(){
 		"Config":   func() { Config() },
@@ -35,7 +33,7 @@ func TestFoldersJoinedOnce(t *testing.T) {
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv(homeVar(), filepath.Join(r, "home"))
-	if got, want := Config(), filepath.Join(r, "home", ".config", "pigeon"); got != want {
+	if got, want := Config(), filepath.Join(r, "home", ".pigeon"); got != want {
 		t.Errorf("under the home folder: %q, want %q", got, want)
 	}
 }

@@ -27,12 +27,12 @@ function serve(lang, web) {
   return async (route) => {
     const url = new URL(route.request().url());
     const json = (data) => route.fulfill({ json: data });
-    if (url.pathname === "/boot.js") return route.fulfill({ contentType: "text/javascript", body: `window.bootPrefs = {lang:"${lang}",theme:"light",web:${web},pin:true,onTop:false};` });
+    if (url.pathname === "/boot.js") return route.fulfill({ contentType: "text/javascript", body: `window.bootPrefs = {lang:"${lang}",theme:"light",web:${web},primaryRail:${!web},pin:true,onTop:false};` });
     if (url.pathname === "/wails/runtime.js") {
       return route.fulfill({ contentType: "text/javascript", body: "window.__calls = []; const say = (n) => () => { window.__calls.push(n); return Promise.resolve(); };" +
         "export const Window = { Minimise: say('Minimise'), ToggleMaximise: say('ToggleMaximise'), Close: say('Close'), IsMaximised: () => Promise.resolve(false) }; window.__runtimeReady = true;" });
     }
-    if (url.pathname === "/api/state") return json({ agents: [], profiles: [], settings });
+    if (url.pathname === "/api/state" || url.pathname === "/api/sync") return json({ agents: [], profiles: [], settings });
     if (url.pathname === "/api/settings") return json(settings);
     if (url.pathname === "/api/providers") return json({ providers: [relay], presets: [], excluded: [], gateway: { running: true, window: true } });
     if (url.pathname === "/api/usage/quotas") return json([]);

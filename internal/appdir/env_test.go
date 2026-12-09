@@ -28,16 +28,15 @@ func TestHomeRefusesEmptyOrRelative(t *testing.T) {
 
 func TestConfigNeverRelative(t *testing.T) {
 	t.Setenv("APPIMAGE", "")
-	t.Cleanup(func() { UseExecutable("") })
-	UseExecutable("")
+
 	home := t.TempDir()
 	t.Setenv(homeVar(), home)
 	t.Setenv("XDG_CONFIG_HOME", "relative/cfg")
 	t.Setenv("XDG_CACHE_HOME", "relative/cache")
-	if got, want := Config(), filepath.Join(home, ".config", "pigeon"); got != want {
+	if got, want := Config(), filepath.Join(home, ".pigeon"); got != want {
 		t.Errorf("Config() = %q, want %q", got, want)
 	}
-	if got, want := Cache(), filepath.Join(home, ".cache", "pigeon"); got != want {
+	if got, want := Cache(), filepath.Join(home, ".pigeon", "cache"); got != want {
 		t.Errorf("Cache() = %q, want %q", got, want)
 	}
 	t.Setenv(homeVar(), "")

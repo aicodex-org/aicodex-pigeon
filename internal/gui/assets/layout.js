@@ -5,6 +5,7 @@
   var mode = new URLSearchParams(location.search).get("mode") || "window";
   var web = !!(window.bootPrefs && window.bootPrefs.web);
   document.body.classList.add(mode);
+  if (mode === "window" && !web && window.bootPrefs?.primaryRail) document.body.classList.add("has-primary-rail");
   if (window.bootPrefs && window.bootPrefs.reduceMotion) window.holdStill(true);
   if (web) document.body.classList.add("web");
   // Preserve the existing iOS viewport policy before app.js runs.

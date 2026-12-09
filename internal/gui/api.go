@@ -590,8 +590,6 @@ type settingsJSON struct {
 	// JoinOn: a password is set to join with (join.go); the password
 	// itself is never sent
 	JoinOn bool `json:"joinOn,omitempty"`
-	// Dir is the data folder beside a portable magpie (#508)
-	Portable bool `json:"portable,omitempty"`
 	// Log is the log the desktop app writes (applog), as shown; "" for a
 	// magpie writing none (magpie web)
 	Log string `json:"log,omitempty"`
@@ -1059,7 +1057,7 @@ func codexWindowUnder(st settings.Settings, model string) *codexRunWindow {
 }
 
 func settingsState() settingsJSON {
-	s := settingsJSON{Settings: settings.Load(), Version: Version, Dir: tilde(settings.Dir()), Portable: settings.Portable() != "", Gateway: gateway.URL()}
+	s := settingsJSON{Settings: settings.Load(), Version: Version, Dir: tilde(settings.Dir()), Gateway: gateway.URL()}
 	s.ManualAppUpdates = update.ManualDistribution()
 	s.AddrEnv = os.Getenv(product.GatewayAddrEnv)
 	s.NameEnv = settings.EnvName()
@@ -1463,6 +1461,8 @@ func Handler(w Windows, gw *gateway.Server) http.Handler {
 		// and the text size, which the Mac's header measures against the
 		// traffic lights
 		boot := map[string]any{"lang": s.Lang, "theme": s.Theme, "textSize": s.TextSize, "web": isWeb(w)}
+		// The workspace rail is for native windows using the desktop sign-in broker.
+		boot["primaryRail"] = !isWeb(w)
 		// A loopback browser can reach this Web page through a tunnel.
 		// Its explicitly configured base lets artifact links follow it.
 		if isWeb(w) {

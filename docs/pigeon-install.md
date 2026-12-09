@@ -31,7 +31,11 @@ make package-windows WINDOWS_ARCHES=amd64
 make release-windows-portable WINDOWS_ARCHES=amd64
 ```
 
-在 Windows 上打开 `dist/pigeon-windows-amd64-portable.exe`。便携版在 EXE 所在目录下的 `pigeon-data` 保存配置。文件属性中的公司名应为 `Leagsoft`，文件说明为「联软信鸽」。`main` 分支的 `magpie.exe` 来自上游 Magpie 构建，仍使用原来的黑白图标。
+在 Windows 上打开 `dist/pigeon-windows-amd64-portable.exe`。便携版直接运行，与安装版共用用户数据目录。文件属性中的公司名应为 `Leagsoft`，文件说明为「联软信鸽」。`main` 分支的 `magpie.exe` 来自上游 Magpie 构建，仍使用原来的黑白图标。
+
+从旧便携版升级时，先退出旧 EXE，再从原目录运行新版 EXE。如果当前用户还没有共享数据目录，新版会把旁边的 `pigeon-data` 复制到 `%USERPROFILE%\.pigeon`。原目录会保留。如果已有共享数据目录，新版优先使用它，旧便携版的数据可从旧版本导出备份后按需恢复。旧版通过自建 `.pigeon-portable` 使用独立资料目录的其他发行版，也可通过备份恢复资料。
+
+从 Windows「已安装的应用」卸载时会保留共享数据。如果通过信鸽移动过数据目录，请先在「同步与备份」中将数据移回，再执行应用内的完整卸载。
 
 ## Linux（Debian / Ubuntu）
 
@@ -47,13 +51,15 @@ sudo apt install "./dist/aicodex-pigeon-0.1.0-linux-$(dpkg --print-architecture)
 
 ## 与 Magpie 同时运行
 
-Pigeon 的 Bundle ID 是 `com.leagsoft.pigeon`，可执行文件是 `pigeon`，链接协议是 `pigeon://`。默认配置位于 `~/.config/pigeon`，网关使用 `127.0.0.1:9545`。按需启动 Web 模式时，默认监听 `127.0.0.1:9550`。启用了 XDG 路径的环境使用相应的 `pigeon` 子目录。
+Pigeon 的 Bundle ID 是 `com.leagsoft.pigeon`，可执行文件是 `pigeon`，链接协议是 `pigeon://`。Windows、macOS 和 Linux 的各发行版默认使用 `~/.pigeon` 保存主数据，Windows 对应 `%USERPROFILE%\.pigeon`。缓存和桌面日志默认在其 `cache` 和 `logs` 子目录，Windows 的主窗口 WebView2 数据在 `webview2` 子目录。网关使用 `127.0.0.1:9545`。按需启动 Web 模式时，默认监听 `127.0.0.1:9550`。启用了 XDG 路径的环境使用相应的 `pigeon` 子目录。
+
+从旧安装版升级且尚无 `~/.pigeon` 时，信鸽继续使用 `~/.config/pigeon` 和 `~/.cache/pigeon`，保留已有 Agent 路径、数据目录链接及系统凭据关联。运行 `pigeon data where` 可确认实际路径。
 
 设置中显式指定的端口和 `PIGEON_ADDR` 仍优先于默认值。客户端或容器端口映射如果写死了旧端口，请与实际监听地址保持一致。
 
 1. 保持 Magpie 运行，再打开 Pigeon。菜单栏应出现独立的信鸽图标，打开后可以看到「联软信鸽」。
 2. 两个应用均运行时，用 `lsof -nP -iTCP:3425 -iTCP:9545 -sTCP:LISTEN` 核对各自的默认网关端口。退出 Pigeon 后确认 Magpie 仍在监听。
-3. 检查 Pigeon 的设置写入 `~/.config/pigeon`。外部 Agent 的配置由该 Agent 共用。已经由 Magpie 接管的同一套配置，须先在 Magpie 中断开，或为 Pigeon 选用独立的 Agent 配置。
+3. 通过 `pigeon data where` 检查 Pigeon 的数据目录。外部 Agent 的配置由该 Agent 共用。已经由 Magpie 接管的同一套配置，须先在 Magpie 中断开，或为 Pigeon 选用独立的 Agent 配置。
 
 ## 其他构建目标
 

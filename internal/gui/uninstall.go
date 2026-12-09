@@ -36,6 +36,10 @@ func uninstallRoutes(mux *http.ServeMux, w Windows) {
 		if refuse(rw) {
 			return
 		}
+		if err := uninstall.CheckData(); err != nil {
+			fail(rw, err)
+			return
+		}
 		rep := &uninstall.Report{}
 		// the service first: one still serving would put magpie back
 		uninstallSystem(rep)

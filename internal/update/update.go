@@ -494,9 +494,7 @@ const stagedName = "payload"
 // in its cache, to be moved in with the administrator's password.
 func stageDir(dir string) string {
 	if !Writable(dir) {
-		if cache, err := appdir.SystemCache(); err == nil {
-			return filepath.Join(cache, "update")
-		}
+		return filepath.Join(appdir.Cache(), "update")
 	}
 	return filepath.Join(dir, ".magpie-update")
 }
@@ -839,24 +837,27 @@ func stageBinaryFor(ctx context.Context, a Asset, exe string) (string, error) {
 const besideStage = ".magpie-update"
 
 // stageCache is magpie's cache folder; tests set it.
-var stageCache = appdir.SystemCache
+var stageCache = appdir.Cache
 
 // binaryStage is the file StageBinary downloads exe's new build to, its
 // folder made.
 func binaryStage(exe string) (string, error) {
 	dir, name := filepath.Dir(exe), filepath.Base(exe)+".new"
+	cache := cacheStage(exe)
 	if !Writable(dir) {
-		d := stageDir(dir)
-		if err := os.MkdirAll(d, 0o755); err != nil {
+		if cache == "" {
+			return "", fmt.Errorf("no update cache for %s", exe)
+		}
+		if err := os.MkdirAll(cache, 0o755); err != nil {
 			return "", err
 		}
-		return freshStage(d, name)
+		return freshStage(cache, name)
 	}
-	if d := cacheStage(exe); d != "" && os.MkdirAll(d, 0o755) == nil {
-		if renamesInto(d, dir) {
-			return freshStage(d, name)
+	if cache != "" && os.MkdirAll(cache, 0o755) == nil {
+		if renamesInto(cache, dir) {
+			return freshStage(cache, name)
 		}
-		os.Remove(d)
+		os.Remove(cache)
 	}
 	d := filepath.Join(dir, besideStage)
 	if err := os.MkdirAll(d, 0o755); err != nil {
@@ -887,8 +888,8 @@ func freshStage(d, name string) (string, error) {
 // no cache: two copies of magpie (a portable one and the installed one)
 // never share one.
 func cacheStage(exe string) string {
-	cache, err := stageCache()
-	if err != nil || cache == "" {
+	cache := stageCache()
+	if cache == "" {
 		return ""
 	}
 	sum := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(exe))))

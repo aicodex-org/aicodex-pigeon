@@ -35,7 +35,7 @@ func generate() error {
 	}
 	full := master.Bounds()
 	tile := full.Inset(full.Dx() / 14)
-	app := func(size int) image.Image { return scaled(master, full, size) }
+	app := func(size int) *image.NRGBA { return scaled(master, full, size) }
 	windows := func(size int) image.Image {
 		img := scaled(master, tile, size)
 		// Keep the visible edge antialiased while making the tile itself opaque.
@@ -164,25 +164,53 @@ func writeICO(path string, icon func(int) image.Image, sizes []int) error {
 	return os.WriteFile(path, append(header, images.Bytes()...), 0o644)
 }
 
-// ICNS stores each normal and Retina image as a typed PNG record. Record
-// lengths are big endian and include the eight-byte record header.
-func writeICNS(path string, icon func(int) image.Image) error {
+// Finder expects ARGB for the 16px and 32px 1x images. Retina and larger
+// images use PNG. Record lengths include the eight-byte header.
+func writeICNS(path string, icon func(int) *image.NRGBA) error {
 	var records []byte
+	records = appendICNSRecord(records, "ic04", finderARGB(icon(16)))
+	records = appendICNSRecord(records, "ic05", finderARGB(icon(32)))
 	for _, entry := range []struct {
 		kind string
 		size int
 	}{
-		{"icp4", 16}, {"icp5", 32}, {"ic07", 128}, {"ic08", 256}, {"ic09", 512},
+		{"ic07", 128}, {"ic08", 256}, {"ic09", 512},
 		{"ic11", 32}, {"ic12", 64}, {"ic13", 256}, {"ic14", 512}, {"ic10", 1024},
 	} {
 		var data bytes.Buffer
 		if err := png.Encode(&data, icon(entry.size)); err != nil {
 			return err
 		}
-		records = append(records, entry.kind...)
-		records = binary.BigEndian.AppendUint32(records, uint32(data.Len()+8))
-		records = append(records, data.Bytes()...)
+		records = appendICNSRecord(records, entry.kind, data.Bytes())
 	}
 	header := binary.BigEndian.AppendUint32([]byte("icns"), uint32(len(records)+8))
 	return os.WriteFile(path, append(header, records...), 0o644)
+}
+
+func appendICNSRecord(records []byte, kind string, payload []byte) []byte {
+	records = append(records, kind...)
+	records = binary.BigEndian.AppendUint32(records, uint32(len(payload)+8))
+	return append(records, payload...)
+}
+
+func finderARGB(img *image.NRGBA) []byte {
+	bounds := img.Bounds()
+	payload := []byte("ARGB")
+	plane := make([]byte, bounds.Dx()*bounds.Dy())
+	for _, channel := range []int{3, 0, 1, 2} {
+		offset := 0
+		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+			for x := bounds.Min.X; x < bounds.Max.X; x++ {
+				plane[offset] = img.Pix[img.PixOffset(x, y)+channel]
+				offset++
+			}
+		}
+		// Use literal packets of up to 128 pixels for each color plane.
+		for start := 0; start < len(plane); start += 128 {
+			end := min(start+128, len(plane))
+			payload = append(payload, byte(end-start-1))
+			payload = append(payload, plane[start:end]...)
+		}
+	}
+	return payload
 }

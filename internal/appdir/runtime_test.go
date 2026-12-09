@@ -12,8 +12,7 @@ func TestRuntimeMigration(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, "cache"))
-	UseExecutable("")
-	t.Cleanup(func() { UseExecutable("") })
+
 	t.Run("existing destination", func(t *testing.T) {
 		old := touch(t, filepath.Join(Cache(), "existing", "old"))
 		want := filepath.Join(Runtimes(), "existing")
@@ -54,7 +53,7 @@ func TestRuntimeMigration(t *testing.T) {
 		t.Setenv("HOME", home)
 		t.Setenv("USERPROFILE", home)
 		t.Setenv("XDG_CONFIG_HOME", "relative")
-		if got := Runtimes(); got != filepath.Join(home, ".config", "pigeon", "runtimes") {
+		if got := Runtimes(); got != filepath.Join(home, ".pigeon", "runtimes") {
 			t.Fatalf("relative config used: %s", got)
 		}
 	})
@@ -79,20 +78,6 @@ func TestRuntimeMigration(t *testing.T) {
 		}
 		if _, err := os.Stat(filepath.Join(old, "runtime")); err != nil {
 			t.Fatalf("second call moved the runtime: %v", err)
-		}
-	})
-	t.Run("portable", func(t *testing.T) {
-		if runtime.GOOS != "linux" {
-			t.Skip("where a portable magpie keeps its data is judged by each system (Resolve): this one checks Linux's")
-		}
-		exe := filepath.Join(home, "portable", "pigeon")
-		touch(t, exe)
-		touch(t, filepath.Join(filepath.Dir(exe), MarkerName))
-		UseExecutable(exe)
-		defer UseExecutable("")
-		want := filepath.Join(home, "portable", DataName, "cache")
-		if got := Runtimes(); got != want {
-			t.Fatalf("portable root = %s", got)
 		}
 	})
 }

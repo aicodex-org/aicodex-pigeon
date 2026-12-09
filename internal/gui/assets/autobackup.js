@@ -177,7 +177,7 @@ function dataFolderRows(d) {
   const btn = (label, fn) => { const b = el("button", "text", label); b.type = "button"; b.onclick = (e) => fn(b, e); return b; };
   val.append(btn(t("Show"), () => api("datafolder/reveal", {}).catch(statusErr)));
   if (d.pending) val.append(btn(t("Cancel"), (b) => dataFolderDo("cancel", b)));
-  else if (!d.portable) {
+  else {
     val.append(btn(t("Move…"), () => dataFolderAsk(d, false)));
     if (d.moved) val.append(btn(t("Move back"), () => dataFolderAsk(d, true)));
   }

@@ -12,7 +12,7 @@ const { openPart } = require("./reader.cjs");
 const words = {
   en: ["Log", "Open"], zh: ["日志", "打开"], "zh-TW": ["日誌", "開啟"], ja: ["ログ", "開く"], de: ["Protokoll", "Öffnen"],
 };
-const logPath = "~/Library/Logs/magpie/app.log";
+const logPath = "~/.pigeon/logs/app.log";
 
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const lang of Object.keys(words)) {

@@ -26,6 +26,7 @@ var (
 	serviceStatus = daemon.Get
 	runUninstall  = uninstall.Run
 	runKeepData   = uninstall.KeepData
+	runDataAfter  = uninstall.AfterExit
 )
 
 // magpie uninstall [--yes]: every agent disconnected and put back as it
@@ -157,9 +158,12 @@ func uninstallData(args []string) error {
 	if err != nil || pid <= 0 || pid == os.Getpid() {
 		return fmt.Errorf("--data-after takes the app's process id, not %q: nothing was changed", args[0])
 	}
-	r := uninstall.AfterExit(pid, 2*time.Minute)
+	r := runDataAfter(pid, 2*time.Minute)
 	for _, l := range r.Says() {
 		fmt.Println(l)
+	}
+	if r.Failed() {
+		return fmt.Errorf("Pigeon's data could not be fully removed")
 	}
 	return nil
 }

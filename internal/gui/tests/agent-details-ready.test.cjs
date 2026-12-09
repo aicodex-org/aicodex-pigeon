@@ -1,6 +1,6 @@
 // First Details must measure the settings it will show, including the lazy
-// Long conversations row. Hold each read rather than racing a wall-clock
-// delay; sample the sheet's last animation frame and its natural height.
+// Long conversations and Context window rows. Hold each read instead of a
+// wall-clock delay, and sample the sheet's last frame and natural height.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
@@ -18,13 +18,15 @@ function held() {
   return { promise, release };
 }
 
-async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "no-preference") {
+async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "no-preference", holdContextWindow = false) {
   const browser = await (engine === "webkit" ? webkit.launch() : chromium.launch({ channel: "chromium" }));
   const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion });
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(60000);
   const errors = [], settingsAsked = held(), settings = held(), compactAsked = held(), compact = held();
-  t.after(async () => { settings.release(); compact.release(); await browser.close(); });
+  const contextAsked = held(), context = held();
+  if (!holdContextWindow) context.release();
+  t.after(async () => { settings.release(); compact.release(); context.release(); await browser.close(); });
   let reads = 0, fail = false;
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
@@ -43,7 +45,12 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
     const url = new URL(route.request().url()), json = (data) => route.fulfill({ json: data });
     if (url.pathname === "/boot.js") return route.fulfill({ contentType: "text/javascript", body: `window.bootPrefs={lang:${JSON.stringify(lang)},theme:"light",web:false};` });
     if (url.pathname === "/wails/runtime.js") return route.fulfill({ contentType: "text/javascript", body: "export const Window = {};" });
-    if (url.pathname === "/api/state") return json({ agents: [agentRow("codex", "Codex"), agentRow("claude", "Claude Code"), agentRow("grok", "Grok Build"), agentRow("goose", "Goose")], profiles: [], settings: { lang, theme: "light" } });
+    if (url.pathname === "/api/state") {
+      // The row used to supersede a pending settings read can expand without it.
+      const goose = { ...agentRow("goose", "Goose"), fields: [] };
+      const agents = [agentRow("codex", "Codex"), agentRow("claude", "Claude Code"), agentRow("grok", "Grok Build"), goose];
+      return json({ agents, profiles: [], settings: { lang, theme: "light" } });
+    }
     if (url.pathname === "/api/settings") {
       reads++;
       settingsAsked.release();
@@ -57,6 +64,7 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
     if (url.pathname === "/api/providers") return json({ providers: [], presets: [], excluded: [], gateway: { running: true, window: true } });
     if (url.pathname.startsWith("/api/")) return json({});
     if (url.pathname === "/agentcompact.js") { compactAsked.release(); await compact.promise; }
+    if (url.pathname === "/agentwindow.js") { contextAsked.release(); await context.promise; }
     const file = path.join(assets, url.pathname === "/" ? "index.html" : url.pathname);
     const contentType = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" }[path.extname(file)];
     try { await route.fulfill({ body: await fs.readFile(file), contentType }); }
@@ -64,7 +72,7 @@ async function openPage(t, engine, lang = "en", width = 1180, reducedMotion = "n
   });
   await page.goto("http://magpie.test/?view=agents");
   await link(page, "codex").waitFor();
-  return { page, errors, settingsAsked, settings, compactAsked, compact, reads: () => reads, fail: (v) => { fail = v; } };
+  return { page, errors, settingsAsked, settings, compactAsked, compact, contextAsked, context, reads: () => reads, fail: (v) => { fail = v; } };
 }
 
 async function slideEndsWhole(page, id) {
@@ -86,7 +94,7 @@ async function slideEndsWhole(page, id) {
 for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "webkit"])) {
   for (const lang of languages) for (const width of [1180, 560]) {
     test(`${engine} ${lang} ${width}: first Details waits for settings and ends at its full height`, async (t) => {
-      const f = await openPage(t, engine, lang, width), { page } = f;
+      const f = await openPage(t, engine, lang, width, "no-preference", true), { page } = f;
       const shut = await page.locator(row("codex")).boundingBox();
       await link(page, "codex").click();
       await f.settingsAsked.promise;
@@ -94,9 +102,13 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
       assert.equal(await link(page, "codex").getAttribute("aria-busy"), "true", "the read has immediate feedback");
       f.settings.release();
       await f.compactAsked.promise;
-      assert.equal(await page.locator(row("codex") + " .ag-exp").count(), 0, "no partial Details while its last settings row loads");
+      assert.equal(await page.locator(row("codex") + " .ag-exp").count(), 0, "no partial Details while Long conversations loads");
       f.compact.release();
+      await f.contextAsked.promise;
+      assert.equal(await page.locator(row("codex") + " .ag-exp").count(), 0, "no partial Details while Context window loads");
+      f.context.release();
       await page.locator(row("codex") + " .ag-prefs .agent-compact").waitFor();
+      assert.equal(await page.locator(row("codex") + " .ag-prefs .agent-window").count(), 1);
       const full = await slideEndsWhole(page, "codex");
       assert(full > shut.height + 100, "the whole settings list is present");
       assert.equal(await page.locator("#view-agents").evaluate((v) => v.scrollTop), 0, "opening never scrolls the page");
@@ -206,6 +218,34 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
     f.settings.release(); f.compact.release();
     await page.waitForFunction(() => !document.querySelector('.row.agent[data-id="codex"] .ag-link').hasAttribute("aria-busy"));
     assert.equal(await page.locator(row("codex") + " .ag-exp").count(), 0);
+    assert.deepEqual(f.errors, []);
+  });
+
+  test(`${engine}: leaving Agents during Collapse keeps the row closed on return`, async (t) => {
+    const f = await openPage(t, engine), { page } = f;
+    await link(page, "codex").click();
+    f.settings.release(); f.compact.release();
+    await slideEndsWhole(page, "codex");
+
+    await link(page, "codex").click();
+    await page.waitForFunction(() => detailSlides.length === 2);
+    await page.locator('#nav button[data-view="providers"]').click();
+    await page.locator("#view-providers").waitFor();
+    await page.evaluate(() => detailSlides.at(-1).finish());
+    await page.locator('#nav button[data-view="agents"]').click();
+    await page.locator("#view-agents").waitFor();
+    await page.locator(row("codex") + " .ag-exp").waitFor({ state: "detached" });
+    assert.equal(await link(page, "codex").getAttribute("aria-expanded"), "false");
+  });
+
+  test(`${engine}: refreshing Agent state while Details waits keeps the user's click`, async (t) => {
+    const f = await openPage(t, engine, "en", 1180, "reduce"), { page } = f;
+    await link(page, "codex").click();
+    await f.settingsAsked.promise;
+    await page.evaluate(() => load(true));
+    f.settings.release();
+    f.compact.release();
+    await page.locator(row("codex") + " .agent-compact").waitFor({ timeout: 4000 });
     assert.deepEqual(f.errors, []);
   });
 }

@@ -523,9 +523,8 @@ clock.
   case aside off Linux), the default included; Settings then says under the
   folder that a reinstalled system or a lost disk takes the backups too, and
   to pick one on another disk or a cloud drive's (two_2025. on Discord,
-  magpie on C:). Keeping everything elsewhere is the Data folder's move
-  (below) or portable mode (`internal/appdir`); docs/start's
-  `#data-folder` gives all three (`TestAutoInsideMagpiesFolder`,
+  magpie on C:). The Data folder control can move the default data and
+  cache to another disk (below, `TestAutoInsideMagpiesFolder`,
   `auto-backup.test.cjs`).
 - **iCloud Drive** ([`icloud.go`](../../internal/backup/icloud.go),
   iTialx on X): on a Mac whose
@@ -631,16 +630,20 @@ Settings › Sync's Data folder (CHENGJIAHEGOXIS and buhaodeshiyehao on X)
 moves magpie's own files and cache to another disk, and back.
 [`internal/appdir/move.go`](../../internal/appdir/move.go) does it:
 
-- **What moves:** `appdir.Config()` and `appdir.Cache()` only, into
-  `<picked>/magpie/config` and `<picked>/magpie/cache`. The agents' own
-  folders (`~/.claude`, `~/.codex`…) and their session histories stay where
-  each agent reads them. A link is left at each old path (a symlink, or a
-  junction on Windows when symlinks need a privilege, as in #973), so every
-  path magpie and the agents were given still works. A portable magpie is
-  never moved.
+- **What moves.** The profile moves to `<picked>/pigeon/config` with
+  any cache and logs stored inside it. A separate `XDG_CACHE_HOME` cache
+  or an upgraded installation's legacy cache moves to `<picked>/pigeon/cache`. A directory link
+  at each original path keeps references working. Windows can use a
+  junction when a symlink needs privileges. Agents keep their own
+  folders and session histories at the paths they already use.
 - **Refused before anything quits** (`Target`): a relative path, a folder
-  that isn't there, a `magpie` folder there with files in it, or a folder
-  inside magpie's own folders.
+  that isn't there, a `pigeon` destination with files in it, or a
+  destination that overlaps the profile or cache, including through links.
+  The selected parent must also stay outside both trees. A separate cache
+  link into the profile must use the original profile path so the link
+  stays valid after a move.
+  The process that performs the move checks the destination again and
+  reports if the selected folder disappeared.
 - **Never under a running magpie.** `AskMove` writes `move-to.json` in the
   config folder. The GUI then starts itself again (`restartSelf`, the
   update path's relaunch) and quits; when another magpie serves the gateway
@@ -660,12 +663,13 @@ moves magpie's own files and cache to another disk, and back.
   is copied; a refusal is a `HeldError` and nothing is touched.
   `Unreachable`, at every start, puts back a `.moving-check` left by a
   magpie that died between the two renames.
-- **How:** within one disk, a rename. Across disks, a copy, and the old
-  folder is put aside (`.moved`) until the link is made, then removed; a
-  failed copy removes the half copy and leaves the old folder as it was.
+- **How.** A move within one disk uses a rename. A move across disks stages
+  the copy beside the destination and preserves symlinks and Windows junctions.
+  The original folder is put aside (`.moved`) until the link is made. A
+  failed copy removes the staging directory and leaves the original intact.
   Moving back takes the link away and renames the folder home; across
   disks it puts the link back, copies to `<config>.moving` and renames that
-  into place. The empty `magpie` folder on the disk is then removed. The
+  into place. The empty `pigeon` folder on the disk is then removed. The
   config moves first: a cache that fails after it says so and leaves the
   config moved.
 - **Disk gone:** a link that leads nowhere is `UnreachableError`. `cli.Main`

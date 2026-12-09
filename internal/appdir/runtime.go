@@ -9,13 +9,10 @@ import (
 	"sync"
 )
 
-// Runtimes is the folder for the runtimes magpie downloads. On an
-// installed Linux it is Config()/runtimes, so it follows `magpie data
-// move` with the config folder, and a cleaner that empties ~/.cache
-// (BleachBit by default) no longer takes a ~100MB Bun with it (#8376).
-// A portable magpie and every other system keep them in Cache, as before.
+// Runtimes keeps downloaded runtimes in a persistent directory on Linux,
+// where a cache cleaner could otherwise remove Bun (#8376).
 func Runtimes() string {
-	if runtimesOS == "linux" && Portable() == "" {
+	if runtimesOS == "linux" {
 		return Join(Config(), "runtimes")
 	}
 	return Cache()

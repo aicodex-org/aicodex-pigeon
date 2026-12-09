@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/settings"
 )
@@ -18,7 +17,7 @@ func TestRestoreLibraryKeysScope(t *testing.T) {
 			}
 			t.Run(name, func(t *testing.T) {
 				home(t)
-				appdir.UseExecutable("")
+
 				cur := settings.Load()
 				cur.GitHubToken = "fixture-local-github"
 				if err := settings.Save(cur); err != nil {
@@ -72,7 +71,7 @@ func TestRestoreLibraryCredentialUpdates(t *testing.T) {
 			}
 			t.Run(policy+"/"+action, func(t *testing.T) {
 				home(t)
-				appdir.UseExecutable("")
+
 				server := library.Server{Name: "github", Transport: "stdio", Command: "fixture-mcp", Agents: []string{},
 					Env: map[string]string{"GITHUB_TOKEN": "fixture-local", "MODE": "local"}}
 				if _, err := library.SaveServer("", server); err != nil {

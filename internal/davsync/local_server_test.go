@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/provider"
 )
@@ -25,7 +24,7 @@ func TestLocalServerThroughSync(t *testing.T) {
 	use := func(c computer) {
 		t.Helper()
 		c.use(t)
-		appdir.UseExecutable("")
+
 		provider.ForgetAccounts()
 		p := filepath.Join(string(c), ".claude/settings.json")
 		os.MkdirAll(filepath.Dir(p), 0o755)

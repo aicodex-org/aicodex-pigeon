@@ -121,6 +121,7 @@ func TestWallpaperShow(t *testing.T) {
 func TestWallOverlaysStayOpaque(t *testing.T) {
 	// drawn outside a page (.view), where --card stays whole
 	outside := []string{
+		".enterprise-account-dialog",
 		"body.side-nav #nav > .nav-top-hl:not([hidden])",
 		"body.window .foot .status:not(:empty):not(.lift)",
 		// a menu is put on body by openProtoMenu, not in a page

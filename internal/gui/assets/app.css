@@ -697,7 +697,7 @@ body.side-nav :is(#view-library, #view-plugins, #view-settings) { padding-top: 8
    MCP servers", and holds the icons; the pages' own tab strips are the
    sidebar's now */
 body.side-nav .top, body.window.mac.side-nav .top { padding-left: 20px; }
-body.side-nav .crumb { display: flex; align-items: baseline; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 13.5px; }
+body:is(.side-nav, .agent-quick) .crumb { display: flex; align-items: baseline; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 13.5px; }
 .crumb > span { color: var(--muted); }
 .crumb > i { font-style: normal; color: var(--faint); }
 .crumb > b { font-weight: calc(600 + var(--ui-shift, 0)); color: var(--fg); overflow: hidden; text-overflow: ellipsis; }

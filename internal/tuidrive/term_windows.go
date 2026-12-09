@@ -61,11 +61,9 @@ var console = sync.OnceValue(func() pseudoConsole {
 		}
 	}
 	if systemConPTYCuts(windows.RtlGetVersion().BuildNumber) && conptypair.Bundled() {
-		if cache, err := appdir.SystemCache(); err == nil {
-			if dir, err := conptypair.Ready(cache); err == nil {
-				if c, ok := conptyIn(dir); ok {
-					return c
-				}
+		if dir, err := conptypair.Ready(appdir.Cache()); err == nil {
+			if c, ok := conptyIn(dir); ok {
+				return c
 			}
 		}
 	}

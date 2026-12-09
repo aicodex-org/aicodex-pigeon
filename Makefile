@@ -197,8 +197,7 @@ release-windows: assets-pack conpty-pair
 			mv -f "$$stage/$$name" "dist/$$name"; \
 		done
 
-# The single-file build keeps its own profile beside the executable even
-# when it is run from Downloads or another Pigeon is already installed.
+# The single-file build runs in place and uses the regular user profile.
 release-windows-portable: WINDOWS_EXTRA_LDFLAGS := -X github.com/yetone/magpie/internal/appdir.portableBuild=1
 release-windows-portable: WINDOWS_EXE_SUFFIX := -portable
 release-windows-portable: release-windows

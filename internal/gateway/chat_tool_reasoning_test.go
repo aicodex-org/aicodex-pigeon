@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/provider"
 )
 
@@ -268,7 +267,7 @@ func TestOfficialKimiHostReplaysReasoning(t *testing.T) {
 func TestOfficialKimiHostToolTurnsRelayedAndTranslated(t *testing.T) {
 	noRests()
 	t.Cleanup(noRests)
-	appdir.UseExecutable("")
+
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	for _, p := range []provider.Provider{

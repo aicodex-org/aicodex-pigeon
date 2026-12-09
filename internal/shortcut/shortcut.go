@@ -4,8 +4,8 @@
 // exe it runs as, and Windows search finds it by that. It is made once:
 // magpie remembers it did, and a shortcut the user deleted stays deleted
 // (#508); one still there is pointed at the exe again when that was moved.
-// A portable magpie (a data folder beside it) makes none and registers
-// nothing, leaving no trace on the machine. Elsewhere it does nothing —
+// The single-file portable build skips shell registration. Elsewhere
+// this package does nothing —
 // the Mac has the app in Applications, Linux its own ways.
 package shortcut
 
@@ -56,7 +56,7 @@ func Ensure() {
 	if p, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = p
 	}
-	if err := ensure(Target(exe), appdir.Portable(), filepath.Join(appdir.Config(), StateName)); err != nil {
+	if err := ensure(Target(exe), appdir.PortableBuild(), filepath.Join(appdir.Config(), StateName)); err != nil {
 		log.Println("start menu shortcut:", err)
 	}
 }
@@ -64,11 +64,9 @@ func Ensure() {
 // errNoStartMenu is startMenu's answer where there is none (off Windows).
 var errNoStartMenu = errors.New("no Start menu here")
 
-// ensure is Ensure for exe, portable being the data folder of a portable
-// magpie ("" installed) and state the file remembering the shortcut was
-// made.
-func ensure(exe, portable, state string) error {
-	if portable != "" {
+// ensure records the shortcut in state when shell registration is enabled.
+func ensure(exe string, portable bool, state string) error {
+	if portable {
 		return nil
 	}
 	lnk, err := startMenu()

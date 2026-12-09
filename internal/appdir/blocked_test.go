@@ -8,14 +8,14 @@ import (
 	"testing"
 )
 
-// A ~/.config the user can't write (sudo made it root's) is named as what
+// A ~/.pigeon the user can't write (sudo made it root's) is named as what
 // blocks magpie; a writable one, or one not there yet under a writable
 // home, isn't; and a folder outside the home folder is never named.
 func TestBlockedNamesTheFolderInTheWay(t *testing.T) {
 	if os.Getuid() == 0 {
 		t.Skip("root writes any folder")
 	}
-	UseExecutable("")
+
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", "")
@@ -23,7 +23,7 @@ func TestBlockedNamesTheFolderInTheWay(t *testing.T) {
 	if b := Blocked(); b != "" {
 		t.Fatalf("Blocked = %q with nothing made yet, want empty", b)
 	}
-	cfg := filepath.Join(home, ".config")
+	cfg := filepath.Join(home, ".pigeon")
 	os.Mkdir(cfg, 0o555)
 	t.Cleanup(func() { os.Chmod(cfg, 0o755) })
 	if b := Blocked(); b != cfg {
@@ -32,7 +32,7 @@ func TestBlockedNamesTheFolderInTheWay(t *testing.T) {
 	if !Mine(cfg) {
 		t.Fatal("Mine = false for the user's own folder")
 	}
-	if Own(cfg) || !Own(filepath.Join(cfg, "pigeon")) || !Own(filepath.Join(cfg, "pigeon", "x")) {
+	if Own(home) || !Own(cfg) || !Own(filepath.Join(cfg, "x")) {
 		t.Fatal("Own: only magpie's own folder and what is in it")
 	}
 	os.Chmod(cfg, 0o755)

@@ -30,7 +30,7 @@
     return all.find((b) => b.id !== "navBack") || all[0] || null;
   };
   // where the page stands, as far as Back and Forward tell
-  const here = () => { const b = backCtl(); return view + "|" + (b ? b.id || b.className : ""); };
+  const here = () => { const b = backCtl(); return currentView() + "|" + (b ? b.id || b.className : ""); };
   // a dialog, a menu or a pick list over the page takes nothing
   const covered = () => !$("#modal").hidden || !!document.querySelector("dialog[open], .proto-menu");
 
@@ -71,7 +71,7 @@
     if (b.q) { $("#setQ").value = b.q; searchSettings(b.q); }
   };
   nb.forward = () => {
-    const p = { v: view, edit: view === "providers" && typeof editing == "string" ? editing : null,
+    const p = { v: currentView(), edit: view === "providers" && typeof editing == "string" ? editing : null,
       tab: view === "settings" ? setShown : null, q: view === "settings" ? $("#setQ").value : "" };
     return async () => {
       jumpFrom(p.v);

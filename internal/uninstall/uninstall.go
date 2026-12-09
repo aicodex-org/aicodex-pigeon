@@ -210,9 +210,7 @@ func Folders() (remove []string, keep string) {
 	}
 	add(cfg)
 	add(appdir.Cache())
-	if c, err := appdir.SystemCache(); err == nil {
-		add(c)
-	}
+	add(appdir.Logs())
 	add(appdir.WebView())
 	add(claudecode.Root())
 	for _, p := range webData() {
@@ -247,6 +245,44 @@ func libraryInUse() bool {
 	return false
 }
 
+// CheckData verifies the folders a full uninstall would remove. Directory
+// links at the profile root can refer to files kept outside Pigeon.
+func CheckData() error {
+	remove, _ := Folders()
+	for _, p := range remove {
+		if err := checkDataFolder(p); err != nil {
+			return fmt.Errorf("%s: %w", p, err)
+		}
+	}
+	return nil
+}
+
+func checkDataFolder(dir string) error {
+	info, err := os.Lstat(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Lstat reports Windows junctions as irregular. Redirected ancestors of
+	// dir are ordinary paths here and only the Pigeon subfolder is removed.
+	if info.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0 {
+		target, err := os.Readlink(dir)
+		if err != nil {
+			return fmt.Errorf("could not inspect the directory link: %w", err)
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(dir), target)
+		}
+		return fmt.Errorf("directory link to %s; its target was kept. If moved in Pigeon, move the data back before a full uninstall", target)
+	}
+	if !info.IsDir() {
+		return errors.New("a file occupies the data folder path; it was kept")
+	}
+	return nil
+}
+
 // Data removes magpie's own files: settings, providers, sign-ins kept by
 // magpie, usage, caches. With the Library in use, everything in magpie's
 // folder but it goes.
@@ -254,11 +290,13 @@ func Data(r *Report) {
 	remove, keep := Folders()
 	for _, p := range remove {
 		d := Done{What: p}
-		var err error
-		if keep != "" && within(keep, p) {
-			err = removeAllBut(p, keep)
-		} else {
-			err = os.RemoveAll(p)
+		err := checkDataFolder(p)
+		if err == nil {
+			if keep != "" && within(keep, p) {
+				err = removeAllBut(p, keep)
+			} else {
+				err = os.RemoveAll(p)
+			}
 		}
 		if err != nil {
 			d.Err = err.Error()
@@ -298,6 +336,10 @@ func removeAllBut(dir, keep string) error {
 // while it runs), so it calls Agents and System only.
 func Run(ctx context.Context) *Report {
 	r := &Report{}
+	if err := CheckData(); err != nil {
+		r.Data = append(r.Data, Done{What: "Pigeon data", Err: err.Error()})
+		return r
+	}
 	// the service first: one still serving would put magpie back
 	System(r)
 	Agents(ctx, r)
@@ -324,8 +366,12 @@ func KeepData(ctx context.Context) *Report {
 // magpie's files: what the app starts as it quits.
 func AfterExit(pid int, wait time.Duration) *Report {
 	until := time.Now().Add(wait)
-	for update.Alive(pid) && time.Now().Before(until) {
-		time.Sleep(200 * time.Millisecond)
+	for update.Alive(pid) {
+		remaining := time.Until(until)
+		if remaining <= 0 {
+			return &Report{Data: []Done{{What: appdir.Config(), Err: "Pigeon is still running; its data was kept"}}}
+		}
+		time.Sleep(min(remaining, 200*time.Millisecond))
 	}
 	r := &Report{}
 	Data(r)
@@ -344,6 +390,9 @@ var startAfter = func(cmd *exec.Cmd) error {
 // removes magpie's files once this process, the app, has quit: the app's
 // half of Run after Agents and System.
 func DataAfterExit() error {
+	if err := CheckData(); err != nil {
+		return err
+	}
 	exe, err := executable()
 	if err != nil {
 		return err

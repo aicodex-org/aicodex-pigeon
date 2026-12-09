@@ -111,6 +111,7 @@ func TestAgyRun(t *testing.T) {
 // subcommand first, so no --model is put before it); as it is otherwise.
 func TestDimRun(t *testing.T) {
 	home := helpHome(t)
+	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("DIM_API_KEY", "users-own")
 	t.Setenv("DIM_MODEL", "")
 	var bin, name string
@@ -137,7 +138,7 @@ func TestDimRun(t *testing.T) {
 		}
 		return out
 	}
-	file := filepath.Join(home, ".config", "pigeon", "dim.json")
+	file := filepath.Join(home, ".pigeon", "dim.json")
 	os.MkdirAll(filepath.Dir(file), 0o755)
 	os.WriteFile(file, []byte(`{"model": "magpie/deepseek/pro"}`), 0o644)
 	for _, in := range [][]string{nil, {"exec", "-p", "hi"}, {"--help"}} {

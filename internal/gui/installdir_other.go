@@ -2,5 +2,5 @@
 
 package gui
 
-// askInstallFolder: only Windows installs a download itself.
-func askInstallFolder() {}
+// Only Windows installs a download on first launch.
+func settleDownloadedApp() (from, to string) { return "", "" }

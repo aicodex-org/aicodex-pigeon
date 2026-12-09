@@ -372,8 +372,7 @@ func Run(version string, showMain bool, link string) error {
 	// opens the copy installed in the user's programs folder, putting
 	// itself there first, and Open at login opens that one from now on.
 	// The first time, it asks where (installdir_windows.go).
-	askInstallFolder()
-	if from, to := update.Settle(); to != "" {
+	if from, to := settleDownloadedApp(); to != "" {
 		err := update.Forward(from, to)
 		if err == nil {
 			if err := autostart.Repoint(from, to); err != nil {
@@ -408,20 +407,6 @@ func Run(version string, showMain bool, link string) error {
 	quietMinimised.Store(quiet && showMain && minimised)
 	// before the first webview, which opens WebKit's data where programName says
 	keepWebData()
-	if !appdir.PortableBuild() {
-		go func() {
-			if err := registerScheme(); err != nil {
-				log.Println(product.Scheme+":// links:", err)
-			}
-			// Windows has no installer to put magpie in the Start menu
-			shortcut.Ensure()
-			// Open at login as this version writes it (the Mac's, so a restart
-			// to update from a magpie opened at login comes back)
-			if err := autostart.Refresh(); err != nil {
-				log.Println("open at login:", err)
-			}
-		}()
-	}
 	// MAGPIE_THEME=light|dark forces the palette; handy for screenshots.
 	theme := ""
 	if t := os.Getenv("MAGPIE_THEME"); t != "" {
@@ -500,6 +485,17 @@ func Run(version string, showMain bool, link string) error {
 	// past a second launch, which Wails ends inside New: this run is the
 	// app, and keeps a marker while it runs (applog.Running)
 	applog.Running()
+	if !appdir.PortableBuild() {
+		go func() {
+			if err := registerScheme(); err != nil {
+				log.Println(product.Scheme+":// links:", err)
+			}
+			shortcut.Ensure()
+			if err := autostart.Refresh(); err != nil {
+				log.Println("open at login:", err)
+			}
+		}()
+	}
 	// Windows without the WebView2 runtime can make no window: Wails would
 	// exit on the first, with nothing on screen to say why (#1806). The
 	// reader is told in a box of Windows' own instead, and the launch ends.

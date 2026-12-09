@@ -1,6 +1,36 @@
-// Enterprise sign-in and its supplier card, loaded by the Providers page.
+// The Providers editor and the account panel use one enterprise sign-in attempt.
 const aicodexGatewayUI = { server: null, login: null, busy: false, error: "" };
-const aicodexGatewayDraw = () => { if (view === "providers") renderProviders(true); };
+const aicodexGatewayDraw = () => {
+  window.syncEnterpriseAccount?.(true);
+  // A rail authorization can finish while the user is editing another
+  // provider. Its next render will use the fresh account snapshot.
+  if (providers && view === "providers" && (editing === AICODEX_GATEWAY ||
+      (!editing && !importing && !importingApps && !confirmAsk?.isConnected))) renderProviders(true);
+};
+export const aicodexGatewayPending = () => aicodexGatewayUI.busy || !!aicodexGatewayUI.login;
+
+const providerSnapshot = () => providers && !providers.last ? providers : providersEarly?.got;
+
+function applyEnterpriseProviders(next, before) {
+  const current = providerSnapshot();
+  if (current && current !== before && !next.fileError) {
+    const merged = { ...current, providers: [...current.providers] };
+    mergeEnterpriseProviders(merged, next);
+    next = merged;
+  }
+  if (!providers && providersEarly) providersEarly.got = next;
+  else providers = next;
+  latestEnterpriseProviders = next;
+}
+
+export async function refreshAICodexGatewayAccount() {
+  const before = providerSnapshot(), revision = latestEnterpriseProviders;
+  const next = await api("providers");
+  if (latestEnterpriseProviders !== revision || aicodexGatewayPending()) return;
+  if (next.fileError) throw new Error(next.fileError);
+  applyEnterpriseProviders(next, before);
+  aicodexGatewayDraw();
+}
 
 async function editAICodexGateway() {
   if (!await leaveDraft()) return;
@@ -14,7 +44,7 @@ async function editAICodexGateway() {
   reEdit(AICODEX_GATEWAY);
 }
 
-function aicodexGatewayState(a) {
+export function aicodexGatewayState(a) {
   if (!a.credentialPresent) return t("Not signed in");
   if (a.error === "model_refresh_failed") return t("Model refresh failed");
   if (a.error === "model_refresh_required") return t("Model refresh needed");
@@ -40,7 +70,7 @@ export function row(a) {
 
 function drawAICodexGatewaySwitch(a) {
   const s = libSwitch("pswitch", a.enabled, t("Use {name}", { name: t("AICodex Gateway") }));
-  s.disabled = !!providers.last || !a.credentialPresent || aicodexGatewayUI.busy || !!aicodexGatewayUI.login;
+  s.disabled = !!providers?.last || !a.credentialPresent || aicodexGatewayPending();
   s.onclick = (e) => { e.stopPropagation(); aicodexGatewayChange("enable", { enabled: !a.enabled }); };
   return s;
 }
@@ -67,36 +97,12 @@ export function editor(a) {
     for (const model of models) list.append(el("div", "", model.name || model.id));
     ed.append(...field(t("Models"), list));
   }
-  if (ui.login || ui.error) {
-    const banner = el("div", "signing");
-    const login = ui.login, openError = login?.openError;
-    banner.setAttribute("role", ui.error || openError ? "alert" : "status");
-    banner.append(el("span", "tt", ui.error ||
-      (openError ? t("The sign-in page could not be opened. Copy the link into a browser on this computer.")
-        : login?.linkOnly && !login.opened ? t("Copy the sign-in link into a browser on this computer.")
-        : login?.nativeWindow ? t("Complete sign-in in the authorization window")
-        : login?.url ? t("Complete sign-in in your browser") : t("Starting the sign-in…"))));
-    if (login?.url) {
-      const reopen = el("button", "text", t(login.linkOnly && !login.opened ? "Open in browser" : "Open again"));
-      reopen.onclick = () => openAICodexGatewayBrowser(login);
-      if (login.linkOnly || openError) {
-        const copy = copyBtn(login.url, t("Sign-in link"));
-        copy.title = t("Copy link");
-        banner.append(copy);
-      }
-      banner.append(reopen);
-    }
-    if (ui.login) {
-      const cancel = el("button", "text", t("Cancel"));
-      cancel.onclick = cancelAICodexGatewaySignin;
-      banner.append(cancel);
-    }
-    ed.append(banner);
-  }
+  const banner = aicodexGatewaySigninFeedback();
+  if (banner) ed.append(banner);
   const bar = el("div", "bar");
   const button = (label, action, style = "") => {
     const b = el("button", "text " + style, t(label));
-    b.disabled = ui.busy || !!ui.login;
+    b.disabled = aicodexGatewayPending();
     b.onclick = action;
     return b;
   };
@@ -110,25 +116,76 @@ export function editor(a) {
   return ed;
 }
 
+export function aicodexGatewaySigninFeedback() {
+  const ui = aicodexGatewayUI;
+  if (!ui.login && !ui.error) return null;
+  const banner = el("div", "signing");
+  const login = ui.login, openError = login?.openError;
+  banner.setAttribute("role", ui.error || openError ? "alert" : "status");
+  banner.append(el("span", "tt", ui.error ||
+    (openError ? t("The sign-in page could not be opened. Copy the link into a browser on this computer.")
+      : login?.linkOnly && !login.opened ? t("Copy the sign-in link into a browser on this computer.")
+      : login?.nativeWindow ? t("Complete sign-in in the authorization window")
+      : login?.url ? t("Complete sign-in in your browser") : t("Starting the sign-in…"))));
+  if (login?.url) {
+    const reopen = el("button", "text", t(login.linkOnly && !login.opened ? "Open in browser" : "Open again"));
+    reopen.dataset.accountAction = "open";
+    reopen.onclick = () => openAICodexGatewayBrowser(login);
+    if (login.linkOnly || openError) {
+      const copy = copyBtn(login.url, t("Sign-in link"));
+      copy.dataset.accountAction = "copy";
+      copy.title = t("Copy link");
+      banner.append(copy);
+    }
+    banner.append(reopen);
+  }
+  if (login) {
+    const cancel = el("button", "text", t("Cancel"));
+    cancel.dataset.accountAction = "cancel";
+    cancel.onclick = cancelAICodexGatewaySignin;
+    banner.append(cancel);
+  }
+  return banner;
+}
+
 // Stop an attempt by its id even if its response arrived after Cancel.
 function discardAICodexGatewaySignin(id) {
   return id ? api(`aicodex-gateway/signin/${encodeURIComponent(id)}/cancel`, {}).catch(statusErr) : Promise.resolve();
 }
 
-export function cancelAICodexGatewaySignin() {
-  const ui = aicodexGatewayUI;
-  if (!ui.login) return;
-  const stopping = discardAICodexGatewaySignin(ui.login.id), before = providers;
+export function cancelAICodexGatewayEditorSignin() {
+  if (!aicodexGatewayUI.login?.fromRail) cancelAICodexGatewaySignin();
+}
+
+async function cancelAICodexGatewaySignin() {
+  const ui = aicodexGatewayUI, login = ui.login, before = providerSnapshot();
+  if (!login) return;
   ui.login = null;
+  ui.busy = true;
   ui.error = "";
   aicodexGatewayDraw();
-  stopping.then(async () => {
-    if (ui.login || ui.busy) return;
+  try {
+    // Startup can still save the gateway and reserve an attempt. Wait for
+    // its ID before allowing either surface to send another change.
+    const id = login.id || (await login.start.catch(() => null))?.id;
+    await discardAICodexGatewaySignin(id);
+    // The credential may have been committed ahead of Cancel and its
+    // normal completion poll. In that case fetch its model catalog.
+    const stopped = id && await api(`aicodex-gateway/signin/${encodeURIComponent(id)}`).catch(() => null);
+    if (stopped?.state === "done") {
+      ui.server = null;
+      ui.busy = false;
+      await aicodexGatewayChange("refresh");
+      return;
+    }
     const next = await api("providers");
-    if (providers !== before || ui.login || ui.busy) return;
-    providers = next;
+    applyEnterpriseProviders(next, before);
+  } catch (err) {
+    statusErr(err);
+  } finally {
+    ui.busy = false;
     aicodexGatewayDraw();
-  }).catch(statusErr);
+  }
 }
 
 async function openAICodexGatewayBrowser(login) {
@@ -145,16 +202,17 @@ async function openAICodexGatewayBrowser(login) {
   aicodexGatewayDraw();
 }
 
-async function startAICodexGatewaySignin(server) {
-  const ui = aicodexGatewayUI, login = {};
+export async function startAICodexGatewaySignin(server, { fromRail = false } = {}) {
+  const ui = aicodexGatewayUI, login = { fromRail };
   if (ui.login || ui.busy) return;
   ui.server = server;
   ui.login = login;
   ui.error = "";
+  login.start = api("aicodex-gateway/signin", { server });
   aicodexGatewayDraw();
   try {
-    const started = await api("aicodex-gateway/signin", { server });
-    if (ui.login !== login) return discardAICodexGatewaySignin(started.id);
+    const started = await login.start;
+    if (ui.login !== login) return;
     Object.assign(login, started);
     if (login.url && !login.linkOnly) openAICodexGatewayBrowser(login);
     aicodexGatewayDraw();
@@ -173,32 +231,39 @@ async function startAICodexGatewaySignin(server) {
     if (next.state !== "canceled") ui.error = next.error ? tHint(t(next.error)) : t("Sign-in didn't finish");
   } catch (err) {
     if (ui.login !== login) return;
-    discardAICodexGatewaySignin(login.id);
     ui.login = null;
     ui.error = t(err.message);
+    ui.busy = true;
+    await discardAICodexGatewaySignin(login.id);
   }
   // The entered address is saved even if the person didn't finish signing in.
-  const before = providers;
+  const before = providerSnapshot();
+  ui.busy = true;
   try {
     const next = await api("providers");
-    if (providers === before && !ui.login && !ui.busy) providers = next;
-  } catch (err) { statusErr(err); }
-  aicodexGatewayDraw();
+    applyEnterpriseProviders(next, before);
+  } catch (err) {
+    statusErr(err);
+  } finally {
+    ui.busy = false;
+    aicodexGatewayDraw();
+  }
 }
 
-async function aicodexGatewayChange(action, payload = {}) {
+export async function aicodexGatewayChange(action, payload = {}) {
   const ui = aicodexGatewayUI;
   if (ui.busy || ui.login) return;
   ui.busy = true;
   ui.error = "";
+  const before = providerSnapshot();
   aicodexGatewayDraw();
   try {
-    providers = await api("aicodex-gateway/" + action, payload);
+    applyEnterpriseProviders(await api("aicodex-gateway/" + action, payload), before);
     if (action === "remove") { if (editing === AICODEX_GATEWAY) editing = null; ui.server = null; }
   } catch (err) {
     ui.error = err.message;
     statusErr(err);
-    try { providers = await api("providers"); } catch (readErr) { statusErr(readErr); }
+    try { applyEnterpriseProviders(await api("providers"), before); } catch (readErr) { statusErr(readErr); }
   } finally {
     ui.busy = false;
     aicodexGatewayDraw();

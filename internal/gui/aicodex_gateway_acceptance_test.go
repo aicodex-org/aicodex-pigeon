@@ -524,6 +524,14 @@ func TestAICodexGatewayAcceptance(t *testing.T) {
 	denied(key, first)
 	post("/signout", "{}")
 	denied(key, first)
+	if signedOut := provider.GetAICodexGatewayStatus(); !signedOut.Configured || signedOut.Server != enterpriseOrigin ||
+		signedOut.CredentialPresent || signedOut.Enabled {
+		t.Fatalf("sign-out must keep the configured gateway and clear its session: %+v", signedOut)
+	}
+	post("/remove", "{}")
+	if removed := provider.GetAICodexGatewayStatus(); removed != (provider.AICodexGatewayStatus{}) {
+		t.Fatalf("removal must clear the local gateway configuration: %+v", removed)
+	}
 	if fixture.renewals.Load() != 1 || publicTurns.Load() != 0 {
 		t.Fatalf("expected one renewal and no fallback: turns=%d renewals=%d fallback=%d",
 			fixture.turns.Load(), fixture.renewals.Load(), publicTurns.Load())

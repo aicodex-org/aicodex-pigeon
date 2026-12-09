@@ -40,14 +40,14 @@ func TestEnsureOnce(t *testing.T) {
 	f, state := fake(t)
 	exe := `C:\Tools\magpie.exe`
 
-	if err := ensure(exe, "", state); err != nil {
+	if err := ensure(exe, false, state); err != nil {
 		t.Fatal(err)
 	}
 	if f.writes != 1 || !exists(f.lnk) || !exists(state) {
 		t.Fatalf("first start: %d writes, shortcut %v, state %v", f.writes, exists(f.lnk), exists(state))
 	}
 	// still there: kept pointed at this magpie (write leaves a good one be)
-	if err := ensure(exe, "", state); err != nil {
+	if err := ensure(exe, false, state); err != nil {
 		t.Fatal(err)
 	}
 	if f.writes != 2 {
@@ -56,7 +56,7 @@ func TestEnsureOnce(t *testing.T) {
 	// the user deletes it
 	os.Remove(f.lnk)
 	for i := 0; i < 3; i++ {
-		if err := ensure(exe, "", state); err != nil {
+		if err := ensure(exe, false, state); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -74,7 +74,7 @@ func TestEnsureOnce(t *testing.T) {
 func TestEnsureAfterOlderMagpie(t *testing.T) {
 	f, state := fake(t)
 	f.before = true
-	if err := ensure(`C:\Tools\magpie.exe`, "", state); err != nil {
+	if err := ensure(`C:\Tools\magpie.exe`, false, state); err != nil {
 		t.Fatal(err)
 	}
 	if exists(f.lnk) || f.writes != 0 || !exists(state) {
@@ -84,7 +84,7 @@ func TestEnsureAfterOlderMagpie(t *testing.T) {
 	f, state = fake(t)
 	f.before = true
 	os.WriteFile(f.lnk, []byte("old"), 0o644)
-	if err := ensure(`C:\Tools\magpie.exe`, "", state); err != nil {
+	if err := ensure(`C:\Tools\magpie.exe`, false, state); err != nil {
 		t.Fatal(err)
 	}
 	if f.writes != 1 || !exists(state) {
@@ -97,7 +97,7 @@ func TestEnsureAfterOlderMagpie(t *testing.T) {
 func TestEnsurePortable(t *testing.T) {
 	f, state := fake(t)
 	for i := 0; i < 2; i++ {
-		if err := ensure(`E:\Magpie\magpie.exe`, `E:\Magpie\data`, state); err != nil {
+		if err := ensure(`E:\Magpie\magpie.exe`, true, state); err != nil {
 			t.Fatal(err)
 		}
 	}

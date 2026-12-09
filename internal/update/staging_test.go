@@ -198,10 +198,7 @@ func TestForgetOldStaging(t *testing.T) {
 	marker := filepath.Join(appdir.Cache(), forgotMarker)
 	os.Remove(marker)
 	t.Cleanup(func() { os.Remove(marker) })
-	cache, err := appdir.SystemCache()
-	if err != nil {
-		t.Fatal(err)
-	}
+	cache := appdir.Cache()
 	ForgetOldStaging("/Applications/magpie.app")
 	want := []string{
 		"/Applications/.magpie-update/app/magpie.app",

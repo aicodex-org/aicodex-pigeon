@@ -208,9 +208,24 @@ The Providers page has **AICodex Gateway** for enterprise sign-in and a separate
 Their reserved provider IDs are `aicodex-gateway` and `aicodex-gateway-key`.
 Tests from the API Key editor use that form's credential and model list.
 Save a changed address or key before refreshing the live model catalog.
-The sign-in is local to Pigeon. Turning the provider off keeps its sign-in,
-and signing out clears the credential from this machine. Use the enterprise
-identity center to manage the organization account and its grants.
+The desktop rail's **Sign in** opens an anchored panel for the same enterprise
+account. The panel and the Providers card share the gateway address, pending
+sign-in and account status. The panel offers **Leagsoft** as the default
+preset (`https://ai.leagsoft.com`) and keeps the address editable. After saving
+a custom gateway address, the panel opens with that address. Opening the
+panel refreshes the saved account, including changes made in another window.
+Switching presets keeps a custom address typed in the open panel.
+Cancel waits for sign-in startup and cancellation to settle before either
+entry point can start another attempt. If authorization already saved the
+credential, Pigeon keeps the account signed in and refreshes its models.
+The panel and supplier card keep the latest account and model state when
+ordinary provider changes finish during enterprise sign-in.
+**Sign in again** starts authorization at the current gateway. **Sign out**
+disables the supplier and clears the credential while keeping the address.
+**Remove sign-in** also clears the local supplier configuration after
+confirmation. The Providers card manages activation and manual model refresh.
+Turning the provider off keeps its sign-in. Use the enterprise identity center
+to manage the organization account and its grants.
 
 The server field is the gateway's HTTPS root, including any deployment path
 prefix. On Windows, macOS, and Linux the built-in login window uses the gateway's existing

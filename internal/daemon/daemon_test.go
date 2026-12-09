@@ -237,6 +237,27 @@ func TestRefusedBesideAutostart(t *testing.T) {
 	}
 }
 
+func TestLaunchdStatusReportsInstalledLogPath(t *testing.T) {
+	_, dir := fakes(t, "darwin")
+	state := filepath.Join(dir, "Pigeon's state & logs")
+	t.Setenv("XDG_STATE_HOME", state)
+	if err := Install(Options{}); err != nil {
+		t.Fatal(err)
+	}
+
+	// A desktop or shell querying the existing service has its own environment.
+	t.Setenv("XDG_STATE_HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+	st, err := Get()
+	if err != nil || !st.Installed {
+		t.Fatalf("status = %+v, %v", st, err)
+	}
+	want := "tail -f '" + filepath.Join(dir, `Pigeon'"'"'s state & logs`, "pigeon", "serve.log") + "'"
+	if st.Logs != want {
+		t.Fatalf("logs = %q, want %q", st.Logs, want)
+	}
+}
+
 // On the Mac, install writes a launch agent that runs `magpie serve` at
 // login and again when it fails, and loads it; an install over one loaded
 // takes the old one out first.
@@ -305,8 +326,8 @@ func TestLaunchdInstall(t *testing.T) {
 	if err != nil || !st.Running || st.PID != 777 || st.State != "running" || st.LastExit != "" {
 		t.Errorf("status %+v, %v", st, err)
 	}
-	if !strings.Contains(st.Logs, filepath.Join("Library", "Logs", "pigeon", "serve.log")) {
-		t.Errorf("logs %q", st.Logs)
+	if want := "tail -f '" + filepath.Join(dir, "home", ".config", "pigeon", "logs", "serve.log") + "'"; st.Logs != want {
+		t.Errorf("logs = %q, want %q", st.Logs, want)
 	}
 
 	os.Remove(log)

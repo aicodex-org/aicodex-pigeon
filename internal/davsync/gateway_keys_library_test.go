@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/yetone/magpie/internal/access"
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/backup"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/provider"
@@ -26,7 +25,7 @@ func TestGatewayKeysPreserveLibrarySecretsSync(t *testing.T) {
 	use := func(c computer) {
 		t.Helper()
 		c.use(t)
-		appdir.UseExecutable("")
+
 		provider.ForgetAccounts()
 	}
 	t.Cleanup(provider.ForgetAccounts)
@@ -161,7 +160,7 @@ func TestGatewayKeysWithLibraryOffSync(t *testing.T) {
 	use := func(c computer) {
 		t.Helper()
 		c.use(t)
-		appdir.UseExecutable("")
+
 		provider.ForgetAccounts()
 	}
 	t.Cleanup(provider.ForgetAccounts)

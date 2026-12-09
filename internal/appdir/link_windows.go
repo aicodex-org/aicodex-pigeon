@@ -5,12 +5,43 @@ package appdir
 import (
 	"encoding/binary"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
 )
+
+// filepath.EvalSymlinks follows symbolic links but skips Windows junctions.
+// A directory handle resolves both, including junctions in ancestor paths.
+func resolveMovePath(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	buf := make([]uint16, 256)
+	for {
+		n, err := windows.GetFinalPathNameByHandle(windows.Handle(f.Fd()), &buf[0], uint32(len(buf)), 0)
+		if err != nil {
+			return "", &os.PathError{Op: "resolve", Path: path, Err: err}
+		}
+		if n < uint32(len(buf)) {
+			resolved := windows.UTF16ToString(buf[:n])
+			if unc, ok := strings.CutPrefix(resolved, `\\?\UNC\`); ok {
+				return `\\` + unc, nil
+			}
+			if drive, ok := strings.CutPrefix(resolved, `\\?\`); ok && len(drive) >= 2 && drive[1] == ':' {
+				return drive, nil
+			}
+			return resolved, nil
+		}
+		buf = make([]uint16, n+1)
+	}
+}
 
 // dirLink makes link a link to the folder target. Windows lets a user make
 // a symlink only with Developer Mode on or as an administrator (#973);
@@ -30,6 +61,76 @@ func dirLink(target, link string) error {
 
 // symlink is os.Symlink; a test has it refused as without Developer Mode.
 var symlink = os.Symlink
+
+// copyLink keeps a directory junction as a junction so the copy works
+// without Developer Mode. Go reports junctions as irregular files.
+func copyLink(src, dst string, info fs.FileInfo) error {
+	target, err := os.Readlink(src)
+	if err != nil {
+		return err
+	}
+	if info.Mode()&fs.ModeIrregular != 0 {
+		return Junction(target, dst)
+	}
+	return CopySymlink(target, dst, info)
+}
+
+// CopySymlink recreates a Windows symlink with the original type from Lstat.
+// os.Symlink infers the type from the target, which may be copied later.
+func CopySymlink(target, to string, fi fs.FileInfo) error {
+	linkError := func(err error) error {
+		return &os.LinkError{Op: "symlink", Old: target, New: to, Err: err}
+	}
+	name, err := windowsSymlinkPath(to)
+	if err != nil {
+		return linkError(err)
+	}
+	n, err := windows.UTF16PtrFromString(name)
+	if err != nil {
+		return linkError(err)
+	}
+	oldname := filepath.FromSlash(target)
+	if filepath.IsAbs(oldname) && len(oldname) >= 248 {
+		oldname, err = windowsSymlinkPath(oldname)
+		if err != nil {
+			return linkError(err)
+		}
+	}
+	o, err := windows.UTF16PtrFromString(oldname)
+	if err != nil {
+		return linkError(err)
+	}
+	var flags uint32
+	if fi.Sys().(*syscall.Win32FileAttributeData).FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0 {
+		flags |= windows.SYMBOLIC_LINK_FLAG_DIRECTORY
+	}
+	const allowUnprivilegedCreate = 0x2 // supported with Windows Developer Mode
+	err = windows.CreateSymbolicLink(n, o, flags|allowUnprivilegedCreate)
+	if err != nil {
+		// As os.Symlink does, retry without the flag for older Windows builds.
+		err = windows.CreateSymbolicLink(n, o, flags)
+	}
+	if err != nil {
+		return linkError(err)
+	}
+	return nil
+}
+
+// Native link creation needs an absolute extended path to keep the long-path
+// support os.Symlink provides. Relative targets must remain relative.
+func windowsSymlinkPath(path string) (string, error) {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	if strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) {
+		return path, nil
+	}
+	if strings.HasPrefix(path, `\\`) {
+		return `\\?\UNC\` + path[2:], nil
+	}
+	return `\\?\` + path, nil
+}
 
 // Junction makes link a junction to the folder target: an empty folder
 // given a mount-point reparse point. Nothing is left at link when it fails.

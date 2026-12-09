@@ -3,42 +3,22 @@
 package gui
 
 import (
-	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
-
-	"github.com/yetone/magpie/internal/appdir"
 )
 
-// #508: a portable magpie on Windows still made %APPDATA%\magpie.exe,
-// WebView2's profile at Wails' default. Portable, the app's options put it
-// in data\webview2; installed, they leave the default (and what is there).
 func TestWindowsOptionsWebViewData(t *testing.T) {
-	t.Setenv("APPIMAGE", "")
-	t.Cleanup(func() { appdir.UseExecutable("") })
-	r, err := filepath.EvalSymlinks(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	want := ""
+	if runtime.GOOS == "windows" {
+		want = filepath.Join(home, ".pigeon", "webview2")
 	}
-
-	appdir.UseExecutable("")
-	if o := windowsOptions(); o.WebviewUserDataPath != "" || !o.DisableQuitOnLastWindowClosed {
-		t.Fatalf("installed: %+v, want WebView2's default folder and no quit on last close", o)
-	}
-
-	exe := filepath.Join(r, "Magpie", "magpie.exe")
-	if err := os.MkdirAll(filepath.Join(r, "Magpie", "data"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(exe, nil, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	appdir.UseExecutable(exe)
 	o := windowsOptions()
-	if want := filepath.Join(r, "Magpie", "data", "webview2"); o.WebviewUserDataPath != want {
-		t.Fatalf("portable: WebviewUserDataPath = %q, want %q", o.WebviewUserDataPath, want)
-	}
-	if !o.DisableQuitOnLastWindowClosed {
-		t.Fatal("portable: quits on last window closed")
+	if o.WebviewUserDataPath != want || !o.DisableQuitOnLastWindowClosed {
+		t.Fatalf("WebView2 directory = %q, want %q; quit-on-close disabled = %t", o.WebviewUserDataPath, want, o.DisableQuitOnLastWindowClosed)
 	}
 }

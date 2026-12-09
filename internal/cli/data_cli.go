@@ -13,7 +13,7 @@ import (
 	"github.com/yetone/magpie/internal/update"
 )
 
-// magpie data: where magpie keeps its files, and moving them to another
+// pigeon data: where magpie keeps its files, and moving them to another
 // disk (CHENGJIAHEGOXIS and buhaodeshiyehao on X; appdir/move.go). A move
 // is made at once when no magpie serves the gateway, and otherwise at the
 // next start of the app, which Settings › Sync's Data folder restarts
@@ -28,9 +28,6 @@ func dataCmd(args []string) error {
 		fmt.Println("cache:", p.Cache)
 		if p.CacheAt != "" {
 			fmt.Println("       →", p.CacheAt)
-		}
-		if p.Portable {
-			fmt.Println("portable: they move with magpie's data folder")
 		}
 		switch p.Pending {
 		case "":
@@ -47,7 +44,7 @@ func dataCmd(args []string) error {
 	switch args[0] {
 	case "move":
 		if len(args) != 2 || strings.HasPrefix(args[1], "-") && args[1] != "--home" {
-			return errors.New("usage: magpie data move <folder> | --home")
+			return errors.New("usage: pigeon data move <folder> | --home")
 		}
 		dir := args[1]
 		if dir == "--home" {
@@ -82,10 +79,10 @@ func dataCmd(args []string) error {
 	return fmt.Errorf("unknown data command %q\n%s", args[0], dataUsage)
 }
 
-const dataUsage = `magpie data                     where magpie keeps its files and its cache
-magpie data move <folder>       move them into <folder>/magpie (another disk), leaving a link where they were
-magpie data move --home         move them back
-magpie data cancel              forget a move asked for while magpie was running
+const dataUsage = `pigeon data                     where Pigeon keeps its files and its cache
+pigeon data move <folder>       move them into <folder>/pigeon (another disk), leaving a link where they were
+pigeon data move --home         move them back
+pigeon data cancel              forget a move asked for while magpie was running
 `
 
 func homeOr(root string) string {
@@ -122,15 +119,19 @@ func movePending() {
 
 // unreachableStop ends magpie when its folders were moved to a disk that
 // isn't connected, saying so in a box for the app, which has no terminal.
-// magpie data still answers, to say where they are.
+// pigeon data still answers, to say where they are.
 func unreachableStop(args []string) {
 	err := appdir.Unreachable()
 	if err == nil || len(args) > 0 && args[0] == "data" {
 		return
 	}
-	fmt.Fprintln(os.Stderr, "magpie:", err)
+	profileStop(args, err)
+}
+
+func profileStop(args []string, err error) {
+	fmt.Fprintln(os.Stderr, "pigeon:", err)
 	if hasGUI && (len(args) == 0 || servesPages(args) && args[0] != "serve" && args[0] != "tui" && args[0] != "web") {
-		alert("magpie", err.Error())
+		alert("Pigeon", err.Error())
 	}
 	os.Exit(1)
 }

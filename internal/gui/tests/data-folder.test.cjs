@@ -20,7 +20,7 @@ const { renderedStrings } = require("./strings.cjs");
 const assets = path.resolve(__dirname, "../assets");
 const tr = renderedStrings();
 
-const home = { config: "~/.config/pigeon", cache: "~/.cache/pigeon" };
+const home = { config: "~/.pigeon", cache: "~/.pigeon/cache" };
 const disk = "/Volumes/Samsung T7 Shield with a long name to wrap/pigeon";
 
 function serve(lang, posts, state) {
@@ -133,7 +133,7 @@ for (const engine of (process.env.BROWSER ? [process.env.BROWSER] : ["chromium",
 
         // moved: the folder on the disk, and Move back, which asks too;
         // the last failure said under it
-        state.view = { ...home, configAt: disk + "/config", cacheAt: disk + "/cache", moved: disk, error: "/Volumes/X/pigeon has files in it already: pick another folder, or empty it" };
+        state.view = { ...home, configAt: disk + "/config", cacheAt: disk + "/config/cache", moved: disk, error: "/Volumes/X/pigeon has files in it already: pick another folder, or empty it" };
         await reopen();
         assert.equal(await row.locator(".data-folder-dir").textContent(), disk);
         const bad = row.locator(".data-folder-said.bad");

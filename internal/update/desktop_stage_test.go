@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -42,7 +41,7 @@ func newDesktopFixture(t *testing.T) *desktopFixture {
 	f.asset = Asset{URL: srv.URL, SHA256: hex.EncodeToString(sum[:])}
 	was, wasStart := stageCache, canStart
 	t.Cleanup(func() { stageCache, canStart = was, wasStart })
-	stageCache = func() (string, error) { return f.cache, nil }
+	stageCache = func() string { return f.cache }
 	canStart = func(string) error { return nil }
 	return f
 }
@@ -98,7 +97,7 @@ func TestUpdateStagedOutOfTheProgramsFolder(t *testing.T) {
 // a hidden folder beside the program, which the swap removes.
 func TestUpdateStagedHiddenWithoutTheCache(t *testing.T) {
 	f := newDesktopFixture(t)
-	stageCache = func() (string, error) { return "", errors.New("no cache") }
+	stageCache = func() string { return "" }
 	staged, err := stageBinaryFor(context.Background(), f.asset, f.exe)
 	if err != nil {
 		t.Fatal(err)

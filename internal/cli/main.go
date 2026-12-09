@@ -295,13 +295,17 @@ func Main(v string) {
 		fmt.Fprintln(os.Stderr, "magpie:", err)
 		os.Exit(1)
 	}
+	args := os.Args[1:]
+	if err := appdir.PrepareProfile(servesPages(args) && !helpAsked(args)); err != nil {
+		profileStop(args, err)
+	}
 	// moved to a disk that isn't connected: never an empty magpie in its place
-	unreachableStop(os.Args[1:])
+	unreachableStop(args)
 	slices.Sort(ignored)
 	for _, v := range ignored {
 		fmt.Fprintf(os.Stderr, "magpie: ignoring %s: not an absolute path (the programs magpie starts still get it)\n", v)
 	}
-	if provider.TookOpenedURL(os.Args[1:]) {
+	if provider.TookOpenedURL(args) {
 		// Claude Code, signing in for magpie, handed over the page to open
 		return
 	}
@@ -310,7 +314,7 @@ func Main(v string) {
 	plugin.MagpieVersion = version
 	netproxy.Install()
 	update.GUI = hasGUI
-	err = run(os.Args[1:])
+	err = run(args)
 	proc.EndProbes() // a CLI still being asked something isn't left to init
 	sessions.Saved() // the session index kept, for the next run
 	if err != nil {

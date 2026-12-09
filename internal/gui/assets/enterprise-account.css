@@ -1,0 +1,93 @@
+.enterprise-account-icon {
+  position: relative;
+  display: flex;
+}
+.enterprise-account-indicator {
+  position: absolute;
+  right: -3px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--bg);
+  border-radius: 50%;
+  background: var(--green);
+}
+.enterprise-account-dialog {
+  position: fixed;
+  z-index: 18;
+  inset: auto auto 10px calc(var(--rail-w, 54px) + 8px);
+  width: min(342px, calc(100% - var(--rail-w, 54px) - 18px));
+  max-height: calc(100vh - var(--top-h, 46px) - 20px);
+  margin: 0;
+  padding: 12px 14px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  font: inherit;
+  -webkit-app-region: no-drag;
+  --wails-draggable: no-drag;
+}
+.enterprise-account-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.enterprise-account-head .ic { width: 18px; height: 18px; }
+.enterprise-account-head h2 { font-size: 14px; font-weight: calc(600 + var(--ui-shift, 0)); }
+.enterprise-account-close {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  margin-inline-start: auto;
+}
+.enterprise-account-content, .enterprise-account-form, .enterprise-account-summary, .enterprise-account-address {
+  display: grid;
+  gap: 7px;
+}
+.enterprise-account-address { gap: 4px; }
+.enterprise-account-address-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.enterprise-account-preset { gap: 5px; }
+.enterprise-account-preset svg { flex: none; }
+.pop.enterprise-account-preset-menu { max-width: calc(100vw - 16px); }
+.enterprise-account-status, .enterprise-account-address { color: var(--ctl-fg); font-size: 12px; }
+.enterprise-account-address input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding-inline: 8px;
+  user-select: text;
+}
+.enterprise-account-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.enterprise-account-actions > button {
+  flex: 1 1 auto;
+  height: auto;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 8px;
+  white-space: normal;
+}
+.enterprise-account-identity { display: flex; align-items: baseline; gap: 6px; }
+.enterprise-account-identity::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.enterprise-account-error { color: var(--red); }
+.enterprise-account-content .signing { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.enterprise-account-content .signing .tt { flex-basis: 100%; }

@@ -1,0 +1,81 @@
+body.has-primary-rail {
+  --rail-w: 54px;
+  padding-left: var(--rail-w);
+}
+
+#primary-rail { display: none; }
+
+.has-primary-rail #primary-rail {
+  --rail-top: 46px;
+  position: fixed;
+  z-index: 11;
+  inset: 0 auto 0 0;
+  width: var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: calc(var(--rail-top) + 5px) 0 10px;
+  background: var(--ground);
+}
+
+.has-primary-rail #primary-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  border-right: .5px solid var(--line);
+  pointer-events: none;
+}
+
+.primary-titlebar { position: absolute; inset: 0 0 auto; height: var(--rail-top); }
+
+.has-primary-rail.side-nav .primary-titlebar,
+.has-primary-rail.side-nav .side-top {
+  box-shadow: inset 0 -1px 0 var(--line-2);
+}
+
+.primary-nav { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 5px; }
+.primary-nav-spacer { flex: 1; }
+
+.primary-rail-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 44px;
+  padding: 0 1px;
+  gap: 2px;
+  flex: none;
+  border-radius: 7px;
+  color: var(--ctl-fg);
+  font-size: 11px;
+  line-height: 1.08;
+  --wails-draggable: no-drag;
+}
+
+.primary-rail-button svg { width: 16px; height: 16px; flex: none; }
+.primary-rail-label { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.primary-rail-button:hover, .primary-rail-button[aria-expanded="true"] { background: var(--pill); color: var(--fg); }
+.primary-rail-button[aria-current="true"] { background: var(--card); color: var(--fg); box-shadow: var(--seg-edge); }
+.primary-rail-button[aria-current="true"] svg { color: var(--mark); }
+
+body.has-primary-rail.side-nav { padding-left: calc(var(--rail-w) + var(--side-w)); }
+.has-primary-rail #side { left: var(--rail-w); }
+body.gateway-mode #primary-agent { display: none; }
+body.agent-quick :is(#nav, #prefs) { display: none; }
+#view-agents.agent-quick > :is(.ag-lead, .ag-updates, .ag-install, .profiles, .plugin-slot) { display: none; }
+#view-agents.agent-quick .ag-handle { cursor: inherit; touch-action: auto; background: none; }
+#view-agents.agent-quick .ag-handle::before { display: none; }
+body.window.mac.has-primary-rail.side-nav .side-top,
+body.window.mac.has-primary-rail:not(.side-nav) .top {
+  padding-left: max(12px, calc(96px / var(--zoom, 1) - var(--rail-w)));
+}
+body.window.mac.has-primary-rail #primary-rail { --rail-top: calc(50px / var(--zoom, 1)); }
+/* The system traffic lights cross the rail's edge in the title bar. */
+body.window.mac.has-primary-rail #primary-rail::after { top: var(--rail-top); }
+
+/* Match the original sidebar's narrow width with the rail's 54px deducted. */
+@media (max-width: 913px) {
+  body.has-primary-rail.side-nav { --side-w: 184px; }
+}

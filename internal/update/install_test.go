@@ -16,7 +16,7 @@ type installFixture struct {
 	downloads, exe, to string
 	versions           map[string]uint64
 	placed             []string // folders installCLI was asked to put on PATH
-	portable           string
+	portable           bool
 	record             string   // the folder chosen, as HKCU\Software\pigeon keeps it
 	declined           string   // the copy kept uninstalled, as HKCU\Software\pigeon keeps it
 	asked              []string // what AskFolder was offered
@@ -37,7 +37,7 @@ func newInstallFixture(t *testing.T) *installFixture {
 	if err := os.WriteFile(f.exe, []byte("MZ new download"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	saved := []any{installTarget, downloadFolder, fileVersion, portableData, installCLI}
+	saved := []any{installTarget, downloadFolder, fileVersion, portableBuild, installCLI}
 	wasRead, wasWrite, wasAsk := recordedDir, recordDir, AskFolder
 	wasDeclined, wasDecline := declinedExe, declineExe
 	t.Cleanup(func() {
@@ -46,7 +46,7 @@ func newInstallFixture(t *testing.T) *installFixture {
 		installTarget = saved[0].(func() string)
 		downloadFolder = saved[1].(func(string) bool)
 		fileVersion = saved[2].(func(string) uint64)
-		portableData = saved[3].(func() string)
+		portableBuild = saved[3].(func() bool)
 		installCLI = saved[4].(func(string, string) error)
 	})
 	installTarget = func() string { return f.to }
@@ -59,7 +59,7 @@ func newInstallFixture(t *testing.T) *installFixture {
 		}
 		return 0
 	}
-	portableData = func() string { return f.portable }
+	portableBuild = func() bool { return f.portable }
 	installCLI = func(exe, dir string) error {
 		f.placed = append(f.placed, dir)
 		return nil
@@ -152,11 +152,11 @@ func TestSettleLeavesAChosenPlace(t *testing.T) {
 	if to, err := settle(tools); to != "" || err != nil {
 		t.Fatalf("a copy in a folder of the user's own opens %q (%v)", to, err)
 	}
-	f.portable = filepath.Join(f.downloads, "data")
+	f.portable = true
 	if to, err := settle(f.exe); to != "" || err != nil {
 		t.Fatalf("a portable copy opens %q (%v)", to, err)
 	}
-	f.portable = ""
+	f.portable = false
 	if to, err := settle(f.to); to != "" || err != nil {
 		t.Fatalf("the installed copy opens %q (%v)", to, err)
 	}
@@ -174,7 +174,7 @@ func TestSettleLeavesAChosenPlace(t *testing.T) {
 
 func TestSettlePortableLeavesInstalledFilesAlone(t *testing.T) {
 	f := newInstallFixture(t)
-	f.portable = filepath.Join(f.downloads, "pigeon-data")
+	f.portable = true
 	f.installed(t, "MZ installed", 1)
 	backup := f.to + ".old"
 	if err := os.Rename(f.to, backup); err != nil {

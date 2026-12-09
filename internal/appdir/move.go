@@ -3,13 +3,11 @@ package appdir
 // Moving magpie's folders to another disk (CHENGJIAHEGOXIS on X: from the
 // Mac's own disk to an external SSD; buhaodeshiyehao on X: personal data
 // kept on another disk). The folder magpie keeps its files in (Config) and
-// the one for what it can fetch again (Cache) go into a folder named
-// "pigeon" in the one the user picks, as config and cache, and where each
-// was is left a link to it: a symlink, or on Windows a junction when the
-// user may not make symlinks (#973). Nothing else changes: every path magpie
-// reads is the one it always was, and so is every path magpie has written
-// into an agent's config, a skill link or an MCP server's command, all of
-// which keep working through the link.
+// the one for what it can fetch again (Cache) go under "pigeon" in the
+// folder the user picks. The default cache moves as part of the profile.
+// Original paths keep working through directory links. On Windows a
+// junction can be used when a symlink needs privileges (#973). This also
+// keeps paths in agent configs, skill links and MCP commands valid.
 //
 // A move is never made under a running magpie: the app asks for it
 // (AskMove), quits, and the magpie it starts again makes it (MovePending,
@@ -27,9 +25,6 @@ package appdir
 // empty setup in its place, which would read as everything lost and then
 // be written over by whatever the user did next (#989). Connecting the
 // disk again is the fix; the files never left it.
-//
-// A portable magpie isn't moved: its data folder is already wherever the
-// user puts magpie.
 
 import (
 	"encoding/json"
@@ -58,14 +53,13 @@ const (
 
 // Place is where magpie's folders are.
 type Place struct {
-	Config   string `json:"config"`             // where magpie reaches its files (~/.config/magpie)
-	Cache    string `json:"cache"`              // and its cache (~/.cache/magpie)
+	Config   string `json:"config"`             // where magpie reaches its files (~/.pigeon)
+	Cache    string `json:"cache"`              // and its cache (~/.pigeon/cache)
 	ConfigAt string `json:"configAt,omitempty"` // the folder Config links to, "" when it is no link
 	CacheAt  string `json:"cacheAt,omitempty"`
 	// Moved is the folder they were moved into (Dir(ConfigAt)), "" when
 	// they are where magpie keeps them by default
-	Moved    string `json:"moved,omitempty"`
-	Portable bool   `json:"portable,omitempty"` // a portable magpie, never moved
+	Moved string `json:"moved,omitempty"`
 	// Pending is the folder a move asked for goes into at the next start,
 	// "home" for back to the default; "" when none is asked for
 	Pending string `json:"pending,omitempty"`
@@ -74,13 +68,16 @@ type Place struct {
 
 // Where says where magpie's folders are.
 func Where() Place {
-	p := Place{Config: Config(), Cache: Cache(), Portable: Portable() != ""}
+	p := Place{Config: Config(), Cache: Cache()}
 	if t, ok := linkOf(p.Config); ok {
 		p.ConfigAt = t
 		p.Moved = filepath.Dir(t)
 	}
 	if t, ok := linkOf(p.Cache); ok {
 		p.CacheAt = t
+	} else if p.ConfigAt != "" && within(p.Cache, p.Config) {
+		rel, _ := filepath.Rel(p.Config, p.Cache)
+		p.CacheAt = filepath.Join(p.ConfigAt, rel)
 	}
 	if a, err := readAsked(); err == nil && a != nil {
 		p.Pending = a.To
@@ -122,12 +119,13 @@ func readAsked() (*asked, error) {
 // "pigeon" folder is empty or not there yet (or is where they are now),
 // and that is neither in magpie's folders nor holds them. "" is home.
 func Target(dir string) (string, error) {
-	if Portable() != "" {
-		return "", errors.New("this magpie is portable: its files are in the data folder beside it, which moves with it")
+	cfg, cache := Config(), Cache()
+	if _, err := profileIncludesCache(cfg, cache); err != nil {
+		return "", err
 	}
 	if dir == "" {
-		if _, ok := linkOf(Config()); !ok {
-			if _, ok := linkOf(Cache()); !ok {
+		if _, ok := linkOf(cfg); !ok {
+			if _, ok := linkOf(cache); !ok {
 				return "", errors.New("magpie's files are in their default folder already")
 			}
 		}
@@ -137,36 +135,134 @@ func Target(dir string) (string, error) {
 		return "", fmt.Errorf("%s is not an absolute path", dir)
 	}
 	dir = filepath.Clean(dir)
-	fi, err := os.Stat(dir)
-	if err != nil {
-		return "", err
+	root := filepath.Join(dir, MoveName)
+	if cur, ok := linkOf(cfg); ok && same(filepath.Dir(cur), root) {
+		return "", fmt.Errorf("magpie's files are in %s already", root)
 	}
-	if !fi.IsDir() {
-		return "", fmt.Errorf("%s is not a folder", dir)
+	if err := checkMoveRoot(root, cfg, cache); err != nil {
+		return "", err
 	}
 	if err := canWrite(dir); err != nil {
 		return "", err
 	}
-	root := filepath.Join(dir, MoveName)
-	if cur, ok := linkOf(Config()); ok && same(filepath.Dir(cur), root) {
-		return "", fmt.Errorf("magpie's files are in %s already", root)
+	return root, nil
+}
+
+// checkMoveRoot rules out a destination that would copy part of a folder
+// into itself, including through a directory link.
+func checkMoveRoot(root, cfg, cache string) error {
+	if !filepath.IsAbs(root) {
+		return fmt.Errorf("%s is not an absolute path", root)
 	}
-	real := func(p string) string {
-		if r, err := filepath.EvalSymlinks(p); err == nil {
-			return r
+	dir := filepath.Dir(root)
+	fi, err := os.Stat(dir)
+	if err != nil {
+		return err
+	}
+	if !fi.IsDir() {
+		return fmt.Errorf("%s is not a folder", dir)
+	}
+	parent, err := movePath(dir)
+	if err != nil {
+		return err
+	}
+	dest, err := movePath(root)
+	if err != nil {
+		return err
+	}
+	for _, at := range []string{cfg, cache} {
+		source, err := movePath(at)
+		if err != nil {
+			return err
 		}
-		return p
-	}
-	d := real(dir)
-	for _, at := range []string{Config(), Cache()} {
-		if a := real(at); same(a, d) || within(d, a) {
-			return "", fmt.Errorf("%s is in magpie's folder %s", dir, at)
+		// The selected folder must still be reachable after moving the
+		// source. Its pigeon subfolder could be a link out of the source.
+		if moveUsesPath(root, at, source) || within(parent, source) ||
+			same(source, dest) || within(dest, source) || within(source, dest) {
+			return fmt.Errorf("destination %s overlaps Pigeon's folder %s", root, at)
 		}
 	}
-	if err := emptyOrNone(root); err != nil {
+	return emptyOrNone(root)
+}
+
+// movePath resolves links in a path even when the final directories are
+// missing. An existing link to a missing target is an error.
+func movePath(path string) (string, error) {
+	resolved, err := resolveMovePath(path)
+	if !errors.Is(err, fs.ErrNotExist) {
+		return resolved, err
+	}
+	if _, lerr := os.Lstat(path); !errors.Is(lerr, fs.ErrNotExist) {
 		return "", err
 	}
-	return root, nil
+	parent := filepath.Dir(path)
+	if parent == path {
+		return "", err
+	}
+	resolved, err = movePath(parent)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(resolved, filepath.Base(path)), nil
+}
+
+// profileIncludesCache checks whether the cache travels with the profile.
+// A separately configured cache that reaches into the profile's current
+// physical target must go through the original profile path to stay usable.
+func profileIncludesCache(cfg, cache string) (bool, error) {
+	if within(cache, cfg) {
+		return true, nil
+	}
+	realConfig, configErr := movePath(cfg)
+	realCache, cacheErr := movePath(cache)
+	if configErr != nil || cacheErr != nil || !within(realCache, realConfig) {
+		return false, nil
+	}
+	configEntry, err := moveEntry(cfg)
+	if err != nil {
+		return false, err
+	}
+	if same(configEntry, realConfig) || moveUsesPath(cache, cfg, configEntry) {
+		return true, nil
+	}
+	return false, fmt.Errorf("cache path %s points inside the current profile target %s; point it through %s before moving Pigeon's files", cache, realConfig, cfg)
+}
+
+// moveUsesPath checks which directories a path crosses, including the
+// intermediate directories hidden behind a chain of directory links.
+func moveUsesPath(path string, dirs ...string) bool {
+	followed := map[string]bool{}
+	var visit func(string) bool
+	visit = func(path string) bool {
+		for p := path; ; p = filepath.Dir(p) {
+			for _, dir := range dirs {
+				if same(p, dir) {
+					return true
+				}
+			}
+			if !followed[p] {
+				followed[p] = true
+				if target, ok := linkOf(p); ok {
+					if rest, err := filepath.Rel(p, path); err == nil && visit(filepath.Join(target, rest)) {
+						return true
+					}
+				}
+			}
+			if filepath.Dir(p) == p {
+				return false
+			}
+		}
+	}
+	return visit(path)
+}
+
+// moveEntry resolves the parent but leaves a link at the last component intact.
+func moveEntry(path string) (string, error) {
+	dir, err := movePath(filepath.Dir(path))
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, filepath.Base(path)), nil
 }
 
 // canWrite says whether a file can be made in dir.
@@ -257,24 +353,35 @@ func MovePending() (bool, error) {
 	return true, nil
 }
 
-// Move moves magpie's folders into root (root/config and root/cache), or
-// home for "", now. Nothing of magpie's may be running.
+// Move moves the profile and any separate cache under root, or brings
+// them home when root is empty. Pigeon must be stopped.
 func Move(root string) error {
-	if Portable() != "" {
-		return errors.New("this magpie is portable: its files are in the data folder beside it, which moves with it")
-	}
 	waitFree() // what ran under the magpie that just quit may still be ending
 	cfg, cache := Config(), Cache()
+	cacheMovesWithProfile, err := profileIncludesCache(cfg, cache)
+	if err != nil {
+		return err
+	}
 	prev, _ := linkOf(cfg) // the folder on the other disk, for a move home
 	cfgTo, cacheTo := cfg, cache
 	if root != "" {
+		if err := checkMoveRoot(root, cfg, cache); err != nil {
+			return err
+		}
+		// Create only Pigeon's directory. An unplugged mount point or a
+		// removed destination above it must stay missing.
+		if err := os.Mkdir(root, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+			return err
+		}
 		cfgTo, cacheTo = filepath.Join(root, "config"), filepath.Join(root, "cache")
 	}
 	if err := moveOne(cfg, cfgTo); err != nil {
 		return err
 	}
-	if err := moveOne(cache, cacheTo); err != nil {
-		return fmt.Errorf("magpie's files moved, but its cache didn't: %w", err)
+	if !cacheMovesWithProfile {
+		if err := moveOne(cache, cacheTo); err != nil {
+			return fmt.Errorf("magpie's files moved, but its cache didn't: %w", err)
+		}
 	}
 	if root == "" && prev != "" {
 		// the folder they were in on the other disk, if nothing else is in it
@@ -339,14 +446,14 @@ func moveOne(at, to string) error {
 		}
 		return os.RemoveAll(cur)
 	}
-	if err := emptyOrNone(to); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+	if _, err := os.Lstat(to); !errors.Is(err, fs.ErrNotExist) {
+		if err == nil {
+			return fmt.Errorf("%s already exists: pick another folder", to)
+		}
 		return err
 	}
 	if !there { // nothing yet (no cache made): an empty folder there
-		if err := os.MkdirAll(to, 0o700); err != nil {
+		if err := os.Mkdir(to, 0o700); err != nil {
 			return err
 		}
 		if linked {
@@ -356,11 +463,19 @@ func moveOne(at, to string) error {
 		}
 		return dirLink(to, at)
 	}
-	os.Remove(to) // an empty folder, which a rename can't go over on every system
 	renamed := rename(cur, to) == nil
 	if !renamed {
-		if err := copyTree(cur, to); err != nil {
-			os.RemoveAll(to)
+		// Stage the copy beside the destination. A folder that appears
+		// after validation may hold data owned by somebody else.
+		tmp, err := os.MkdirTemp(filepath.Dir(to), ".pigeon-moving-*")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(tmp)
+		if err := copyTree(cur, tmp); err != nil {
+			return err
+		}
+		if err := os.Rename(tmp, to); err != nil {
 			return err
 		}
 	}
@@ -416,9 +531,8 @@ func undoMove(renamed bool, cur, to string) {
 	}
 }
 
-// copyTree copies the folder from into to, which isn't there: folders,
-// files with their modes and times, links as links. Anything else (a
-// socket a process listened on) is left.
+// copyTree copies from into a new or empty folder, preserving file modes,
+// times and links. It skips sockets and other special files.
 func copyTree(from, to string) error {
 	return filepath.WalkDir(from, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -436,12 +550,8 @@ func copyTree(from, to string) error {
 		switch {
 		case d.IsDir():
 			return os.MkdirAll(dst, info.Mode().Perm()|0o700)
-		case d.Type()&fs.ModeSymlink != 0:
-			t, err := os.Readlink(p)
-			if err != nil {
-				return err
-			}
-			return os.Symlink(t, dst)
+		case info.Mode()&fs.ModeSymlink != 0 || runtime.GOOS == "windows" && info.Mode()&fs.ModeIrregular != 0:
+			return copyLink(p, dst, info)
 		case !d.Type().IsRegular():
 			return nil
 		}

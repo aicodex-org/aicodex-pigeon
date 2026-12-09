@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/yetone/magpie/internal/access"
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/backup"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
@@ -143,7 +142,7 @@ func TestGatewayKeysConflict(t *testing.T) {
 				defer srv.Close()
 				cfg := Config{URL: srv.URL + "/dav/", User: "me", Password: "pw", Passphrase: "gateway conflict fixture", Keys: keys}
 				newComputer(t).use(t)
-				appdir.UseExecutable("")
+
 				if err := settings.Save(settings.Settings{Theme: "dark"}); err != nil {
 					t.Fatal(err)
 				}
@@ -235,7 +234,7 @@ func TestGatewayKeysExcluded(t *testing.T) {
 			use := func(c computer) {
 				t.Helper()
 				c.use(t)
-				appdir.UseExecutable("")
+
 				provider.ForgetAccounts()
 			}
 			t.Cleanup(provider.ForgetAccounts)

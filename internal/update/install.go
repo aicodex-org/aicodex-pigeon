@@ -54,8 +54,8 @@ import (
 //
 // It is left alone, and runs where it is as before, when it runs from
 // anywhere else under a name of its own (D:\Tools\magpie.exe, a USB
-// drive), when it is portable (a data folder or .portable file beside
-// it, appdir), or with MAGPIE_NO_INSTALL=1.
+// drive), when it is the single-file portable build, or with
+// PIGEON_NO_INSTALL=1.
 
 // NoInstallEnv, set to 1, keeps a magpie run from Downloads there.
 const NoInstallEnv = "PIGEON_NO_INSTALL"
@@ -76,8 +76,8 @@ var (
 	downloadFolder = isDownloadFolder
 	// fileVersion is the version in an exe's resources, 0 when unknown
 	fileVersion = exeVersion
-	// portableData is a portable magpie's data folder, "" installed
-	portableData = appdir.Portable
+	// portableBuild reports whether the Windows EXE should run in place.
+	portableBuild = appdir.PortableBuild
 	// installCLI puts the installed folder on the user's PATH with the
 	// command a terminal runs there
 	installCLI = cliPlace
@@ -304,7 +304,7 @@ func Settle() (from, to string) {
 // settle is Settle for exe: the installed exe to open instead, "" to run
 // exe where it is.
 func settle(exe string) (string, error) {
-	if portableData() != "" {
+	if portableBuild() {
 		return "", nil
 	}
 	to, ok := installed()
@@ -480,7 +480,7 @@ func clearBeside(from string) {
 // magpie in place of: nothing is written beside it for a terminal, which
 // runs the installed one.
 func forwards(exe string) bool {
-	if runtime.GOOS != "windows" || os.Getenv(NoInstallEnv) == "1" || portableData() != "" {
+	if runtime.GOOS != "windows" || os.Getenv(NoInstallEnv) == "1" || portableBuild() {
 		return false
 	}
 	to, ok := installed()

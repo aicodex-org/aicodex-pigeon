@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/backup"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/provider"
@@ -21,7 +20,7 @@ func TestKeyedLibraryUploadPreservesKeylessLocalSecrets(t *testing.T) {
 	use := func(computer computer) {
 		t.Helper()
 		computer.use(t)
-		appdir.UseExecutable("")
+
 		provider.ForgetAccounts()
 	}
 	t.Cleanup(provider.ForgetAccounts)

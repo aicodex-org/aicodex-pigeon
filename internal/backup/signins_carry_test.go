@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/settings"
 )
@@ -34,7 +33,7 @@ func signInsHere(t *testing.T) string {
 
 func TestExportCarriesSignInsWhenAskedSealed(t *testing.T) {
 	home(t)
-	appdir.UseExecutable("")
+
 	subscriptionMachine(t)
 
 	b, err := Collect(true, "test")
@@ -64,7 +63,7 @@ func TestExportCarriesSignInsWhenAskedSealed(t *testing.T) {
 
 	// a new computer (the VPS): signed in once it is put back
 	home(t)
-	appdir.UseExecutable("")
+
 	got, err := Open(sealed, "pass phrase")
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +84,7 @@ func TestExportCarriesSignInsWhenAskedSealed(t *testing.T) {
 
 	// left out of the restore when asked
 	home(t)
-	appdir.UseExecutable("")
+
 	parts := All
 	parts.SignIns = false
 	if r, err := Restore(got, parts); err != nil || r.SignIns != nil {
@@ -98,7 +97,7 @@ func TestExportCarriesSignInsWhenAskedSealed(t *testing.T) {
 
 func TestAutoBackupSignInsSealedAndDeduped(t *testing.T) {
 	autoHome(t)
-	appdir.UseExecutable("")
+
 	signIns(t)
 	if err := SaveAuto(AutoConfig{SignIns: true}); err == nil {
 		t.Fatal("sign-ins on with no passphrase")

@@ -35,7 +35,7 @@ func TestAgentOnAnotherComputerThroughSync(t *testing.T) {
 	use := func(c computer, name string) {
 		t.Helper()
 		c.use(t)
-		appdir.UseExecutable("")
+
 		provider.ForgetAccounts()
 		for _, p := range []string{".claude/settings.json", ".codex/config.toml"} {
 			p = filepath.Join(string(c), p)

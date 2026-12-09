@@ -35,6 +35,12 @@ func restartSandbox(t *testing.T) string {
 	os.MkdirAll(filepath.Join(home, ".workbuddy"), 0o755)
 	os.WriteFile(filepath.Join(home, ".workbuddy", "models.json"), []byte(`[]`), 0o600)
 	notOnMac(t)
+	stubAppRestart(t)
+	return home
+}
+
+func stubAppRestart(t *testing.T) {
+	t.Helper()
 	wasWin, wasMac, wasLinux, wasFolders, wasRunning := restartOnWindows, restartOnMac, restartOnLinux, appFolders, running
 	wasQuit, wasOpen, wasQuitWait := appQuit, appOpen, appQuitWait
 	wasProcs, wasClose, wasEnd, wasLaunch, wasCloseWait, wasBackWait, wasPoll := winProcs, winClose, winEnd, winLaunch, appCloseWait, appBackWait, appPoll
@@ -48,7 +54,6 @@ func restartSandbox(t *testing.T) string {
 	restartOnWindows, restartOnMac, restartOnLinux = false, false, false
 	appPoll = 5 * time.Millisecond
 	winShown = func([]int) bool { return true }
-	return home
 }
 
 // macApp puts a bundle with id and executable exe at dir/name, as an
@@ -154,6 +159,74 @@ func TestWorkBuddyRestartOnMac(t *testing.T) {
 	}
 	if want := []string{"quit " + bundle}; !slices.Equal(did, want) {
 		t.Fatalf("did %q, want %q", did, want)
+	}
+}
+
+func TestWorkBuddyAIEnterpriseChangeOffersRestart(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the macOS process fixture uses slash-separated bundle paths")
+	}
+	stubAppRestart(t)
+	a, _ := workBuddyEnterpriseFixture(t)
+	apps := filepath.Join(filepath.Dir(a.Dir), "Applications")
+	bundle := macApp(t, apps, "WorkBuddy AI.app", "com.workbuddy.workbuddy-ai", "Electron")
+	macApp(t, apps, "WorkBuddy.app", "com.tencent.workbuddy.mac", "Electron")
+	restartOnMac = true
+	appFolders = func() []string { return []string{apps} }
+	alive, started := true, time.Now().Add(-time.Hour)
+	exe := bundle + "/Contents/MacOS/Electron"
+	running = func(pattern string) []runningProc {
+		if alive && regexp.MustCompile(pattern).MatchString(exe) {
+			return []runningProc{{time.Since(started), exe}}
+		}
+		return nil
+	}
+
+	models := a.WorkBuddyEnterpriseModels()
+	if len(models) != 2 {
+		t.Fatalf("want two enterprise models, got %d", len(models))
+	}
+	if _, err := a.ConnectWorkBuddyEnterprise([]string{models[0].Ref}, false); err != nil {
+		t.Fatal(err)
+	}
+	written := started.Add(-time.Minute)
+	if err := os.Chtimes(a.Path, written, written); err != nil {
+		t.Fatal(err)
+	}
+	if a.AppBehind() != nil {
+		t.Fatal("offered Restart for WorkBuddy AI running on its current enterprise selection")
+	}
+
+	replacement := []string{models[1].Ref}
+	if _, err := a.ConnectWorkBuddyEnterprise(replacement, false); err != nil {
+		t.Fatal(err)
+	}
+	if a.AppBehind() == nil {
+		t.Fatal("changing WorkBuddy AI's enterprise selection did not offer Restart")
+	}
+
+	var did []string
+	appQuit = func(_ context.Context, b string) error {
+		did = append(did, "quit "+b)
+		alive = false
+		return nil
+	}
+	appOpen = func(_ context.Context, b string) error {
+		did = append(did, "open "+b)
+		alive, started = true, time.Now()
+		return nil
+	}
+	if err := a.RestartApp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"quit " + bundle, "open " + bundle}; !slices.Equal(did, want) {
+		t.Fatalf("did %q, want %q", did, want)
+	}
+	if a.AppBehind() != nil {
+		t.Fatal("still offered Restart after WorkBuddy AI reopened")
+	}
+	if got := a.WorkBuddyEnterpriseSelection(); !slices.Equal(got, replacement) {
+		t.Fatalf("enterprise selection after restart = %v, want %v", got, replacement)
 	}
 }
 

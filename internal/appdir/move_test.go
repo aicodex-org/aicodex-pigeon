@@ -169,6 +169,206 @@ func TestMoveTargetRefused(t *testing.T) {
 	}
 }
 
+func TestMoveTargetRefusesAliasInsideProfile(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	inside := filepath.Join(cfg, "inside")
+	if err := os.Mkdir(inside, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(disk, MoveName)
+	if err := dirLink(inside, target); err != nil {
+		t.Fatal(err)
+	}
+	if root, err := Target(disk); err == nil {
+		t.Fatalf("Target(%q) = %q, want alias into the profile refused", disk, root)
+	}
+	checkFiles(t, cfg, cache)
+}
+
+func TestMoveTargetRefusesAliasFromInsideProfile(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	inside := filepath.Join(cfg, "skills")
+	root := filepath.Join(inside, MoveName)
+	if err := dirLink(disk, root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Target(inside); err == nil {
+		t.Error("Target accepted a destination with its link inside the profile")
+	}
+	if err := Move(root); err == nil {
+		t.Fatal("Move accepted a destination with its link inside the profile")
+	}
+	checkFiles(t, cfg, cache)
+	if files, err := os.ReadDir(disk); err != nil || len(files) != 0 {
+		t.Fatalf("Move changed the destination: %v, %v", files, err)
+	}
+}
+
+func TestMoveTargetRefusesLinkChainThroughProfile(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	inside := filepath.Join(cfg, "disk")
+	if err := dirLink(disk, inside); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "disk")
+	if err := dirLink(inside, outside); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Target(outside); err == nil {
+		t.Error("Target accepted a destination reached through the profile")
+	}
+	if err := Move(filepath.Join(outside, MoveName)); err == nil {
+		t.Fatal("Move accepted a destination reached through the profile")
+	}
+	checkFiles(t, cfg, cache)
+}
+
+func TestMovePendingRefusesChangedTargetAlias(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	target, err := AskMove(disk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inside := filepath.Join(cfg, "inside")
+	if err := os.Mkdir(inside, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := dirLink(inside, target); err != nil {
+		t.Fatal(err)
+	}
+	probed := false
+	old := probeRename
+	probeRename = func(_, _ string) error {
+		probed = true
+		return errors.New("refuse unsafe rename in the fixture")
+	}
+	t.Cleanup(func() { probeRename = old })
+
+	if moved, err := MovePending(); moved || err == nil || probed {
+		t.Fatalf("MovePending() = %v, %v, touched the profile %v", moved, err, probed)
+	}
+	checkFiles(t, cfg, cache)
+}
+
+func TestMovePendingRefusesMissingDestination(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	if _, err := AskMove(disk); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(disk, disk+"-unplugged"); err != nil {
+		t.Fatal(err)
+	}
+	if moved, err := MovePending(); moved || err == nil {
+		t.Fatalf("MovePending() = %v, %v, want unplugged destination refused", moved, err)
+	}
+	if _, err := os.Stat(disk); !os.IsNotExist(err) {
+		t.Fatalf("destination was recreated, Stat(%q) = %v", disk, err)
+	}
+	checkFiles(t, cfg, cache)
+}
+
+func TestMoveProfileAndCacheAtTheSameDirectory(t *testing.T) {
+	dir := t.TempDir()
+	xdg := filepath.Join(dir, "xdg")
+	if err := os.Mkdir(xdg, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alias := filepath.Join(dir, "alias")
+	if err := dirLink(xdg, alias); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	t.Setenv("XDG_CACHE_HOME", alias)
+	originalConfig := Config()
+	touch(t, filepath.Join(originalConfig, "settings.json"))
+
+	root, err := Target(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Move(root); err != nil {
+		t.Fatal(err)
+	}
+	if p := Where(); p.ConfigAt != filepath.Join(root, "config") || p.ConfigAt != p.CacheAt {
+		t.Fatalf("Where() = %+v, want both paths to use the config directory", p)
+	}
+	if err := Move(""); err != nil {
+		t.Fatal(err)
+	}
+	if got := readThrough(t, filepath.Join(originalConfig, "settings.json")); got != "x" {
+		t.Fatalf("restored settings.json = %q", got)
+	}
+}
+
+func TestMoveRefusesCacheLinkIntoMovableProfileTarget(t *testing.T) {
+	cfg, _, disk := moveHome(t)
+	t.Setenv("XDG_CACHE_HOME", "")
+	touch(t, filepath.Join(Cache(), "index.json"))
+	root, err := Target(disk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Move(root); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	cache := Cache()
+	backingCache := filepath.Join(root, "config", "cache")
+	if err := dirLink(backingCache, cache); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []string{t.TempDir(), ""} {
+		if _, err := Target(target); err == nil {
+			t.Errorf("Target(%q) accepted a cache link into the old profile target", target)
+		}
+		dest := ""
+		if target != "" {
+			dest = filepath.Join(target, MoveName)
+		}
+		if err := Move(dest); err == nil {
+			t.Fatalf("Move(%q) accepted a cache link into the old profile target", dest)
+		}
+		if err := Unreachable(); err != nil {
+			t.Fatal(err)
+		}
+		if got := readThrough(t, filepath.Join(cache, "index.json")); got != "x" {
+			t.Fatalf("cached data = %q", got)
+		}
+		if got := readThrough(t, filepath.Join(cfg, "providers.json")); got != "providers" {
+			t.Fatalf("providers.json = %q", got)
+		}
+	}
+}
+
+func TestMoveKeepsCacheLinkThroughStableProfile(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	if err := os.RemoveAll(cache); err != nil {
+		t.Fatal(err)
+	}
+	originalCache := filepath.Join(cfg, "cache")
+	touch(t, filepath.Join(originalCache, "index.json"))
+	alias := filepath.Join(t.TempDir(), "cache-alias")
+	if err := dirLink(originalCache, alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := dirLink(alias, cache); err != nil {
+		t.Fatal(err)
+	}
+	root, err := Target(disk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, dest := range []string{root, ""} {
+		if err := Move(dest); err != nil {
+			t.Fatal(err)
+		}
+		if got := readThrough(t, filepath.Join(cache, "index.json")); got != "x" {
+			t.Fatalf("cached data = %q", got)
+		}
+	}
+}
+
 // A copy that fails leaves everything where it was, and nothing on the
 // other disk.
 func TestMoveCopyFailsLeavesAll(t *testing.T) {
@@ -199,6 +399,37 @@ func TestMoveCopyFailsLeavesAll(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, "config")); err == nil {
 		t.Fatal("a half copy is left on the disk")
 	}
+}
+
+func TestMoveCopyKeepsDestinationThatAppearsAfterValidation(t *testing.T) {
+	cfg, cache, disk := moveHome(t)
+	root, err := Target(disk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(root, "config")
+	sentinel := filepath.Join(dest, "providers.json")
+	old := rename
+	rename = func(from, to string) error {
+		if from == cfg && to == dest {
+			if err := os.MkdirAll(dest, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(sentinel, []byte("existing destination data"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return errors.New("cross-device link")
+	}
+	t.Cleanup(func() { rename = old })
+
+	if err := Move(root); err == nil {
+		t.Fatal("move accepted a destination containing data")
+	}
+	if got := readThrough(t, sentinel); got != "existing destination data" {
+		t.Fatalf("destination providers.json = %q", got)
+	}
+	checkFiles(t, cfg, cache)
 }
 
 // The disk unplugged: magpie's folder leads nowhere, which is an error

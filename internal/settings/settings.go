@@ -3,7 +3,7 @@
 // arranged. Everything else magpie knows is derived from the agents' own
 // files.
 //
-// The file is ~/.config/pigeon/settings.json; a missing file means "follow
+// The file is ~/.pigeon/settings.json; a missing file means "follow
 // the system" for both.
 package settings
 
@@ -2471,12 +2471,8 @@ func renameInMap(m reflect.Value, from, to string) bool {
 // Path is the settings file.
 func Path() string { return appdir.Join(Dir(), "settings.json") }
 
-// Dir is the folder every magpie file lives in: the data folder beside a
-// portable magpie (appdir.Portable), else ~/.config/pigeon.
+// Dir is where Pigeon keeps settings.json and its other files.
 func Dir() string { return appdir.Config() }
-
-// Portable is the data folder of a portable magpie, or "" when installed.
-func Portable() string { return appdir.Portable() }
 
 // Serialize reads with saves too: the editor preserves hard links by
 // writing them in place rather than replacing their inode.
@@ -2590,7 +2586,7 @@ func SharedModelIDs() map[string]string {
 // SharedModelIDs is read several times for each list, and Path's joins
 // were most of what building one allocated.
 func pathNow() string {
-	k := pathFrom{appdir.Portable(), os.Getenv("XDG_CONFIG_HOME"), os.Getenv("HOME"), os.Getenv("USERPROFILE")}
+	k := pathFrom{os.Getenv("XDG_CONFIG_HOME"), os.Getenv("HOME"), os.Getenv("USERPROFILE")}
 	if m := lastPath.Load(); m != nil && m.from == k {
 		return m.path
 	}
@@ -2599,7 +2595,7 @@ func pathNow() string {
 	return path
 }
 
-type pathFrom struct{ portable, xdg, home, profile string }
+type pathFrom struct{ xdg, home, profile string }
 
 type pathMemo struct {
 	from pathFrom

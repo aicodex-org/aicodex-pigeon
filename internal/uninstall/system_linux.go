@@ -53,8 +53,5 @@ func removeEntry(name, exe string) (bool, error) {
 // webData is WebKitGTK's folder for the app's pages (named after the
 // program, gui's programName).
 func webData() []string {
-	if appdir.Portable() != "" {
-		return nil
-	}
 	return []string{filepath.Join(dataHome(), product.ID)}
 }

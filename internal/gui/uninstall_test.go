@@ -6,8 +6,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/uninstall"
 )
 
@@ -83,6 +87,35 @@ func TestUninstallFromTheAppSaysWhatFailed(t *testing.T) {
 	}
 	if json.Unmarshal(rec.Body.Bytes(), &j) != nil || !j.Failed || j.Says[0] != "! disconnected Codex: config.toml: permission denied" {
 		t.Fatalf("%s", rec.Body)
+	}
+}
+
+func TestUninstallFromTheAppRefusesLinkedProfileBeforeDisconnecting(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	if err := os.MkdirAll(appdir.Config(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(appdir.Config(), "settings.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	root, err := appdir.Target(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := appdir.Move(root); err != nil {
+		t.Fatal(err)
+	}
+	ran := fakeUninstall(t, "")
+	mux := http.NewServeMux()
+	uninstallRoutes(mux, &quitCount{})
+	if rec := postTo(mux, "/api/uninstall"); rec.Code < 400 || !strings.Contains(rec.Body.String(), "directory link") {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if len(*ran) != 0 {
+		t.Fatalf("ran %v", *ran)
 	}
 }
 

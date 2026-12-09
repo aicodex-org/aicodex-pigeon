@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/yetone/magpie/internal/access"
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
@@ -14,7 +13,7 @@ import (
 
 func TestCollectSettingsKeysCompatibility(t *testing.T) {
 	home(t)
-	appdir.UseExecutable("")
+
 	if err := access.ConfigureLAN(true, false); err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +57,7 @@ func TestRestoreSettingsKeysScope(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home(t)
-			appdir.UseExecutable("")
+
 			provider.ForgetAccounts()
 			t.Cleanup(provider.ForgetAccounts)
 			if err := access.ConfigureLAN(true, false); err != nil {
@@ -131,7 +130,7 @@ func TestRestoreSettingsKeysStore(t *testing.T) {
 	for _, store := range []string{"key-only", "empty", "legacy"} {
 		t.Run(store, func(t *testing.T) {
 			home(t)
-			appdir.UseExecutable("")
+
 			if err := access.ConfigureLAN(true, false); err != nil {
 				t.Fatal(err)
 			}
@@ -181,7 +180,7 @@ func TestRestoreSettingsKeysStore(t *testing.T) {
 
 func TestRestoreSettingsKeysLegacyLAN(t *testing.T) {
 	home(t)
-	appdir.UseExecutable("")
+
 	b := Bundle{Version: BundleVersion, SettingsKeys: Flag(true), Settings: &settings.Settings{LAN: true, LANKey: "fixture-legacy-lan", LANKeyID: "incomplete-marker"}}
 	if _, err := Restore(b, Parts{Settings: true}); err != nil {
 		t.Fatal(err)

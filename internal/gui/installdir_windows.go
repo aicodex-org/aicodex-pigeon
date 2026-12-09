@@ -19,6 +19,17 @@ import (
 	"github.com/yetone/magpie/internal/update"
 )
 
+func settleDownloadedApp() (from, to string) {
+	// Wails hands arguments directly to a running app on this profile.
+	// Starting an installed copy in between would deliver them twice when
+	// that copy exits after handing them over.
+	if instanceHeld(instanceID()) {
+		return "", ""
+	}
+	askInstallFolder()
+	return update.Settle()
+}
+
 // askInstallFolder has update.Settle ask where to install, in the
 // reader's language, when someone is there to answer. The question comes
 // before anything else starts, the gateway included: Install opens the

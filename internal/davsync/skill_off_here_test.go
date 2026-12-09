@@ -7,7 +7,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/provider"
 )
@@ -24,7 +23,7 @@ func TestSkillOffHereThroughSync(t *testing.T) {
 	use := func(c computer) {
 		t.Helper()
 		c.use(t)
-		appdir.UseExecutable("")
+
 		provider.ForgetAccounts()
 		for _, p := range []string{".claude/settings.json", ".codex/config.toml"} {
 			p = filepath.Join(string(c), p)

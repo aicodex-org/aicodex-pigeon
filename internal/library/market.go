@@ -1351,11 +1351,7 @@ var popular = struct {
 }{}
 
 func marketCache(name string) string {
-	d, err := appdir.SystemCache()
-	if err != nil {
-		return ""
-	}
-	return filepath.Join(d, "market", name)
+	return filepath.Join(appdir.Cache(), "market", name)
 }
 
 // popularSkills are skills.sh's most installed, read off its front page,
@@ -1370,7 +1366,7 @@ func popularSkills() []skillsShEntry {
 	cache := marketCache("skills.json")
 	if list, err := fetchPopular(); err == nil && len(list) > 0 {
 		popular.list, popular.at = list, time.Now()
-		if b, err := json.Marshal(list); err == nil && cache != "" {
+		if b, err := json.Marshal(list); err == nil {
 			_ = os.MkdirAll(filepath.Dir(cache), 0o755)
 			_ = os.WriteFile(cache, b, 0o644)
 		}

@@ -31,7 +31,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/plugin"
 	"github.com/yetone/magpie/internal/provider"
 	"github.com/yetone/magpie/internal/settings"
@@ -219,7 +218,7 @@ func TestCollectLeavesSubscriptionSignInsOut(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			home(t)
-			appdir.UseExecutable("")
+
 			subscriptionMachine(t)
 
 			b, err := Collect(keys, "test")
@@ -255,7 +254,7 @@ func TestCollectCarriesTheRowOfAMovedSubscription(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			home(t)
-			appdir.UseExecutable("")
+
 			subscriptionMachine(t)
 
 			b, err := Collect(keys, "test")
@@ -307,7 +306,7 @@ func TestCollectCarriesTypedKeysOnlyWhenAsked(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			home(t)
-			appdir.UseExecutable("")
+
 			subscriptionMachine(t)
 
 			b, err := Collect(keys, "test")
@@ -353,7 +352,7 @@ func TestCollectCarriesTypedKeysOnlyWhenAsked(t *testing.T) {
 // that did own them would need a real assertion of its own, not this one.
 func TestRestoreLeavesLocalSignInsAlone(t *testing.T) {
 	home(t)
-	appdir.UseExecutable("")
+
 	subscriptionMachine(t)
 	beforeBuiltIn := builtInSignIns(t)
 	beforePlugin := pluginSignIns(t)

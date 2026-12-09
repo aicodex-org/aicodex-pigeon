@@ -1,6 +1,7 @@
 package daemon
 
 import (
+	"encoding/xml"
 	"html"
 	"log"
 	"os"
@@ -8,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/product"
 )
 
@@ -27,9 +29,40 @@ func (launchd) file() string {
 	return filepath.Join(home(), "Library", "LaunchAgents", Label+".plist")
 }
 
-func logFile() string { return filepath.Join(home(), "Library", "Logs", product.ID, "serve.log") }
+func logFile() string { return filepath.Join(appdir.Logs(), "serve.log") }
 
-func (launchd) logs() string { return "tail -f " + strconv.Quote(logFile()) }
+func (l launchd) logs() string {
+	path := logFile()
+	if data, err := os.ReadFile(l.file()); err == nil {
+		if installed := launchdLogPath(data); installed != "" {
+			path = installed
+		}
+	}
+	return "tail -f '" + strings.ReplaceAll(path, "'", `'"'"'`) + "'"
+}
+
+// launchdLogPath reads the service's output destination from its plist.
+func launchdLogPath(data []byte) string {
+	var plist struct {
+		Dict struct {
+			Entries []struct {
+				XMLName xml.Name
+				Text    string `xml:",chardata"`
+			} `xml:",any"`
+		} `xml:"dict"`
+	}
+	if err := xml.Unmarshal(data, &plist); err != nil {
+		return ""
+	}
+	entries := plist.Dict.Entries
+	for i := 0; i+1 < len(entries); i++ {
+		key, value := entries[i], entries[i+1]
+		if key.XMLName.Local == "key" && key.Text == "StandardOutPath" && value.XMLName.Local == "string" && filepath.IsAbs(value.Text) {
+			return value.Text
+		}
+	}
+	return ""
+}
 
 func domain() string  { return "gui/" + strconv.Itoa(os.Getuid()) }
 func service() string { return domain() + "/" + Label }
@@ -72,7 +105,7 @@ func (l launchd) install(exe string, args, env []string) error {
 	if err := os.MkdirAll(filepath.Dir(l.file()), 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(logFile()), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(logFile()), 0o700); err != nil {
 		return err
 	}
 	if err := private(l.file(), []byte(plist(exe, args, env))); err != nil {

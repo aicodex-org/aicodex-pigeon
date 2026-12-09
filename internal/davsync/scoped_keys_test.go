@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yetone/magpie/internal/appdir"
 	"github.com/yetone/magpie/internal/backup"
 	"github.com/yetone/magpie/internal/library"
 	"github.com/yetone/magpie/internal/provider"
@@ -28,7 +27,7 @@ func TestProviderKeysPreserveOtherSecretsSync(t *testing.T) {
 			use := func(c computer) {
 				t.Helper()
 				c.use(t)
-				appdir.UseExecutable("")
+
 				provider.ForgetAccounts()
 			}
 			t.Cleanup(provider.ForgetAccounts)

@@ -286,6 +286,9 @@ func TestFoldersNeverHome(t *testing.T) {
 // gone.
 func TestAfterExit(t *testing.T) {
 	fakes(t, nil, map[string]bool{}, nil)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "")
 	settings := filepath.Join(appdir.Config(), "settings.json")
 	write(t, settings, "{}")
 	cmd := exec.Command(os.Args[0], "-test.run=^$")
@@ -299,5 +302,91 @@ func TestAfterExit(t *testing.T) {
 	}
 	if r.Failed() || !gone(t, settings) {
 		t.Fatalf("report %+v", r)
+	}
+}
+
+func TestAfterExitKeepsDataWhileAppIsRunning(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	settings := filepath.Join(appdir.Config(), "settings.json")
+	write(t, settings, "{}")
+
+	r := AfterExit(os.Getpid(), 0)
+	if !r.Failed() || gone(t, settings) {
+		t.Fatalf("running app's settings must survive the timeout: %+v", r)
+	}
+}
+
+func TestDataKeepsLinkedProfile(t *testing.T) {
+	for _, withLibrary := range []bool{false, true} {
+		name := "without library"
+		if withLibrary {
+			name = "with library"
+		}
+		t.Run(name, func(t *testing.T) {
+			home := t.TempDir()
+			t.Setenv("HOME", home)
+			t.Setenv("USERPROFILE", home)
+			t.Setenv("XDG_CONFIG_HOME", "")
+			t.Setenv("XDG_CACHE_HOME", "")
+			t.Setenv("XDG_STATE_HOME", "")
+			t.Setenv("XDG_DATA_HOME", filepath.Join(home, "data"))
+			config := appdir.Config()
+			write(t, filepath.Join(config, "settings.json"), "{}")
+			if withLibrary {
+				write(t, filepath.Join(library.Dir(), "skills", "docx", "SKILL.md"), "# docx")
+			}
+			root, err := appdir.Target(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := appdir.Move(root); err != nil {
+				t.Fatal(err)
+			}
+			oldStart := startAfter
+			t.Cleanup(func() { startAfter = oldStart })
+			startAfter = func(*exec.Cmd) error { return nil }
+			if err := DataAfterExit(); err == nil {
+				t.Error("deferred uninstall accepted the linked profile")
+			}
+			did := fakes(t, nil, map[string]bool{}, nil)
+			if report := Run(context.Background()); !report.Failed() || len(*did) != 0 {
+				t.Fatalf("full uninstall should fail before altering system state: %+v, operations %v", report, *did)
+			}
+			if report := KeepData(context.Background()); report.Failed() || len(*did) == 0 {
+				t.Fatalf("keep-data should remain available: %+v", report)
+			}
+			r := &Report{}
+			Data(r)
+			target := filepath.Join(root, "config")
+			if !r.Failed() || !strings.Contains(strings.Join(r.Says(), "\n"), target) ||
+				gone(t, filepath.Join(target, "settings.json")) || gone(t, config) {
+				t.Fatalf("linked profile should stay accessible and be reported: %+v", r)
+			}
+		})
+	}
+}
+
+func TestDataThroughRedirectedAncestor(t *testing.T) {
+	root := t.TempDir()
+	alias := filepath.Join(t.TempDir(), "xdg")
+	if err := os.Symlink(root, alias); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skipf("Windows symlink privilege is unavailable: %v", err)
+		}
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_CONFIG_HOME", alias)
+	t.Setenv("XDG_CACHE_HOME", "")
+	t.Setenv("XDG_STATE_HOME", "")
+	settings := filepath.Join(appdir.Config(), "settings.json")
+	sibling := filepath.Join(root, "unrelated", "data")
+	write(t, settings, "{}")
+	write(t, sibling, "keep")
+	r := &Report{}
+	Data(r)
+	if r.Failed() || !gone(t, settings) || gone(t, sibling) {
+		t.Fatalf("only Pigeon data should be removed through a redirected ancestor: %+v", r)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/yetone/magpie/internal/daemon"
 	"github.com/yetone/magpie/internal/gateway"
@@ -113,5 +114,21 @@ func TestUninstallDataAfterNeedsAProcess(t *testing.T) {
 		if err := uninstallData([]string{a}); err == nil || !strings.Contains(err.Error(), "nothing was changed") {
 			t.Errorf("%s: %v", a, err)
 		}
+	}
+}
+
+func TestUninstallDataAfterReportsRemovalFailure(t *testing.T) {
+	previous := runDataAfter
+	t.Cleanup(func() { runDataAfter = previous })
+	pid := os.Getpid() + 1
+	runDataAfter = func(got int, wait time.Duration) *uninstall.Report {
+		if got != pid || wait != 2*time.Minute {
+			t.Fatalf("waited for pid %d with timeout %v", got, wait)
+		}
+		return &uninstall.Report{Data: []uninstall.Done{{What: "profile", Err: "Pigeon is still running; its data was kept"}}}
+	}
+	out, err := stdoutOf(t, func() error { return uninstallData([]string{strconv.Itoa(pid)}) })
+	if err == nil || !strings.Contains(out, "its data was kept") {
+		t.Fatalf("deferred uninstall returned %v and printed %q", err, out)
 	}
 }
