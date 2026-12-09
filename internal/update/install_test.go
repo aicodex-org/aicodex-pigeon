@@ -172,9 +172,25 @@ func TestSettleLeavesAChosenPlace(t *testing.T) {
 	}
 }
 
-// Installed already: the download opens it, and only a newer version goes
-// in its place. An older or unknown one leaves the installed copy, which
-// updates itself.
+func TestSettlePortableLeavesInstalledFilesAlone(t *testing.T) {
+	f := newInstallFixture(t)
+	f.portable = filepath.Join(f.downloads, "pigeon-data")
+	f.installed(t, "MZ installed", 1)
+	backup := f.to + ".old"
+	if err := os.Rename(f.to, backup); err != nil {
+		t.Fatal(err)
+	}
+
+	if to, err := settle(f.exe); to != "" || err != nil {
+		t.Fatalf("portable launch redirected to %q: %v", to, err)
+	}
+	if _, err := os.Stat(backup); err != nil {
+		t.Fatalf("portable launch touched the installed backup: %v", err)
+	}
+}
+
+// A regular download opens the installed app unless it contains a newer
+// file version.
 func TestSettleKeepsTheInstalledVersion(t *testing.T) {
 	for _, c := range []struct {
 		name         string

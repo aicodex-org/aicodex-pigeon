@@ -25,6 +25,14 @@ make package-windows WINDOWS_ARCHES=amd64
 
 在 Windows 上运行 `dist/aicodex-pigeon-0.1.0-windows-amd64-setup.exe`。安装程序为当前用户安装应用并提供开始菜单和卸载入口。升级前先退出联软信鸽。桌面运行依赖 Microsoft Edge WebView2。
 
+从 Pigeon 的 `release` 分支构建单文件便携版。
+
+```sh
+make release-windows-portable WINDOWS_ARCHES=amd64
+```
+
+在 Windows 上打开 `dist/pigeon-windows-amd64-portable.exe`。便携版在 EXE 所在目录下的 `pigeon-data` 保存配置。文件属性中的公司名应为 `Leagsoft`，文件说明为「联软信鸽」。`main` 分支的 `magpie.exe` 来自上游 Magpie 构建，仍使用原来的黑白图标。
+
 ## Linux（Debian / Ubuntu）
 
 在与目标机器同架构、兼容的 Debian 或 Ubuntu 环境中构建。选择带 GTK 3 和 WebKitGTK 4.1 开发包的发行版。使用目标部署环境中最旧的发行版构建，生成包的依赖将反映该构建环境。
@@ -51,7 +59,7 @@ Pigeon 的 Bundle ID 是 `com.leagsoft.pigeon`，可执行文件是 `pigeon`，�
 
 | 目标 | 命令 |
 | --- | --- |
-| Windows 便携版 | `make release-windows` |
+| Windows 便携版 | `make release-windows-portable` |
 | Linux 便携版 | `make release-linux` |
 | 多平台 CLI、TUI 与 Web | `make release-cli` |
 | 容器镜像 | `docker build --build-arg VERSION=0.1.0 -t pigeon:0.1.0 .` |

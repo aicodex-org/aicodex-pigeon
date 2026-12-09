@@ -105,6 +105,22 @@ func TestResolveSymlinkedExe(t *testing.T) {
 	}
 }
 
+func TestPortableBuildUsesItsOwnDataInDownloads(t *testing.T) {
+	t.Setenv("APPIMAGE", "")
+	was := portableBuild
+	t.Cleanup(func() { portableBuild = was })
+	portableBuild = "1"
+
+	home := root(t)
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	dir := filepath.Join(home, DownloadsFolder)
+	exe := touch(t, filepath.Join(dir, "pigeon.exe"))
+	if got, want := Resolve(exe), filepath.Join(dir, DataName); got != want {
+		t.Fatalf("portable build in Downloads resolves to %q, want %q", got, want)
+	}
+}
+
 func TestResolveAppImage(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("AppImage is Linux's")

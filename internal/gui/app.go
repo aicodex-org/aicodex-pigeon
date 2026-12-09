@@ -408,18 +408,20 @@ func Run(version string, showMain bool, link string) error {
 	quietMinimised.Store(quiet && showMain && minimised)
 	// before the first webview, which opens WebKit's data where programName says
 	keepWebData()
-	go func() {
-		if err := registerScheme(); err != nil {
-			log.Println(product.Scheme+":// links:", err)
-		}
-		// Windows has no installer to put magpie in the Start menu
-		shortcut.Ensure()
-		// Open at login as this version writes it (the Mac's, so a restart
-		// to update from a magpie opened at login comes back)
-		if err := autostart.Refresh(); err != nil {
-			log.Println("open at login:", err)
-		}
-	}()
+	if !appdir.PortableBuild() {
+		go func() {
+			if err := registerScheme(); err != nil {
+				log.Println(product.Scheme+":// links:", err)
+			}
+			// Windows has no installer to put magpie in the Start menu
+			shortcut.Ensure()
+			// Open at login as this version writes it (the Mac's, so a restart
+			// to update from a magpie opened at login comes back)
+			if err := autostart.Refresh(); err != nil {
+				log.Println("open at login:", err)
+			}
+		}()
+	}
 	// MAGPIE_THEME=light|dark forces the palette; handy for screenshots.
 	theme := ""
 	if t := os.Getenv("MAGPIE_THEME"); t != "" {

@@ -71,6 +71,12 @@ var (
 	portable string // the data folder, or "" when installed
 )
 
+// portableBuild is set by the single-file Windows release target.
+var portableBuild = "0"
+
+// PortableBuild reports whether this executable always runs as portable.
+func PortableBuild() bool { return portableBuild == "1" }
+
 // Portable is the data folder magpie keeps everything in, or "" when it
 // isn't portable.
 func Portable() string {
@@ -107,6 +113,9 @@ func Resolve(exe string) string {
 	}
 	base := Beside(exe)
 	data := filepath.Join(base, DataName)
+	if PortableBuild() {
+		return absolute(data)
+	}
 	if fi, err := os.Stat(filepath.Join(base, MarkerName)); err == nil && !fi.IsDir() {
 		return absolute(data)
 	}

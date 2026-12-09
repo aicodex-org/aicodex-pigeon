@@ -304,8 +304,11 @@ func Settle() (from, to string) {
 // settle is Settle for exe: the installed exe to open instead, "" to run
 // exe where it is.
 func settle(exe string) (string, error) {
+	if portableData() != "" {
+		return "", nil
+	}
 	to, ok := installed()
-	if to == "" || samePath(exe, to) || !isDownload(exe, ok || AskFolder != nil) || portableData() != "" {
+	if to == "" || samePath(exe, to) || !isDownload(exe, ok || AskFolder != nil) {
 		return "", nil
 	}
 	if !ok {
@@ -477,11 +480,11 @@ func clearBeside(from string) {
 // magpie in place of: nothing is written beside it for a terminal, which
 // runs the installed one.
 func forwards(exe string) bool {
-	if runtime.GOOS != "windows" || os.Getenv(NoInstallEnv) == "1" {
+	if runtime.GOOS != "windows" || os.Getenv(NoInstallEnv) == "1" || portableData() != "" {
 		return false
 	}
 	to, ok := installed()
-	return ok && !samePath(exe, to) && isDownload(exe, true) && portableData() == ""
+	return ok && !samePath(exe, to) && isDownload(exe, true)
 }
 
 // samePath says whether two paths name the same file, Windows' way: in

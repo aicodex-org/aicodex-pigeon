@@ -62,6 +62,7 @@ ifeq ($(shell go env GOOS),android)
 endif
 
 .PHONY: assets-pack conpty-pair build-release build cli install test test-ui app package-macos package-windows package-linux icons release release-cli release-windows release-linux clean dev dev-once
+.PHONY: release-windows-portable
 
 # A release build embeds the UI's files as one zip instead of the tree
 # (internal/gui/assets_packed.go). The installer targets reuse the embedded
@@ -182,14 +183,25 @@ release-cli: assets-pack conpty-pair
 release-windows: assets-pack conpty-pair
 	@mkdir -p dist
 	@set -eu; \
-		trap 'rm -f rsrc_windows_*.syso internal/update/launcher-*.com' EXIT; \
+		stage=$$(mktemp -d dist/.pigeon-windows.XXXXXX); \
+		trap 'rm -rf "$$stage"; rm -f rsrc_windows_*.syso internal/update/launcher-*.com' EXIT; \
 		go run github.com/tc-hib/go-winres@v0.3.3 make --in build/windows/winres.json --arch amd64,arm64 --out rsrc \
 			--file-version "$(PACKAGE_VERSION)" --product-version "$(PACKAGE_VERSION)"; \
 		for arch in $(WINDOWS_ARCHES); do \
 			echo "  windows/$$arch (app)"; \
+			name=pigeon-windows-$$arch$(WINDOWS_EXE_SUFFIX).exe; \
 			CGO_ENABLED=0 GOOS=windows GOARCH=$$arch go build -trimpath -buildvcs=false -ldflags="-s -w" -o internal/update/launcher-$$arch.com ./internal/update/launcher; \
-			CGO_ENABLED=0 GOOS=windows GOARCH=$$arch go build -tags production,comlauncher,packedassets,conptypair,$(LEAN) -trimpath -ldflags="$(LDFLAGS) -H windowsgui" -o dist/pigeon-windows-$$arch.exe .; \
+			CGO_ENABLED=0 GOOS=windows GOARCH=$$arch go build -tags production,comlauncher,packedassets,conptypair,$(LEAN) -trimpath -ldflags="$(LDFLAGS) -H windowsgui $(WINDOWS_EXTRA_LDFLAGS)" -o "$$stage/$$name" .; \
+			go run github.com/tc-hib/go-winres@v0.3.3 extract --dir "$$stage/$$arch" "$$stage/$$name"; \
+			go run ./build/windows "$$stage/$$arch" "$(PACKAGE_VERSION)"; \
+			mv -f "$$stage/$$name" "dist/$$name"; \
 		done
+
+# The single-file build keeps its own profile beside the executable even
+# when it is run from Downloads or another Pigeon is already installed.
+release-windows-portable: WINDOWS_EXTRA_LDFLAGS := -X github.com/yetone/magpie/internal/appdir.portableBuild=1
+release-windows-portable: WINDOWS_EXE_SUFFIX := -portable
+release-windows-portable: release-windows
 
 package-windows:
 	@command -v makensis >/dev/null || { echo 'NSIS (makensis) is required to build the Windows setup EXEs.' >&2; exit 1; }
